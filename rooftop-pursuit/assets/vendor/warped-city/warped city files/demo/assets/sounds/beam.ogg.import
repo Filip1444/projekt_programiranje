@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://d0wmfi84chv2n"
+path="res://.godot/imported/beam.ogg-426d2963243e21b39533986cb773f38e.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/vendor/warped-city/warped city files/demo/assets/sounds/beam.ogg"
+dest_files=["res://.godot/imported/beam.ogg-426d2963243e21b39533986cb773f38e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

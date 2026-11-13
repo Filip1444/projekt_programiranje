@@ -1,0 +1,65 @@
+﻿[
+    {
+        "pack":  "platformer-pack-industrial",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/platformer-pack-industrial",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "ce65c6d8e75db8c1a22037ca99370772fd16bf463d4e016453825639c83bec29",
+        "files":  240,
+        "bytes":  1863458
+    },
+    {
+        "pack":  "platformer-art-buildings",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/platformer-art-buildings",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "77a621073d7da1770aed02c30e7422daafb89c378ef815c83ebce7ff70cb7729",
+        "files":  104,
+        "bytes":  539141
+    },
+    {
+        "pack":  "platformer-characters",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/platformer-characters",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "7abbee0635e83a8f223b048579c95d9d93329c00aea0b07413beb8c0add9085d",
+        "files":  178,
+        "bytes":  1834712
+    },
+    {
+        "pack":  "background-elements",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/background-elements",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "31ffecec57bd51263f68e96e288ad06ac28eb1dfb41edb06b006a1b42cc10e41",
+        "files":  135,
+        "bytes":  1348462
+    },
+    {
+        "pack":  "impact-sounds",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/impact-sounds",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+        "files":  133,
+        "bytes":  1035004
+    },
+    {
+        "pack":  "ui-audio",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/ui-audio",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "946fc23a63d535d693eb31b2eabb80c8c28d6351e2186b344ceb71b2cb1d5eb6",
+        "files":  55,
+        "bytes":  487437
+    },
+    {
+        "pack":  "music-jingles",
+        "author":  "Kenney",
+        "source":  "https://kenney.nl/assets/music-jingles",
+        "license":  "CC0-1.0",
+        "archive_sha256":  "b729ba57959bd58793d2c5cafa348aaf2655d354f3da35ec4729e03ec77197b8",
+        "files":  89,
+        "bytes":  1433222
+    }
+]

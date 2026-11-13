@@ -1,0 +1,10 @@
+tools/
+rooftop-pursuit/.godot/
+*.log
+artifacts/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+rooftop-pursuit/.godot-export-credentials

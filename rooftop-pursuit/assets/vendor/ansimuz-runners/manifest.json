@@ -1,0 +1,198 @@
+{
+  "sources": {
+    "gunner": {
+      "author": "Luis Zuno / Ansimuz",
+      "source": "https://opengameart.org/content/warped-city-2",
+      "license": "CC0",
+      "archive": "tools/asset-downloads/warped-city-2.zip",
+      "sha256": "f584233c8543e3048b6e51881ea576294987e431a18bbd00e9a433c96b89abac",
+      "png_count": 27
+    },
+    "explorer": {
+      "author": "Luis Zuno / Ansimuz",
+      "source": "https://opengameart.org/content/warped-caves-pixel-art-pack",
+      "license": "CC0",
+      "archive": "tools/asset-downloads/warped-caves.zip",
+      "sha256": "de834c917b787c18aaf5eb7f8778c745b46b9568c12d3b95a1f5475c6b0fd0e0",
+      "png_count": 38
+    },
+    "detective": {
+      "author": "Luis Zuno / Ansimuz",
+      "source": "https://opengameart.org/content/sideview-sci-fi-patreon-collection",
+      "license": "CC0",
+      "archive": "tools/asset-downloads/sideview-sci-fi.zip",
+      "sha256": "6df6feb73a194568ca0505ea5787867c8dbe623cdebe6a4c555288f1d92b0ccf",
+      "png_count": 34
+    }
+  },
+  "clips": {
+    "biker": {
+      "idle": [
+        "gunner/Idle/Idle1.png",
+        "gunner/Idle/Idle2.png",
+        "gunner/Idle/Idle3.png",
+        "gunner/Idle/Idle4.png"
+      ],
+      "run": [
+        "gunner/Run/Run1.png",
+        "gunner/Run/Run2.png",
+        "gunner/Run/Run3.png",
+        "gunner/Run/Run4.png",
+        "gunner/Run/Run5.png",
+        "gunner/Run/Run6.png",
+        "gunner/Run/Run7.png",
+        "gunner/Run/Run8.png"
+      ],
+      "slide": [
+        "gunner/Duck/Duck1.png",
+        "gunner/Duck/Duck2.png",
+        "gunner/Duck/Duck3.png",
+        "gunner/Duck/Duck4.png"
+      ],
+      "jump": [
+        "gunner/Jump/Jump1.png",
+        "gunner/Jump/Jump2.png",
+        "gunner/Jump/Jump3.png",
+        "gunner/Jump/Jump4.png",
+        "gunner/Jump/Jump5.png",
+        "gunner/Jump/Jump6.png",
+        "gunner/Jump/Jump7.png"
+      ],
+      "hurt": [
+        "gunner/Hurt/Hurt2.png"
+      ],
+      "climb": [
+        "gunner/Jump/Jump3.png"
+      ],
+      "kick": [
+        "gunner/Jump/Jump3.png",
+        "gunner/Jump/Jump4.png",
+        "gunner/Jump/Jump5.png"
+      ],
+      "armed": [
+        "gunner/Run/Run1.png",
+        "gunner/Run/Run2.png",
+        "gunner/Run/Run3.png",
+        "gunner/Run/Run4.png",
+        "gunner/Run/Run5.png",
+        "gunner/Run/Run6.png",
+        "gunner/Run/Run7.png",
+        "gunner/Run/Run8.png"
+      ],
+      "shoot": [
+        "gunner/Shoot/Shoot1.png",
+        "gunner/Shoot/Shoot2.png",
+        "gunner/Shoot/Shoot3.png"
+      ]
+    },
+    "punk": {
+      "idle": [
+        "explorer/player-idle/player-idle-1.png",
+        "explorer/player-idle/player-idle-2.png",
+        "explorer/player-idle/player-idle-3.png",
+        "explorer/player-idle/player-idle-4.png"
+      ],
+      "run": [
+        "explorer/player-run/player-run-1.png",
+        "explorer/player-run/player-run-2.png",
+        "explorer/player-run/player-run-3.png",
+        "explorer/player-run/player-run-4.png",
+        "explorer/player-run/player-run-5.png",
+        "explorer/player-run/player-run-6.png",
+        "explorer/player-run/player-run-7.png",
+        "explorer/player-run/player-run-8.png",
+        "explorer/player-run/player-run-9.png",
+        "explorer/player-run/player-run-10.png"
+      ],
+      "slide": [
+        "explorer/player-duck/player-duck.png"
+      ],
+      "jump": [
+        "explorer/player-jump/player-jump-1.png",
+        "explorer/player-jump/player-jump-2.png",
+        "explorer/player-jump/player-jump-3.png",
+        "explorer/player-jump/player-jump-4.png",
+        "explorer/player-jump/player-jump-5.png",
+        "explorer/player-jump/player-jump-6.png"
+      ],
+      "hurt": [
+        "explorer/player-hurt/player-hurt-1.png",
+        "explorer/player-hurt/player-hurt-2.png"
+      ],
+      "climb": [
+        "explorer/player-cling/player-cling.png"
+      ],
+      "kick": [
+        "explorer/player-jump/player-jump-3.png",
+        "explorer/player-jump/player-jump-4.png",
+        "explorer/player-jump/player-jump-5.png"
+      ],
+      "armed": [
+        "explorer/player-run-shot/player-run-shot-1.png",
+        "explorer/player-run-shot/player-run-shot-2.png",
+        "explorer/player-run-shot/player-run-shot-3.png",
+        "explorer/player-run-shot/player-run-shot-4.png",
+        "explorer/player-run-shot/player-run-shot-5.png",
+        "explorer/player-run-shot/player-run-shot-6.png",
+        "explorer/player-run-shot/player-run-shot-7.png",
+        "explorer/player-run-shot/player-run-shot-8.png",
+        "explorer/player-run-shot/player-run-shot-9.png",
+        "explorer/player-run-shot/player-run-shot-10.png"
+      ],
+      "shoot": [
+        "explorer/player-stand/player-stand-1.png",
+        "explorer/player-stand/player-stand-2.png",
+        "explorer/player-stand/player-stand-3.png"
+      ]
+    },
+    "cyborg": {
+      "idle": [
+        "detective/walk/Layer-1.png"
+      ],
+      "run": [
+        "detective/walk/Layer-1.png",
+        "detective/walk/Layer-2.png",
+        "detective/walk/Layer-3.png",
+        "detective/walk/Layer-4.png",
+        "detective/walk/Layer-5.png",
+        "detective/walk/Layer-6.png"
+      ],
+      "slide": [
+        "detective/crouch/Layer-1.png",
+        "detective/crouch/Layer-2.png",
+        "detective/crouch/Layer-3.png",
+        "detective/crouch/Layer-4.png",
+        "detective/crouch/Layer-5.png",
+        "detective/crouch/Layer-6.png"
+      ],
+      "jump": [
+        "detective/walk/Layer-3.png"
+      ],
+      "hurt": [
+        "detective/walk/Layer-1.png"
+      ],
+      "climb": [
+        "detective/walk/Layer-3.png"
+      ],
+      "kick": [
+        "detective/punch/Layer-1.png",
+        "detective/punch/Layer-2.png",
+        "detective/punch/Layer-3.png",
+        "detective/punch/Layer-4.png"
+      ],
+      "armed": [
+        "detective/gun-walk/Layer-1.png",
+        "detective/gun-walk/Layer-2.png",
+        "detective/gun-walk/Layer-3.png",
+        "detective/gun-walk/Layer-4.png",
+        "detective/gun-walk/Layer-5.png",
+        "detective/gun-walk/Layer-6.png"
+      ],
+      "shoot": [
+        "detective/shot/Layer-1.png",
+        "detective/shot/Layer-2.png",
+        "detective/shot/Layer-3.png"
+      ]
+    }
+  }
+}
