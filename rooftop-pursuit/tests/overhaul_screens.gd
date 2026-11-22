@@ -19,9 +19,6 @@ func run() -> void:
 	g.sound_enabled = false
 	g.motion_enabled = false
 	g.set_physics_process(false)
-	g.progress.select_character("cyborg")
-	g.menu.open_characters()
-	await capture(g, "roster")
 	g.show_menu()
 	await capture(g, "home")
 	g.show_operation_menu()
@@ -36,10 +33,8 @@ func run() -> void:
 	stage(g, 2)
 	g.x = 1000
 	await capture(g, "skybridge")
-	for id in ["biker", "punk", "cyborg"]:
-		g.progress.select_character(id)
-		g.gunplay.fire()
-		await capture(g, "armed-" + id)
+	g.gunplay.fire()
+	await capture(g, "armed-original")
 	stage(g, 3)
 	g.motion_enabled = true
 	g.warden.advance_cycle(0.7)

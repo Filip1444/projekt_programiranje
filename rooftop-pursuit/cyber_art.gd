@@ -1,10 +1,8 @@
 extends RefCounted
 
 const ROOT := "res://assets/vendor/warped-city/warped city files/"
-const ROSTER_ROOT := "res://assets/vendor/ansimuz-runners/"
 var textures := {}
 var animations := {}
-var roster_animations := {}
 
 func _init() -> void:
 	for name in ["run", "run-shoot", "idle", "jump", "climb", "back-jump"]:
@@ -38,23 +36,6 @@ func _init() -> void:
 	edge.atlas = textures.tileset
 	edge.region = Rect2(16, 16, 32, 16)
 	textures["36"] = edge
-	load_roster()
-
-func load_roster() -> void:
-	# Legacy profile IDs stay stable while all three models use Ansimuz art.
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROSTER_ROOT + "manifest.json"))
-	for id in manifest.clips:
-		var poses := {}
-		for pose in manifest.clips[id]:
-			var frames: Array[Texture2D] = []
-			for file in manifest.clips[id][pose]:
-				var source: Texture2D = load(ROSTER_ROOT + str(file))
-				var frame := AtlasTexture.new()
-				frame.atlas = source
-				frame.region = source.get_image().get_used_rect()
-				frames.append(frame)
-			poses[pose] = frames
-		roster_animations[id] = poses
 
 func load_frame(path: String, key: String) -> Texture2D:
 	var source: Texture2D = load(ROOT + path)
@@ -105,38 +86,12 @@ func character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bo
 		var drone: Texture2D = animations.drone[posmod(int(time * 12), 4)]
 		g.draw_texture_rect(drone, Rect2(pos.x - 32, pos.y - 66, 64, 48), false, Color("ff72ae"))
 		return
-	var selected_id := "original"
-	var progress = g.get("progress")
-	if progress != null and progress.get("character_id") is String:
-		selected_id = progress.get("character_id")
-	if not draw_roster_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing, selected_id):
-		draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
+	draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
 
-# Shared by gameplay and the animated roster cards. Unknown IDs safely return
-# false, allowing callers to use the original courier without a missing sprite.
+# Keep the original ID for profile compatibility; removed models cannot render.
 func draw_roster_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool, idle: bool, action: String, phasing: bool, id: String) -> bool:
-	if id == "original":
-		draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
-		return true
-	if not roster_animations.has(id): return false
-	var pose := "idle" if idle else "run"
-	if airborne: pose = "jump"
-	if sliding or action == "roll": pose = "slide"
-	if action == "wallrun": pose = "climb"
-	elif action == "vault": pose = "jump"
-	elif action == "kick": pose = "kick"
-	elif action == "armed": pose = "armed"
-	elif action == "armed_air": pose = "shoot"
-	if hurt: pose = "hurt"
-	if sliding: pose = "slide"
-	var frames: Array = roster_animations[id][pose]
-	var frame: Texture2D = frames[posmod(int(time * (8 if idle else 12)), frames.size())]
-	# Match the original courier's visible height and preserve native proportions.
-	var height := 28.0 if pose == "slide" else (60.0 if action == "land" else 65.0)
-	var size := Vector2(height * frame.get_width() / frame.get_height(), height)
-	g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var tint := Color(0.3, 1, 1, 0.45) if phasing else Color.WHITE
-	g.draw_texture_rect(frame, Rect2(pos.x - size.x * 0.5, pos.y - size.y, size.x, size.y), false, tint)
+	if id != "original": return false
+	draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
 	return true
 
 func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool = false, idle: bool = false, action: String = "", phasing: bool = false) -> void:

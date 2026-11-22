@@ -5,7 +5,6 @@ var screen: Control
 var first_button: Button
 var settings_origin := "menu"
 var profile_origin := "menu"
-var characters_origin := "menu"
 var hero_view: TextureRect
 var menu_time := 0.0
 var hero_base_y := 125.0
@@ -22,24 +21,10 @@ func open_settings() -> void:
 	refresh()
 
 func go_back() -> void:
-	game.state = characters_origin if game.state == "characters" else (profile_origin if game.state == "profile" else ("settings" if game.state == "credits" else settings_origin))
+	game.state = profile_origin if game.state == "profile" else ("settings" if game.state == "credits" else settings_origin)
 	refresh()
-
-func open_characters() -> void:
-	characters_origin = game.state
-	game.state = "characters"
-	refresh()
-
-func equip_character(id: String) -> void:
-	if game.progress.select_character(id):
-		game.save_progress()
-		refresh()
 
 func hero_frame() -> Texture2D:
-	var id: String = game.progress.character_id
-	if game.art.roster_animations.has(id):
-		var frames: Array = game.art.roster_animations[id].run
-		return frames[posmod(int(menu_time * 10), frames.size())]
 	return game.art.animations.run[posmod(int(menu_time * 10), 8)]
 
 func open_profile() -> void:
@@ -187,8 +172,7 @@ func home(parent: Control) -> void:
 	rule_at(parent, Vector2(40, 450), 440)
 	button_at(parent, "PRACTICE  /  MOVEMENT DRILLS", Vector2(14, 461), Vector2(470, 36), game.show_practice_menu)
 	button_at(parent, "CHALLENGES + STYLE", Vector2(14, 502), Vector2(470, 36), open_profile)
-	button_at(parent, "RUNNER MODELS", Vector2(14, 543), Vector2(470, 36), open_characters)
-	button_at(parent, "SETTINGS", Vector2(14, 584), Vector2(470, 36), open_settings)
+	button_at(parent, "SETTINGS", Vector2(14, 543), Vector2(470, 36), open_settings)
 	var hero := TextureRect.new()
 	hero.texture = hero_frame()
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -285,7 +269,6 @@ func profile_screen(panel: Control) -> void:
 		for id in record.get("upgrades", []): parts.append(game.director.upgrade_name(id))
 		label_at(panel, "RECORD BUILD / " + record_id.to_upper(), Vector2(40, 418), 16, Color("3ef4f2"))
 		paragraph_at(panel, "%d PTS  /  SEED %d\n%s" % [record.get("score", 0), record.get("seed", 0), " / ".join(parts) if not parts.is_empty() else "STANDARD KIT"], Vector2(40, 446), 490, 15)
-	button_at(panel, "RUNNER MODELS", Vector2(14, 493), Vector2(440, 35), open_characters)
 	for index in game.progress.STYLES.size():
 		var style: Dictionary = game.progress.STYLES[index]
 		var unlocked: bool = game.progress.is_style_unlocked(index)
@@ -305,34 +288,6 @@ func profile_screen(panel: Control) -> void:
 		panel.add_child(swatch)
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
 
-func characters_screen(panel: Control) -> void:
-	label_at(panel, "CHOOSE YOUR RUNNER", Vector2(36, 69), 48)
-	label_at(panel, "Four couriers. The same movement, armor and weapon. All available from the start.", Vector2(40, 131), 18, Color("91a8c6"))
-	var roster = preload("res://character_roster.gd")
-	for index in roster.CHARACTERS.size():
-		var model: Dictionary = roster.CHARACTERS[index]
-		var left: float = 40.0 + index * 265
-		var equipped: bool = model.id == game.progress.character_id
-		var card := ColorRect.new()
-		card.position = Vector2(left, 185)
-		card.size = Vector2(245, 330)
-		card.color = Color("102839") if equipped else Color("0c1426")
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(card)
-		label_at(panel, model.name, Vector2(left + 17, 201), 25, Color("3ef4f2") if equipped else Color("e4eeff"))
-		var preview = preload("res://character_preview.gd").new()
-		preview.game = game
-		preview.character_id = model.id
-		preview.position = Vector2(left + 122, 365)
-		preview.scale = Vector2(2, 2)
-		panel.add_child(preview)
-		label_at(panel, model.identity, Vector2(left + 17, 379), 16, Color("3ef4f2"))
-		paragraph_at(panel, model.description, Vector2(left + 17, 410), 210, 16)
-		var choice := button_at(panel, "EQUIPPED" if equipped else "SELECT " + str(model.name), Vector2(left + 3, 473), Vector2(239, 40), equip_character.bind(str(model.id)), equipped)
-		choice.set_meta("character_id", model.id)
-		if equipped: first_button = choice
-	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
-
 func credits_screen(panel: Control) -> void:
 	label_at(panel, "CREDITS", Vector2(36, 60), 48)
 	var credits := RichTextLabel.new()
@@ -344,7 +299,7 @@ func credits_screen(panel: Control) -> void:
 	credits.add_theme_font_size_override("normal_font_size", 19)
 	credits.add_theme_color_override("default_color", Color("d3e1f6"))
 	credits.text = "[color=#3ef4f2][b]WARPED CITY — LUIS ZUNO / ANSIMUZ[/b][/color]\nCyberpunk characters, city layers, tiles, props and drone. Artwork: public domain / CC0.\nSource: https://opengameart.org/content/warped-city\n\n[color=#3ef4f2][b]MUSIC — PASCAL BELISLE / THETOADZ[/b][/color]\nTrack: sci_fi_platformer02, supplied in Warped City. Used with the author's permission for projects giving appropriate credit.\nhttps://www.patreon.com/thetoadz / https://www.soundcloud.com/thetoadz\n\n[color=#3ef4f2][b]KENNEY[/b][/color]\nFootsteps, impacts, interface sounds and music jingles. Creative Commons Zero (CC0).\nSource: https://kenney.nl/assets\n\n[color=#3ef4f2][b]RAJDHANI — INDIAN TYPE FOUNDRY[/b][/color]\nUI typeface. SIL Open Font License 1.1. Font license included with the game.\nSource: https://github.com/google/fonts/tree/main/ofl/rajdhani\n\n[color=#3ef4f2][b]GODOT ENGINE[/b][/color]\nCopyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. MIT license.\nEngine license and third-party notices: https://godotengine.org/license/\n\n[color=#91a8c6]Original asset licenses are preserved in assets/vendor/. Character frames are cropped and scaled; environment tiles are composed and tinted for this game.[/color]"
-	credits.text += "\n\n[color=#3ef4f2][b]ADDITIONAL RUNNERS — LUIS ZUNO / ANSIMUZ[/b][/color]\nWarped City 2 gunner, Warped Caves explorer and Cyberpunk Detective. CC0 / public domain.\nNative frames cropped and scaled to the original courier's proportions; original artwork unchanged.\nhttps://opengameart.org/content/warped-city-2\nhttps://opengameart.org/content/warped-caves-pixel-art-pack\nhttps://opengameart.org/content/sideview-sci-fi-patreon-collection\n\n[color=#3ef4f2][b]WARDEN MECH — LUIS ZUNO / ANSIMUZ[/b][/color]\nMech Unit and Explosion, Sideview Sci-Fi Patreon Collection. CC0 / public domain.\nMirrored, scaled and animated with overdrive lighting for Breakline.\nhttps://opengameart.org/content/sideview-sci-fi-patreon-collection"
+	credits.text += "\n\n[color=#3ef4f2][b]WARDEN MECH — LUIS ZUNO / ANSIMUZ[/b][/color]\nMech Unit and Explosion, Sideview Sci-Fi Patreon Collection. CC0 / public domain.\nMirrored, scaled and animated with overdrive lighting for Breakline.\nhttps://opengameart.org/content/sideview-sci-fi-patreon-collection"
 	panel.add_child(credits)
 	button_at(panel, "BACK TO SETTINGS", Vector2(14, 535), Vector2(250, 44), go_back, true)
 
@@ -521,8 +476,6 @@ func refresh() -> void:
 		settings_screen(panel)
 	elif game.state == "profile":
 		profile_screen(panel)
-	elif game.state == "characters":
-		characters_screen(panel)
 	elif game.state == "credits":
 		credits_screen(panel)
 	elif game.state == "upgrade_select":

@@ -20,9 +20,9 @@ Character poses and limbs provide a starting point, rather than a finished set o
 
 To fetch the same selection again, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/download-assets.ps1` from the workspace root. This uses the site's official current download-button flow and checks that every extracted pack contains a license.
 
-# Additional runners and Warden
+# Archived runners and Warden
 
-The current selectable runners use **Luis Zuno / Ansimuz** artwork throughout: Warped City 2 gunner (Rift), Warped Caves explorer (Nova), and Cyberpunk Detective (Ion), alongside the original Warped City runner. All three replacements come from the author's public **CC0** uploads. Sources, original licenses, SHA256 hashes and exact animation references are preserved in `vendor/ansimuz-runners/`. Run `py scripts/import-ansimuz-runners.py` to reproduce the import. Their visible height matches the original courier, native aspect ratios are preserved, and their weapons/crouches come from the authored art. No source pixels are repainted. Profiles are fictional Breakline identities. Old internal selection IDs are retained for save compatibility.
+Signal, the original Warped City courier, is the only playable runner. The removed Rift, Nova and Ion assets are retained as an unused source archive in `vendor/ansimuz-runners/`, with original licenses, sources and hashes. The game does not load them. `scripts/import-ansimuz-runners.py` is an archival import utility.
 
 The unused CraftPix pack and its original attribution remain under `vendor/cyberpunk-characters/` for provenance; the game no longer loads those models.
 

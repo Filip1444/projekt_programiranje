@@ -509,7 +509,7 @@ func extend_course(until: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if state in ["settings", "credits", "profile", "characters"]:
+	if state in ["settings", "credits", "profile"]:
 		if event.keycode == KEY_ESCAPE: menu.go_back()
 		return
 	if event.keycode == KEY_M and state not in ["menu", "difficulty_select"]:
@@ -561,7 +561,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if motion_enabled and state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "practice_select", "operation_map"]: ambience += delta
+	if motion_enabled and state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"]: ambience += delta
 	if is_instance_valid(music_player):
 		var target_pitch := 0.98 if director.phase_name() == "RECOVERY" else (1.035 if director.phase_name() == "PRESSURE" else 1.0)
 		music_player.pitch_scale = lerpf(music_player.pitch_scale, target_pitch, minf(1, delta))
@@ -867,8 +867,8 @@ func text_at(words: String, pos: Vector2, size: int, color: Color = CREAM) -> vo
 func _draw() -> void:
 	var camera := x - 340.0
 	draw_set_transform(Vector2(sin(clock * 110) * shake, cos(clock * 91) * shake))
-	art.skyline(self, camera + ambience * 18 if state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "practice_select", "operation_map"] else camera, course_seed, director.tint())
-	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "practice_select", "operation_map"]:
+	art.skyline(self, camera + ambience * 18 if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"] else camera, course_seed, director.tint())
+	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"]:
 		draw_set_transform(Vector2.ZERO)
 		return
 	var start := minf(-1000, x - 1600)
@@ -925,7 +925,7 @@ func _draw() -> void:
 	for obstacle in obstacles:
 		if obstacle.kind == "beam" and cx > obstacle.x - 20 and cx < obstacle.x + 114: enemy_slide = true
 	if not combat_mode and not practice.active:
-		art.character(self, Vector2(cx - camera, cy), clock - 0.12, enemy_slide, cy < FLOOR - 5, true, false, state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "practice_select", "operation_map"])
+		art.character(self, Vector2(cx - camera, cy), clock - 0.12, enemy_slide, cy < FLOOR - 5, true, false, state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"])
 		text_at("ARMED DRONE" if DIFFICULTIES[difficulty].shoots else "TRACE DRONE", Vector2(cx - camera - 32, cy - 90), 13, Color("ff4fa3"))
 	if shot_warning > 0:
 		for i in range(0, 520, 24):
@@ -947,13 +947,13 @@ func _draw() -> void:
 	if warden.active: warden.draw(camera)
 	var action := "wallrun" if wallrun_timer > 0 else ("kick" if wallkick_timer > 0 else ("vault" if vault_timer > 0 else ("roll" if roll_timer > 0 else ("land" if landing_squash > 0 else ""))))
 	if combat_mode and action == "" and not slide: action = "armed" if grounded else "armed_air"
-	art.character(self, Vector2(340, y), clock, slide, not grounded, false, stumble > 0, state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "practice_select", "operation_map"], action, phase_timer > 0)
+	art.character(self, Vector2(340, y), clock, slide, not grounded, false, stumble > 0, state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"], action, phase_timer > 0)
 	if combat_mode: gunplay.draw(camera)
 	if phase_pulse > 0 and motion_enabled:
 		draw_arc(Vector2(340, y - 32), 35 + (0.6 - phase_pulse) * 60, 0, TAU, 40, Color(0.24, 0.96, 0.95, phase_pulse), 3)
 	for p in particles: draw_circle(Vector2(p.pos.x - camera, p.pos.y), 2, Color(p.get("color", CREAM), minf(1, p.life * 2)))
 	draw_set_transform(Vector2.ZERO)
-	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "characters", "paused", "dead", "upgrade_select", "practice_result", "operation_result", "operation_break", "operation_map"]: return
+	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "paused", "dead", "upgrade_select", "practice_result", "operation_result", "operation_break", "operation_map"]: return
 	var marker_x := run_best_distance * 10.0 - camera
 	if run_best_distance > 0 and marker_x > 0 and marker_x < 1280:
 		for mark_y in range(180, 635, 22): draw_line(Vector2(marker_x, mark_y), Vector2(marker_x, mark_y + 10), Color("ffbe51"), 2)
