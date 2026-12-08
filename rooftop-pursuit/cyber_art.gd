@@ -53,17 +53,47 @@ func repeated(g: Node2D, key: String, camera: float, speed: float, size: Vector2
 	for i in range(-1, int(ceil(1280 / size.x)) + 2):
 		sprite(g, key, Rect2(i * size.x - offset, y, size.x, size.y), tint)
 
-func skyline(g: Node2D, camera: float, seed_value: int, district_tint: Color = Color.WHITE) -> void:
+func skyline(g: Node2D, camera: float, seed_value: int, district_tint: Color = Color.WHITE, district: int = -1, time: float = 0.0, motion: bool = true) -> void:
 	g.draw_rect(Rect2(0, 0, 1280, 720), Color("050717"))
 	var tint := Color.WHITE.lerp(district_tint, 0.3)
 	repeated(g, "skyline-a", camera + seed_value % 500, 0.025, Vector2(384, 720), 0, Color("9f8ac8") * tint)
 	repeated(g, "buildings-bg", camera, 0.15, Vector2(576, 496), 80, Color("8588bf") * tint)
 	repeated(g, "near-buildings-bg", camera, 0.32, Vector2(1479, 627), 5, tint)
+	if district >= 0: district_activity(g, camera, district % 4, time if motion else 0.0)
 	# Rain and faint scanlines add atmosphere without hiding incoming hazards.
 	for i in 35:
 		var px := fposmod(i * 173.0 - camera * 0.45, 1320)
 		var py := fposmod(i * 91.0 + camera * 0.7, 540)
 		g.draw_line(Vector2(px, py), Vector2(px - 9, py + 24), Color(0.3, 0.65, 0.9, 0.14), 1)
+
+func district_activity(g: Node2D, camera: float, district: int, time: float) -> void:
+	match district:
+		0:
+			for index in 5:
+				var x := fposmod(index * 317.0 - camera * 0.25, 1510.0) - 65.0
+				g.draw_rect(Rect2(x - 9, 216 + (index % 2) * 70, 18, 30), Color("10192b"))
+				g.draw_line(Vector2(x - 5, 223 + (index % 2) * 70), Vector2(x + 5, 223 + (index % 2) * 70), Color(0.21, 0.72, 0.75, 0.32 + sin(time * 1.5 + index) * 0.10), 2)
+		1:
+			for index in 6:
+				var x := fposmod(index * 261.0 - camera * 0.18, 1480.0) - 64.0
+				g.draw_rect(Rect2(x, 236, 22, 38), Color("20213a"))
+				for vent in 3:
+					var drift := fposmod(time * 0.45 + vent * 0.33, 1.0)
+					g.draw_rect(Rect2(x + 4 + drift * 35, 229 - 48 * drift, 10 + drift * 22, 5), Color(0.89, 0.52, 0.35, (1.0 - drift) * 0.18))
+		2:
+			var train_x := fposmod(time * 138.0 - camera * 0.22, 1960.0) - 430.0
+			g.draw_line(Vector2(0, 266), Vector2(1280, 266), Color(0.43, 0.31, 0.61, 0.55), 2)
+			for unit in 5:
+				var x := train_x + 75.0 * unit
+				g.draw_rect(Rect2(x, 253, 71, 12), Color("1b2041"))
+				for window in 4:
+					g.draw_rect(Rect2(x + 9 + 14 * window, 256, 8, 3), Color(0.75, 0.57, 0.99, 0.42))
+		3:
+			var power := 0.14 if fposmod(time, 13.0) > 10.0 else 0.52
+			for index in 9:
+				var x := fposmod(index * 143.0 - camera * 0.25, 1390.0)
+				var y := 204.0 + (index % 4) * 39.0
+				g.draw_rect(Rect2(x, y, 16, 5), Color(0.99, 0.24, 0.5, power))
 
 func roof(g: Node2D, left: float, width: float, camera: float) -> void:
 	if left > 1280 or left + width < 0: return
@@ -94,21 +124,42 @@ func draw_roster_character(g: Node2D, pos: Vector2, time: float, sliding: bool, 
 	draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
 	return true
 
-func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool = false, idle: bool = false, action: String = "", phasing: bool = false) -> void:
+func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool = false, idle: bool = false, action: String = "", phasing: bool = false, progress: float = -1.0, animate_action: bool = true, camera_offset: Vector2 = Vector2.ZERO) -> void:
 	var pose := "run"
 	if airborne: pose = "jump"
 	if sliding: pose = "crouch"
 	if hurt: pose = "hurt"
 	if idle: pose = "idle"
-	if action == "wallrun": pose = "climb"
-	elif action == "vault": pose = "jump"
-	elif action == "kick": pose = "back-jump"
-	elif action == "roll": pose = "crouch"
-	elif action == "armed" and not hurt and not idle: pose = "run-shoot"
-	elif action == "armed_air" and not hurt and not idle: pose = "shoot"
+	if not hurt and not idle:
+		match action:
+			"wallrun": pose = "climb"
+			"vault": pose = "jump"
+			"kick": pose = "back-jump"
+			"roll": pose = "crouch"
+			"armed": pose = "run-shoot"
+			"armed_air": pose = "shoot"
 	var frames: Array = animations[pose]
-	var frame: Texture2D = frames[posmod(int(time * 12), frames.size())]
+	var frame_index := posmod(int(time * 12), frames.size())
+	if progress >= 0.0 and pose in ["climb", "jump", "back-jump", "run-shoot"]:
+		frame_index = mini(frames.size() - 1, floori(progress * frames.size())) if animate_action else frames.size() / 2
+	var frame: Texture2D = frames[frame_index]
 	var height := 28.0 if sliding or action == "roll" else (60.0 if action == "land" else 65.0)
+	if progress >= 0.0 and animate_action and action == "land": height = lerpf(57.0, 65.0, progress)
 	var width := height * frame.get_width() / frame.get_height()
 	if sliding or action == "roll": width = 48
-	g.draw_texture_rect(frame, Rect2(pos.x - width / 2, pos.y - height, width, height), false, Color(0.3, 1, 1, 0.45) if phasing else Color.WHITE)
+	var tint := Color(0.3, 1, 1, 0.45) if phasing else Color.WHITE
+	if progress >= 0.0 and animate_action and not hurt:
+		var pivot := pos.round() - Vector2(0, height / 2)
+		var rotation := 0.0
+		match action:
+			"roll":
+				rotation = TAU * smoothstep(0.0, 1.0, progress)
+				pivot.y -= maxf(0.0, (absf(sin(rotation)) * width + absf(cos(rotation)) * height - height) / 2.0)
+			"vault": rotation = 0.24 * sin(progress * PI)
+			"kick": pivot.x += 6.0 * sin(progress * PI)
+			"armed", "armed_air": pivot.x -= 5.0 * (1.0 - smoothstep(0.0, 0.6, progress))
+		g.draw_set_transform(pivot + camera_offset, rotation)
+		g.draw_texture_rect(frame, Rect2(-width / 2, -height / 2, width, height), false, tint)
+		g.draw_set_transform(camera_offset)
+	else:
+		g.draw_texture_rect(frame, Rect2(pos.x - width / 2, pos.y - height, width, height), false, tint)

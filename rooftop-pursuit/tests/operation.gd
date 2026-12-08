@@ -43,6 +43,7 @@ class Host:
 	var director = Director.new()
 	var gunplay = Gun.new()
 	var warden = Boss.new()
+	var parkour = preload("res://parkour.gd").new(self)
 	var campaign
 	var menu = null
 	var state := "menu"
@@ -70,6 +71,7 @@ class Host:
 		x = 100
 		y = FLOOR
 		director.upgrades.clear()
+		parkour.clear()
 		state = "running"
 		campaign.setup_stage()
 

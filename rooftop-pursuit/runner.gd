@@ -17,6 +17,10 @@ var combat_mode := false
 var gunplay = preload("res://gunplay.gd").new(self)
 var director = preload("res://run_director.gd").new(self)
 var practice = preload("res://practice_drills.gd").new(self)
+var challenge_modes = preload("res://challenge_modes.gd").new(self)
+var parkour = preload("res://parkour.gd").new(self)
+var controls = preload("res://controls.gd").new()
+var city_audio = preload("res://city_audio.gd").new(self)
 var ghost = preload("res://run_ghost.gd").new(self)
 var signals = preload("res://signal_trails.gd").new(self)
 var campaign = preload("res://campaign.gd").new(self)
@@ -49,6 +53,7 @@ var slide := false
 var grounded := true
 var grace := 0.1
 var jump_buffer := 0.0
+var jump_can_cut := false
 var stumble := 0.0
 var flash := 0.0
 var shake := 0.0
@@ -122,6 +127,8 @@ func _ready() -> void:
 		music_enabled = progress.get_value("settings", "music", true)
 		ghost.enabled = progress.get_value("settings", "ghost", true)
 	self.progress.restore(progress)
+	controls.restore(progress)
+	Input.joy_connection_changed.connect(_controller_changed)
 	menu = preload("res://menu.gd").new(self)
 	add_child(menu)
 	reset()
@@ -150,13 +157,14 @@ func load_audio() -> void:
 	music_player.stream = track
 	music_player.volume_db = -25
 	add_child(music_player)
+	city_audio.setup(track)
 
 func play_sound(key: String) -> void:
-	if not sound_enabled or not sounds.has(key): return
+	if not sound_enabled or not sounds.has(key) or controls.effects_volume * controls.master_volume <= 0.0: return
 	for player in audio_pool:
 		if not player.playing:
 			player.stream = sounds[key]
-			player.volume_db = -17 if key == "step" else -11
+			player.volume_db = (-17 if key == "step" else -11) + linear_to_db(maxf(0.0001, controls.effects_volume * controls.master_volume))
 			player.play()
 			return
 
@@ -179,14 +187,18 @@ func save_progress() -> void:
 	progress.load("user://progress.cfg")
 	progress.set_value("records", "difficulty_bests", best_by_difficulty)
 	progress.set_value("settings", "difficulty", practice.previous_difficulty if practice.active else (operation_previous_difficulty if campaign.active and operation_has_origin else difficulty))
+	if challenge_modes.daily_active:
+		progress.set_value("settings", "difficulty", challenge_modes.previous_difficulty)
 	progress.set_value("settings", "sound", sound_enabled)
 	progress.set_value("settings", "motion", motion_enabled)
 	progress.set_value("settings", "music", music_enabled)
 	progress.set_value("settings", "ghost", ghost.enabled)
+	controls.save(progress)
 	self.progress.save_to(progress)
 	progress.save("user://progress.cfg")
 
 func show_menu() -> void:
+	controls.stop_rumble()
 	if state in ["running", "paused", "upgrade_select"]: save_best()
 	if practice.active: difficulty = practice.previous_difficulty
 	practice.active = false
@@ -216,11 +228,13 @@ func start_combat() -> void:
 	restart_run()
 
 func mode_name() -> String:
+	if challenge_modes.daily_active: return "DAILY / " + challenge_modes.daily_date
 	if campaign.active: return "OPERATION / " + campaign.stage_name()
 	return "COMBAT" if combat_mode else DIFFICULTIES[difficulty].name
 
 func current_record_id() -> String:
-	if campaign.active: return "operation"
+	if challenge_modes.daily_active: return "daily:" + challenge_modes.daily_date
+	if campaign.active: return "freightline" if campaign.operation_id == "freightline" else "operation"
 	return "combat" if combat_mode else DIFFICULTIES[difficulty].id
 
 func best_for(index: int) -> float:
@@ -230,6 +244,9 @@ func score_best_for(index: int) -> int:
 	return int(progress.best_scores.get(DIFFICULTIES[index].id, 0))
 
 func restart_run() -> void:
+	if challenge_modes.daily_active:
+		challenge_modes.start_daily()
+		return
 	if campaign.active:
 		campaign.retry()
 		return
@@ -250,6 +267,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(music_player):
 		music_player.stop()
 		music_player.stream = null
+	city_audio.stop()
 
 func reset(seed_override: int = 0) -> void:
 	warden.reset()
@@ -266,6 +284,8 @@ func reset(seed_override: int = 0) -> void:
 	grounded = true
 	grace = 0.1
 	jump_buffer = 0.0
+	jump_can_cut = false
+	controls.slide_latched = false
 	cleared = 0
 	step_timer = 0
 	phase_charges = 0
@@ -316,7 +336,7 @@ func reset(seed_override: int = 0) -> void:
 		progress.challenges[2] = {"id": "kills", "name": "Destroy 6 drones", "target": 6, "value": 0, "done": false}
 	if practice.active: practice.setup()
 	signals.reset()
-	ghost.reset(course_seed, "operation:%d" % campaign.stage if campaign.active else current_record_id())
+	ghost.reset(course_seed, "%s:%d" % [record_id, campaign.stage] if campaign.active else record_id)
 	state = "ready"
 	if is_instance_valid(menu): menu.refresh()
 	queue_redraw()
@@ -353,6 +373,7 @@ func start_practice(id: String) -> void:
 	menu.refresh()
 
 func leave_operation() -> void:
+	challenge_modes.exit_run()
 	if campaign.active:
 		campaign.leave()
 		if operation_has_origin: difficulty = operation_previous_difficulty
@@ -368,18 +389,20 @@ func show_operation_menu() -> void:
 	state = "operation_map"
 	menu.refresh()
 
-func start_operation(stage_index: int = 0) -> void:
+func start_operation(stage_index: int = 0, operation_id: String = "blackout") -> void:
 	if state in ["running", "paused", "upgrade_select"]: save_best()
+	challenge_modes.exit_run()
+	challenge_modes.start_contract(operation_id)
 	if practice.active: difficulty = practice.previous_difficulty
 	practice.active = false
-	campaign.start(stage_index)
+	campaign.start(stage_index, operation_id)
 
 func begin_operation_stage() -> void:
 	if not operation_has_origin:
 		operation_previous_difficulty = practice.previous_difficulty if practice.active else difficulty
 		operation_has_origin = true
 	practice.active = false
-	combat_mode = campaign.stage == 3
+	combat_mode = campaign.stage == 3 or campaign.operation_id == "freightline"
 	difficulty = 1
 	reset(campaign.seed_for_stage())
 	state = "running"
@@ -405,6 +428,7 @@ func generate_course(seed_override: int = 0) -> void:
 		course_seed = course_random.randi_range(1, 2147483646)
 		if course_seed == previous_seed: course_seed += 1
 	course_random.seed = course_seed
+	parkour.clear()
 	obstacles.clear()
 	gaps.clear()
 	course_cursor = course_random.randf_range(650.0, 850.0)
@@ -415,14 +439,13 @@ func generate_course(seed_override: int = 0) -> void:
 	course_cursor += 1250.0
 	extend_course(3500.0)
 
-func generate_branch(at_x: float) -> void:
-	# The lower lane stays traversable. Jump early for the elevated lane;
-	# its extra jump skips lower hazards, with an occasional rare Phase cell.
-	var h1 := 124.0 if routes.is_empty() else float([104, 114, 124][course_random.randi_range(0, 2)])
-	var h2 := 124.0 if routes.is_empty() else float([104, 114, 124][course_random.randi_range(0, 2)])
-	routes.append({"start": at_x, "end": at_x + 1100, "entered": false, "wallrun": false, "h1": h1, "h2": h2, "resolved": false, "clean": true, "upper_exit": false})
-	obstacles.append({"x": at_x + 260, "kind": "crate", "hit": false, "passed": false})
-	gaps.append(Vector2(at_x + 620, at_x + 780))
+func generate_branch(at_x: float, triple_fork: bool = false) -> void:
+	var h1 := 124.0 if routes.is_empty() or triple_fork else float([104, 114, 124][course_random.randi_range(0, 2)])
+	var h2 := 124.0 if routes.is_empty() or triple_fork else float([104, 114, 124][course_random.randi_range(0, 2)])
+	routes.append({"start": at_x, "end": at_x + 1100, "entered": false, "wallrun": false, "h1": h1, "h2": h2, "resolved": false, "clean": true, "upper_exit": false, "fork": triple_fork})
+	if not triple_fork:
+		obstacles.append({"x": at_x + 260, "kind": "crate", "hit": false, "passed": false})
+		gaps.append(Vector2(at_x + 620, at_x + 780))
 	if at_x >= next_phase_spawn:
 		pickups.append({"pos": Vector2(at_x + 800, FLOOR - h2 - 28), "taken": false})
 		next_phase_spawn = at_x + course_random.randf_range(9500, 13500)
@@ -432,6 +455,7 @@ func raised_platforms() -> Array[Rect2]:
 	for route in routes:
 		platforms.append(Rect2(route.start + 90, FLOOR - route.h1, 340, 16))
 		platforms.append(Rect2(route.start + 565, FLOOR - route.h2, 375, 16))
+	platforms.append_array(parkour.fixed_platforms())
 	return platforms
 
 func announce(words: String, priority: int = 0) -> void:
@@ -446,10 +470,10 @@ func award_style(label: String, points: int) -> void:
 	if director.has_upgrade("route") and label == "HIGH ROUTE COMPLETE": points += 150
 	progress.add_style(label, points)
 	if director.has_upgrade("flow"): progress.combo_time = 8.0
-	if progress.combo >= 20 and progress.record_mastery("flow20"): save_progress()
+	if not challenge_modes.daily_active and progress.combo >= 20 and progress.record_mastery("flow20"): save_progress()
 
 func update_challenges() -> void:
-	if practice.active: return
+	if practice.active or challenge_modes.daily_active: return
 	var completed: Array[String] = progress.update_challenges({"distance": int(maxf(0, x - 100) / 10), "clean": cleared, "combo": progress.best_combo, "routes": routes_taken, "vaults": vaults, "rolls": rolls, "kicks": wallkicks, "dodges": shots_dodged, "kills": gunplay.kills})
 	if not completed.is_empty():
 		announce("CHALLENGE COMPLETE  //  " + completed[0].to_upper())
@@ -464,11 +488,13 @@ func update_challenges() -> void:
 
 func activate_phase() -> bool:
 	if state != "running" or phase_charges == 0 or phase_timer > 0: return false
+	if campaign.active: challenge_modes.contract_phase()
 	phase_charges -= 1
 	phase_timer = 6.0 if director.has_upgrade("phase") else 5.0
 	phase_pulse = 0.6
 	announce("PHASE ACTIVE  //  OBSTACLES + SHOTS PASS THROUGH")
 	play_sound("phase")
+	controls.rumble(0.18)
 	return true
 
 func extend_course(until: float) -> void:
@@ -479,6 +505,13 @@ func extend_course(until: float) -> void:
 			course_cursor += 800
 			continue
 		var phase: String = director.phase_name(course_cursor)
+		if not campaign.active and not practice.active:
+			var setpiece: Dictionary = parkour.setpiece(course_cursor)
+			if not setpiece.is_empty():
+				terrain_patterns.append(setpiece.name)
+				if terrain_patterns.size() > 16: terrain_patterns.pop_front()
+				course_cursor += float(setpiece.length)
+				continue
 		if hazard_bag.is_empty():
 			hazard_bag.assign(["HURDLES", "SWITCHBACK", "SKYLINE", "ROOFTOP SPLIT"])
 			for i in range(hazard_bag.size() - 1, 0, -1):
@@ -509,55 +542,144 @@ func extend_course(until: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if state in ["settings", "credits", "profile"]:
-		if event.keycode == KEY_ESCAPE: menu.go_back()
+	var action: String = controls.action_for(event, "key")
+	handle_action(action, event.keycode == KEY_ESCAPE, event.keycode == KEY_ENTER)
+
+func _controller_changed(id: int, connected: bool) -> void:
+	if connected: return
+	for axis in controls.active_axes.keys():
+		if axis.x == id: controls.active_axes.erase(axis)
+	if Input.get_connected_joypads().is_empty():
+		controls.device = "key"
+		controls.slide_latched = false
+		if is_instance_valid(menu): menu.update_device_hint()
+
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	var family := "pad" if pad else "key"
+	if event is InputEventJoypadMotion:
+		var id := Vector2i(event.device, event.axis)
+		var direction := int(signf(event.axis_value)) if absf(event.axis_value) > 0.55 else 0
+		if controls.active_axes.get(id, 0) == direction: return
+		controls.active_axes[id] = direction
+		if direction == 0: return
+	elif not (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
 		return
-	if event.keycode == KEY_M and state not in ["menu", "difficulty_select"]:
+	if controls.device != family:
+		controls.device = family
+		if is_instance_valid(menu):
+			if state == "settings": menu.refresh()
+			else: menu.update_device_hint()
+	if not controls.capture_action.is_empty():
+		controls.bind_event(event, family)
+		save_progress()
+		menu.refresh()
+		get_viewport().set_input_as_handled()
+		return
+	if state == "accessibility":
+		var volume_direction := 0
+		if event is InputEventKey and event.keycode in [KEY_LEFT, KEY_RIGHT]:
+			volume_direction = -1 if event.keycode == KEY_LEFT else 1
+		elif event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+			volume_direction = -1 if event.button_index == JOY_BUTTON_DPAD_LEFT else 1
+		elif event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
+			volume_direction = -1 if event.axis_value < 0 else 1
+		if volume_direction != 0 and menu.adjust_volume(volume_direction):
+			get_viewport().set_input_as_handled()
+			return
+	if pad:
+		var code: int = controls.event_code(event)
+		if state not in ["running", "ready"]:
+			if event is InputEventJoypadButton and code == JOY_BUTTON_A:
+				var focused := get_viewport().gui_get_focus_owner()
+				if focused is Button and not focused.disabled: focused.pressed.emit()
+				elif state == "dead": restart_run()
+			elif event is InputEventJoypadButton and code == JOY_BUTTON_B:
+				handle_action("pause", true)
+			elif event is InputEventJoypadButton and code in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+				menu.move_focus(-1 if code in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT] else 1)
+			elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+				menu.move_focus(-1 if event.axis_value < 0 else 1)
+			else:
+				handle_action(controls.action_for(event, family))
+		else:
+			handle_action(controls.action_for(event, family))
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and state in ["running", "ready"]:
+		handle_action(controls.action_for(event, family))
+
+func handle_action(action: String, back: bool = false, confirm: bool = false) -> void:
+	if state in ["settings", "credits", "profile", "controls", "accessibility"]:
+		if back: menu.go_back()
+		return
+	if action == "menu" and state not in ["menu", "difficulty_select"]:
 		show_menu()
 		return
 	if state in ["menu", "difficulty_select", "practice_select"]:
-		if event.keycode == KEY_ESCAPE: show_menu()
+		if back: show_menu()
 		return
 	if state == "operation_map":
-		if event.keycode == KEY_ESCAPE: show_menu()
+		if back: show_menu()
+		return
+	if state == "contract_select":
+		if back: show_operation_menu()
+		return
+	if state == "daily_briefing":
+		if back: show_menu()
+		return
+	if state == "daily_result":
+		if back: challenge_modes.open_daily()
+		elif action == "reload": restart_run()
 		return
 	if state in ["operation_break", "operation_result"]:
-		if event.keycode == KEY_ESCAPE: show_operation_menu()
-		elif event.keycode == KEY_R: campaign.retry()
+		if back: show_operation_menu()
+		elif action == "reload": campaign.retry()
 		return
 	if state == "practice_result":
-		if event.keycode == KEY_ESCAPE: show_practice_menu()
-		elif event.keycode == KEY_R: restart_run()
+		if back:
+			if practice.is_opening(): show_menu()
+			else: show_practice_menu()
+		elif action == "reload": restart_run()
 		return
 	if state == "upgrade_select": return
-	if event.keycode == KEY_R:
+	if action == "fire" and state == "running":
+		gunplay.fire()
+	if action == "reload":
 		if combat_mode and state == "running": gunplay.reload()
 		elif not combat_mode or state in ["ready", "dead"]: restart_run()
-	if event.keycode in [KEY_E, KEY_SHIFT]:
+	if action == "phase":
 		if not activate_phase() and state == "running":
 			announce("PHASE ALREADY ACTIVE" if phase_timer > 0 else "NO PHASE CHARGE  //  RARE CELLS ON HIGH ROUTES")
-	if event.keycode == KEY_ESCAPE:
+	if action == "pause":
 		if state == "running":
 			state = "paused"
+			controls.stop_rumble()
 			for player in audio_pool: player.stop()
 			menu.refresh()
 		elif state == "paused": resume_run()
-	if event.keycode in [KEY_SPACE, KEY_W, KEY_UP]:
+	if action == "jump":
 		if state == "ready": state = "running"
 		if state == "running": jump_buffer = 0.14
-	if event.keycode == KEY_ENTER and state in ["ready", "dead"]:
+	if action == "slide" and controls.toggle_slide and state == "running":
+		controls.slide_latched = not controls.slide_latched
+	if confirm and state in ["ready", "dead"]:
 		restart_run()
 	queue_redraw()
 
 func has_roof(at_x: float) -> bool:
 	for gap in gaps:
 		if at_x > gap.x and at_x < gap.y: return false
-	return true
+	return not parkour.panel_open(at_x)
+
+func slide_lock_at(at_x: float) -> bool:
+	for obstacle in obstacles:
+		if obstacle.kind == "beam" and at_x > obstacle.x - 110 and at_x < obstacle.x + 200: return true
+	return false
 
 func _physics_process(delta: float) -> void:
 	if state == "running":
-		simulate(delta, Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN), Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
-		if Input.is_physical_key_pressed(KEY_F) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): gunplay.fire()
+		simulate(delta, controls.slide_latched if controls.toggle_slide else controls.held("slide"), controls.held("jump"), true)
+		if controls.held("fire"): gunplay.fire()
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -565,12 +687,19 @@ func _process(delta: float) -> void:
 	if is_instance_valid(music_player):
 		var target_pitch := 0.98 if director.phase_name() == "RECOVERY" else (1.035 if director.phase_name() == "PRESSURE" else 1.0)
 		music_player.pitch_scale = lerpf(music_player.pitch_scale, target_pitch, minf(1, delta))
-		if sound_enabled and music_enabled:
+		var music_level: float = controls.music_volume * controls.master_volume
+		if sound_enabled and music_enabled and music_level > 0.0:
 			if not music_player.playing: music_player.play()
-			music_player.volume_db = lerpf(music_player.volume_db, -21.0 if state == "running" else -26.0, minf(1, delta * 2))
+			var volume := (-21.0 if state == "running" else -26.0) + linear_to_db(music_level)
+			music_player.volume_db = lerpf(music_player.volume_db, volume, minf(1, delta * 2))
 		elif music_player.playing: music_player.stop()
+		city_audio.mix(delta, music_player, city_district(), linear_to_db(maxf(0.0001, music_level)))
 
-func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> void:
+func city_district() -> int:
+	if not campaign.active: return director.district_index
+	return 1 if campaign.operation_id == "freightline" else campaign.stage
+
+func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variable_jump: bool = false) -> void:
 	if state not in ["running", "ready"]: return
 	var previous_centre := Vector2(x, y - (12.5 if slide else 32.5))
 	extend_course(x + 3500.0)
@@ -578,6 +707,7 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 	gaps = gaps.filter(func(g: Vector2) -> bool: return g.y > x - 1200)
 	if not practice.active: routes = routes.filter(func(r: Dictionary) -> bool: return r.end > x - 1200)
 	pickups = pickups.filter(func(p: Dictionary) -> bool: return p.pos.x > x - 1200)
+	parkour.advance(dt)
 	clock += dt
 	var had_flow: bool = progress.combo > 0
 	progress.tick(dt)
@@ -603,6 +733,7 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 	else: grace = maxf(0.0, grace - dt)
 	if jump_buffer > 0 and wallrun_timer > 0 and not grounded:
 		vy = -640
+		jump_can_cut = false
 		wallrun_timer = 0
 		wallkick_timer = 0.28
 		jump_buffer = 0
@@ -613,12 +744,14 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 		takeoff_y = y
 		roll_timer = 0
 		vy = JUMP
+		jump_can_cut = variable_jump
 		if y >= FLOOR - 2:
 			for obstacle in obstacles:
 				var distance: float = obstacle.x - x
 				if obstacle.kind == "crate" and distance > 0 and distance < 85 and not obstacle.hit:
 					obstacle["vaulted"] = true
 					vy = -520
+					jump_can_cut = false
 					vault_timer = 0.42
 					vaults += 1
 					award_style("VAULT", 85)
@@ -630,10 +763,14 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 		slide = false
 		burst(Vector2(x, y), 6)
 		play_sound("jump")
+	elif jump_can_cut and (not holding_jump or vy >= -460):
+		if not holding_jump: vy = maxf(vy, -460.0)
+		jump_can_cut = false
 	for route in routes:
 		var wall: float = route.start + 90
 		if holding_jump and not grounded and not route.wallrun and x > wall - 32 and x < wall + 12 and y > FLOOR - 119 and y < FLOOR - 12:
 			wallrun_timer = 0.24
+			jump_can_cut = false
 			vy = minf(vy, -480)
 			route.wallrun = true
 			wallruns += 1
@@ -641,7 +778,8 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 			announce("WALL RUN  //  GO HIGH")
 	var old_y := y
 	var old_x := x
-	x += SPEED * (0.40 if stumble > 0 else 1.0) * dt
+	var pace := 0.40 if stumble > 0 else (1.28 if parkour.rail_boost > 0 else 1.0)
+	x += SPEED * pace * dt
 	progress.score += (x - old_x) / 10.0
 	vy += (500.0 if wallrun_timer > 0 else GRAVITY) * dt
 	y += vy * dt
@@ -650,13 +788,15 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 	for platform in raised_platforms():
 		if x >= platform.position.x and x <= platform.end.x and old_y <= platform.position.y + 1 and y >= platform.position.y:
 			landing_y = minf(landing_y, platform.position.y)
-	if old_y <= landing_y + 1 and y >= landing_y:
+	landing_y = parkour.crane_landing(old_y, landing_y)
+	if (old_y <= landing_y + 1 or not parkour.rider.is_empty()) and y >= landing_y:
 		y = landing_y
 		if vy > 200:
 			burst(Vector2(x, y), 8, progress.color())
 			play_sound("land")
 		if vy > 450:
 			landing_squash = 0.12
+			if vy > 600: controls.rumble(0.075)
 			if motion_enabled: shake = maxf(shake, 1.5)
 		if holding_slide and vy > 550 and landing_y > takeoff_y + 70:
 			roll_timer = 0.36
@@ -679,19 +819,26 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 	var body := Rect2(x - 13, y - (25.0 if slide else 65.0), 26, 25.0 if slide else 65.0)
 	for obstacle in obstacles:
 		var ox: float = obstacle.x
-		var rect := Rect2(ox, FLOOR - 53, 48, 53) if obstacle.kind == "crate" else Rect2(ox, FLOOR - 122, 94, 88)
+		var billboard: bool = obstacle.get("billboard", false)
+		var rect := Rect2(ox, FLOOR - 53, 48, 53) if obstacle.kind == "crate" else Rect2(ox, FLOOR - (166 if billboard else 122), 94, 132 if billboard else 88)
+		if billboard and slide and grounded and y == FLOOR and x >= ox and x <= ox + 94:
+			obstacle["slid_through"] = true
 		if phase_active and body.intersects(rect) and not obstacle.get("phased", false):
 			obstacle["phased"] = true
 			phased_obstacles += 1
 		if not obstacle.hit and not obstacle.get("vaulted", false) and not obstacle.get("phased", false) and body.intersects(rect):
 			obstacle.hit = true
-			take_hit("OBSTACLE HIT" if combat_mode else "OBSTACLE HIT  //  DRONE CLOSING", profile.hit, 0.3 if combat_mode else profile.stun)
+			var reason := "BILLBOARD  //  SLIDE THROUGH" if billboard else ("OBSTACLE HIT" if combat_mode else "OBSTACLE HIT  //  DRONE CLOSING")
+			take_hit(reason, profile.hit, 0.3 if combat_mode else profile.stun)
 		if not obstacle.passed and x > ox + 100:
 			obstacle.passed = true
-			if not obstacle.hit and not obstacle.get("phased", false):
+			if not obstacle.hit and not obstacle.get("phased", false) and (not billboard or obstacle.get("slid_through", false)):
 				cleared += 1
-				reward_flow()
-				if not obstacle.get("vaulted", false): award_style("CLEAN CLEAR", 75)
+				if billboard: parkour.award("BILLBOARD SLIDE", 125)
+				else:
+					reward_flow()
+					if not obstacle.get("vaulted", false): award_style("CLEAN CLEAR", 75)
+	parkour.update(dt, old_x)
 	for gap in gaps:
 		if gap.y > last_gap_reward and x > gap.y + 16 and y <= FLOOR:
 			last_gap_reward = gap.y
@@ -710,17 +857,18 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 			route["resolved"] = true
 			if route.entered and route.get("upper_exit", false) and route.get("clean", true) and y <= FLOOR:
 				award_style("HIGH ROUTE COMPLETE", 300)
-				if not practice.active and progress.record_mastery("upper"): save_progress()
+				if not practice.active and not challenge_modes.daily_active and progress.record_mastery("upper"): save_progress()
 				announce("HIGH ROUTE CLEAN  /  +%d BASE STYLE" % (450 if director.has_upgrade("route") else 300))
 			elif not route.entered and not combat_mode:
 				lead = minf(DIFFICULTIES[difficulty].start, lead + 7)
+				if route.get("fork", false): reward_flow()
 	for pickup in pickups:
 		if not pickup.taken and phase_charges == 0 and Vector2(x, y - 32).distance_to(pickup.pos) < 29:
 			pickup.taken = true
 			phase_charges = 1
 			phase_collected += 1
 			play_sound("pickup")
-			announce("PHASE STORED  //  E OR SHIFT FOR %d SECONDS" % (6 if director.has_upgrade("phase") else 5))
+			announce("PHASE STORED  //  %s FOR %d SECONDS" % [controls.caption("phase"), 6 if director.has_upgrade("phase") else 5])
 	if combat_mode: gunplay.update(dt, body, phase_active)
 	elif not practice.active: update_combat(dt, body, phase_active)
 	signals.update(previous_centre)
@@ -736,11 +884,14 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 	if state == "dead": return
 	if practice.active:
 		progress.score = 0
-		practice.update()
+		practice.update(dt)
 		return
 	if combat_mode and gunplay.health <= 0: end_run("SIGNAL LOST", "Three hits. Shoot incoming drones and keep your route clear.")
 	elif not combat_mode and lead < 38: end_run("CAUGHT", "The pursuit caught up. Clean moves restore your lead.")
 	elif y > 850: end_run("LOST BELOW", "Watch the roof edges. Jump just before the gap.")
+	if challenge_modes.daily_active:
+		challenge_modes.update_daily()
+		return
 	if state == "running" and campaign.active:
 		if warden.active: warden.update(dt, body, phase_active)
 		if state == "running" and combat_mode and gunplay.health <= 0:
@@ -754,9 +905,9 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false) -> voi
 			announce("PERSONAL BEST PASSED  /  KEEP GOING", 2)
 		director.update(dt)
 
-func reward_flow() -> void:
+func reward_flow(clears_for_lead: int = 1) -> void:
 	var profile: Dictionary = DIFFICULTIES[difficulty]
-	lead = minf(profile.start, lead + profile.reward + (5.0 if director.has_upgrade("recovery") else 0.0))
+	lead = minf(profile.start, lead + clears_for_lead * profile.reward + (5.0 if director.has_upgrade("recovery") else 0.0))
 
 func take_hit(words: String, penalty: float, duration: float) -> void:
 	if practice.active:
@@ -777,6 +928,7 @@ func take_hit(words: String, penalty: float, duration: float) -> void:
 	burst(Vector2(x, y - 25), 13)
 	announce(words, 2)
 	play_sound("hit")
+	controls.rumble(0.13)
 
 func update_combat(dt: float, body: Rect2, phase_active: bool) -> void:
 	if DIFFICULTIES[difficulty].shoots:
@@ -802,10 +954,7 @@ func update_combat(dt: float, body: Rect2, phase_active: bool) -> void:
 				# demands a slide. High shots permit either evasive action.
 				if shot_low:
 					var impact_x: float = x + SPEED * (0.9 + maxf(0, lead - 30) / (920 - SPEED))
-					for obstacle in obstacles:
-						if obstacle.kind == "beam" and impact_x > obstacle.x - 110 and impact_x < obstacle.x + 200:
-							shot_low = false
-							break
+					shot_low = not slide_lock_at(impact_x)
 				shot_y = y - (13.0 if shot_low else 45.0)
 				shot_warning = 0.9
 				announce("LOW SHOT LOCK  //  JUMP" if shot_low else "HIGH SHOT LOCK  //  SLIDE OR JUMP", 2)
@@ -832,7 +981,7 @@ func update_combat(dt: float, body: Rect2, phase_active: bool) -> void:
 	bullets = bullets.filter(func(b: Dictionary) -> bool: return b.x > x - 800 and b.x < x + 1600)
 
 func save_best() -> void:
-	if practice.active: return
+	if practice.active or challenge_modes.daily_active: return
 	ghost.finish()
 	if campaign.active and (not campaign.full_run or campaign.retries > 0): return
 	var id := current_record_id()
@@ -843,10 +992,15 @@ func save_best() -> void:
 	save_progress()
 
 func end_run(reason: String, detail: String) -> void:
+	if challenge_modes.daily_active:
+		challenge_modes.finish_daily(false, reason, detail)
+		return
 	if practice.active:
 		practice.fail(reason)
 		return
 	if campaign.active:
+		if campaign.operation_id == "freightline":
+			detail = "Retry Freightline and watch the attack lanes." if reason == "SIGNAL LOST" else "Jump between cars or shoot the suspended cargo to bridge the first gap."
 		campaign.fail(reason, detail)
 		return
 	best_clean_distance = maxf(best_clean_distance, x - clean_start_x)
@@ -864,18 +1018,26 @@ func burst(pos: Vector2, count: int, tint: Color = CREAM) -> void:
 func text_at(words: String, pos: Vector2, size: int, color: Color = CREAM) -> void:
 	draw_string(font, pos, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
+func hud_text(words: String, pos: Vector2, size: int, color: Color = CREAM) -> void:
+	text_at(words, pos, roundi(size * controls.hud_size), color)
+
 func _draw() -> void:
 	var camera := x - 340.0
-	draw_set_transform(Vector2(sin(clock * 110) * shake, cos(clock * 91) * shake))
-	art.skyline(self, camera + ambience * 18 if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"] else camera, course_seed, director.tint())
-	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"]:
+	draw_set_transform(Vector2(sin(clock * 110) * shake, cos(clock * 91) * shake) if controls.use_shake else Vector2.ZERO)
+	var area := city_district()
+	var skyline_tint: Color = director.TINTS[area % director.TINTS.size()]
+	art.skyline(self, camera + ambience * 18 if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"] else camera, course_seed, skyline_tint, area, clock, motion_enabled)
+	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map", "controls", "accessibility", "contract_select", "daily_briefing"]:
 		draw_set_transform(Vector2.ZERO)
 		return
-	var start := minf(-1000, x - 1600)
-	for gap in gaps:
-		art.roof(self, start - camera, gap.x - start, camera)
-		start = gap.y
-	art.roof(self, start - camera, x + 2000 - start, camera)
+	if campaign.active and campaign.operation_id == "freightline":
+		campaign.transport.draw_deck(camera)
+	else:
+		var start := minf(-1000, x - 1600)
+		for gap in parkour.visible_gaps(gaps):
+			art.roof(self, start - camera, gap.x - start, camera)
+			start = gap.y
+		art.roof(self, start - camera, x + 2000 - start, camera)
 	for platform in raised_platforms():
 		var px := platform.position.x - camera
 		if px + platform.size.x < 0 or px > 1280: continue
@@ -886,10 +1048,15 @@ func _draw() -> void:
 		var rx: float = route.start - camera
 		if rx > 1400 or rx < -1200: continue
 		draw_line(Vector2(rx + 90, FLOOR), Vector2(rx + 90, FLOOR - route.h1), Color("ff4fa3"), 4)
-		text_at("HOLD JUMP AT THE WALL" if practice.active else "HIGH: HOLD JUMP  /  +%d CLEAN" % (450 if director.has_upgrade("route") else 300), Vector2(rx - 130, FLOOR - 55), 14, MINT)
-		if not practice.active: text_at("LOW: SAFER PATH" if combat_mode else "LOW: RECOVER LEAD", Vector2(rx - 130, FLOOR + 65), 13, Color("91a8c6"))
-		text_at("HIGH ROUTE", Vector2(rx + 140, FLOOR - route.h1 - 23), 18, Color("ff8cc8"))
-		text_at("JUMP", Vector2(rx + 380, FLOOR - route.h1 + 33), 15)
+		var triple_fork: bool = route.get("fork", false)
+		if not practice.is_opening():
+			text_at("HOLD JUMP AT THE WALL" if practice.active else "HIGH: HOLD JUMP  /  +%d CLEAN" % (450 if director.has_upgrade("route") else 300), Vector2(rx - 130, FLOOR - 55), 14, MINT)
+		if not practice.active:
+			var ground_label := "GROUND: CLEAR WALKWAY" if triple_fork else ("LOW: SAFER PATH" if combat_mode else "LOW: RECOVER LEAD")
+			text_at(ground_label, Vector2(rx - 130, FLOOR + 65), 13, Color("91a8c6"))
+		text_at("UPPER ROOFS" if triple_fork else "HIGH ROUTE", Vector2(rx + 140, FLOOR - route.h1 - 23), 18, Color("ff8cc8"))
+		text_at("UPPER  /  JUMP EARLY" if triple_fork else "JUMP", Vector2(rx + (300 if triple_fork else 380), FLOOR - route.h1 + 33), 15)
+	parkour.draw(camera)
 	for pickup in pickups:
 		if pickup.taken: continue
 		var pos: Vector2 = pickup.pos - Vector2(camera, 0)
@@ -901,11 +1068,15 @@ func _draw() -> void:
 	for gap in gaps:
 		var gx := gap.x - camera
 		if gx > -220 and gx < 1400:
-			draw_line(Vector2(gx - 60, FLOOR - 3), Vector2(gx - 12, FLOOR - 3), MINT, 4)
+			draw_line(Vector2(gx - 60, FLOOR - 3), Vector2(gx - 12, FLOOR - 3), Color.WHITE if controls.contrast else MINT, 7 if controls.contrast else 4)
 			text_at("GAP", Vector2(gx - 61, FLOOR + 40), 12)
 	for obstacle in obstacles:
 		var ox: float = obstacle.x - camera
 		if ox < -120 or ox > 1400: continue
+		if obstacle.get("billboard", false):
+			parkour.draw_billboard(ox)
+			continue
+		if controls.contrast: draw_rect(Rect2(ox - 3, FLOOR - (56 if obstacle.kind == "crate" else 125), 54 if obstacle.kind == "crate" else 100, 59 if obstacle.kind == "crate" else 94), Color.WHITE)
 		if obstacle.kind == "crate":
 			art.sprite(self, "58", Rect2(ox, FLOOR - 53, 48, 53))
 			draw_rect(Rect2(ox, FLOOR - 53, 48, 53), Color("ff4fa3"), false, 1)
@@ -924,13 +1095,15 @@ func _draw() -> void:
 	var enemy_slide := false
 	for obstacle in obstacles:
 		if obstacle.kind == "beam" and cx > obstacle.x - 20 and cx < obstacle.x + 114: enemy_slide = true
-	if not combat_mode and not practice.active:
+	var courier_chase: bool = practice.is_opening() and practice.opening.pursuit_active
+	if not combat_mode and (not practice.active or courier_chase):
 		art.character(self, Vector2(cx - camera, cy), clock - 0.12, enemy_slide, cy < FLOOR - 5, true, false, state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"])
 		text_at("ARMED DRONE" if DIFFICULTIES[difficulty].shoots else "TRACE DRONE", Vector2(cx - camera - 32, cy - 90), 13, Color("ff4fa3"))
 	if shot_warning > 0:
+		var warning_color := Color.WHITE if controls.contrast else Color(1, 0.25, 0.5, 0.65)
 		for i in range(0, 520, 24):
-			draw_line(Vector2(cx - camera + 32 + i, shot_y), Vector2(cx - camera + 44 + i, shot_y), Color(1, 0.25, 0.5, 0.65), 2)
-		text_at("LOW SHOT / JUMP" if shot_low else "HIGH SHOT / SLIDE", Vector2(380, shot_y - 14), 18, Color("ff8cc8"))
+			draw_line(Vector2(cx - camera + 32 + i, shot_y), Vector2(cx - camera + 44 + i, shot_y), warning_color, 3 if controls.contrast else 2)
+		text_at("LOW SHOT / JUMP" if shot_low else "HIGH SHOT / SLIDE", Vector2(380, shot_y - 14), 18, Color.WHITE if controls.contrast else Color("ff8cc8"))
 	for bullet in bullets:
 		var pos := Vector2(bullet.x - camera, bullet.y)
 		draw_line(pos - Vector2(25, 0), pos, Color("ff2c6d"), 8)
@@ -946,14 +1119,29 @@ func _draw() -> void:
 	campaign.draw(camera)
 	if warden.active: warden.draw(camera)
 	var action := "wallrun" if wallrun_timer > 0 else ("kick" if wallkick_timer > 0 else ("vault" if vault_timer > 0 else ("roll" if roll_timer > 0 else ("land" if landing_squash > 0 else ""))))
-	if combat_mode and action == "" and not slide: action = "armed" if grounded else "armed_air"
-	art.character(self, Vector2(340, y), clock, slide, not grounded, false, stumble > 0, state in ["menu", "difficulty_select", "settings", "credits", "profile", "practice_select", "operation_map"], action, phase_timer > 0)
+	if combat_mode and action == "" and not slide and gunplay.cooldown > 0.1: action = "armed" if grounded else "armed_air"
+	var pose_progress := -1.0
+	match action:
+		"wallrun": pose_progress = 1.0 - wallrun_timer / 0.24
+		"kick": pose_progress = 1.0 - wallkick_timer / 0.28
+		"vault": pose_progress = 1.0 - vault_timer / 0.42
+		"roll": pose_progress = 1.0 - roll_timer / 0.36
+		"land": pose_progress = 1.0 - landing_squash / 0.12
+		"armed", "armed_air": pose_progress = clampf((0.32 - gunplay.cooldown) / 0.22, 0, 1)
+	var camera_offset := Vector2(sin(clock * 110) * shake, cos(clock * 91) * shake) if controls.use_shake else Vector2.ZERO
+	art.draw_original_character(self, Vector2(340, y), clock, slide, not grounded, stumble > 0, false, action, phase_timer > 0, pose_progress, motion_enabled, camera_offset)
 	if combat_mode: gunplay.draw(camera)
 	if phase_pulse > 0 and motion_enabled:
 		draw_arc(Vector2(340, y - 32), 35 + (0.6 - phase_pulse) * 60, 0, TAU, 40, Color(0.24, 0.96, 0.95, phase_pulse), 3)
 	for p in particles: draw_circle(Vector2(p.pos.x - camera, p.pos.y), 2, Color(p.get("color", CREAM), minf(1, p.life * 2)))
 	draw_set_transform(Vector2.ZERO)
 	if state in ["menu", "difficulty_select", "settings", "credits", "profile", "paused", "dead", "upgrade_select", "practice_result", "operation_result", "operation_break", "operation_map"]: return
+	if practice.is_opening(): practice.opening.draw(camera)
+	if challenge_modes.daily_active:
+		var finish_x: float = challenge_modes.DAILY_FINISH_X - camera
+		if finish_x > 0 and finish_x < 1280:
+			draw_line(Vector2(finish_x, 220), Vector2(finish_x, FLOOR), MINT, 3)
+			text_at("DAILY FINISH", Vector2(clampf(finish_x - 60, 15, 1140), 208), 17, MINT)
 	var marker_x := run_best_distance * 10.0 - camera
 	if run_best_distance > 0 and marker_x > 0 and marker_x < 1280:
 		for mark_y in range(180, 635, 22): draw_line(Vector2(marker_x, mark_y), Vector2(marker_x, mark_y + 10), Color("ffbe51"), 2)
@@ -961,43 +1149,70 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 105), INK)
 	draw_texture_rect(logo, Rect2(35, 8, 255, 49), false)
 	var route_name: String = "PRACTICE / " + practice.title() if practice.active else (mode_name() if campaign.active else "ENDLESS / " + mode_name())
-	text_at(route_name, Vector2(40, 74), 13, MINT)
-	text_at("UNRANKED / SAME MOVEMENT PHYSICS" if practice.active else "%02d / %s / %s" % [director.district_index + 1, director.district_name(), director.phase_name()], Vector2(40, 96), 12, director.tint())
-	draw_line(Vector2(0, 104), Vector2(1280 * fposmod(maxf(0, x - 100), director.LENGTH) / director.LENGTH, 104), director.tint(), 2)
+	var aboard_freight: bool = campaign.active and campaign.operation_id == "freightline"
+	if practice.is_opening(): route_name = "COURIER / FIRST DELIVERY"
+	if challenge_modes.daily_active: route_name = mode_name()
+	hud_text(route_name, Vector2(40, 74), 13, MINT)
+	var route_status := "%02d / %s / %s" % [director.district_index + 1, director.district_name(), director.phase_name()]
+	var route_progress: float = fposmod(maxf(0, x - 100), director.LENGTH) / director.LENGTH
+	if practice.active: route_status = "UNRANKED / SAME MOVEMENT PHYSICS"
+	if aboard_freight:
+		route_status = "ENGINE FIGHT" if campaign.transport.boss_active else "FREIGHT CAR APPROACH"
+		route_progress = clampf((x - 100) / (campaign.transport.BOARDING_X - 100.0), 0.0, 1.0)
+	hud_text(route_status, Vector2(40, 96), 12, director.tint())
+	draw_line(Vector2(0, 104), Vector2(1280 * route_progress, 104), director.tint(), 2)
 	draw_rect(Rect2(340, 15, 235, 66), Color("101a30"))
 	draw_rect(Rect2(340, 15, 235, 66), MINT if phase_charges > 0 or phase_timer > 0 else Color("284864"), false, 1)
-	text_at("PHASE  //  %.1f s" % phase_timer if phase_timer > 0 else "PHASE  //  E or SHIFT", Vector2(353, 37), 18, MINT)
+	hud_text("PHASE  //  %.1f s" % phase_timer if phase_timer > 0 else "PHASE  //  " + controls.caption("phase"), Vector2(353, 37), 18, MINT)
 	art.sprite(self, "phase", Rect2(353, 47, 24, 24), Color.WHITE if phase_charges > 0 or phase_timer > 0 else Color("334b66"))
 	text_at("INTANGIBLE" if phase_timer > 0 else ("%d CHARGE%s STORED" % [phase_charges, "S" if phase_charges > 1 else ""] if phase_charges > 0 else "RARE CELL / HIGH ROUTE"), Vector2(386, 64), 13, CREAM if phase_charges > 0 else Color("91a8c6"))
 	if phase_timer > 0: draw_rect(Rect2(340, 77, 235 * phase_timer / (6.0 if director.has_upgrade("phase") else 5.0), 4), MINT)
 	var goal_status: String = "KIT %d/4  /  NEXT GOAL %d m" % [director.upgrades.size(), next_milestone()]
 	if practice.active: goal_status = "THREE CLEAN REPETITIONS TO FINISH"
+	if practice.is_opening(): goal_status = "DELIVERY / " + practice.opening.STEPS[practice.completed]
+	if challenge_modes.daily_active: goal_status = "FINISH AT 900 m"
 	elif campaign.active:
-		goal_status = "WARDEN / CORE %s" % ("EXPOSED" if warden.vulnerable else "SHIELDED") if campaign.stage == 3 else "OBJECTIVES %d/%d / STAGE %d OF 4" % [campaign.course.completed, campaign.course.objectives.size(), campaign.stage + 1]
-	text_at(goal_status, Vector2(605, 96), 12, director.tint())
-	text_at("SCORE %d   /   x%d FLOW" % [int(progress.score), progress.multiplier()], Vector2(605, 35), 20, progress.color())
+		if aboard_freight:
+			goal_status = "ENGINE CORE %d / %d" % [campaign.transport.health, campaign.transport.ARMOR] if campaign.transport.boss_active else "CARGO BRIDGE OPEN" if campaign.transport.cargo_dropped else "REACH THE ENGINE"
+		else:
+			goal_status = "WARDEN / CORE %s" % ("EXPOSED" if warden.vulnerable else "SHIELDED") if campaign.stage == 3 else "OBJECTIVES %d/%d / STAGE %d OF 4" % [campaign.course.completed, campaign.course.objectives.size(), campaign.stage + 1]
+	hud_text(goal_status, Vector2(605, 96), 12, director.tint())
+	hud_text("SCORE %d   /   x%d FLOW" % [int(progress.score), progress.multiplier()], Vector2(605, 35), 20, progress.color())
 	draw_rect(Rect2(605, 45, 210, 4), Color("28364e"))
 	if progress.combo > 0: draw_rect(Rect2(605, 45, 210 * progress.combo_time / (8.0 if director.has_upgrade("flow") else 6.0), 4), progress.color())
-	text_at(progress.feedback if progress.feedback_time > 0 else ("CHAIN CLEAN MOVES" if progress.combo == 0 else "%d MOVES IN FLOW" % progress.combo), Vector2(605, 69), 14, Color("91a8c6"))
-	text_at("DISTANCE", Vector2(855, 31), 12, Color("94aaa5"))
-	var distance_text := "%d m" % int(x / 10)
-	text_at(distance_text, Vector2(855, 64), 25)
-	text_at("DRILL" if practice.active else ("ARMOR" if combat_mode else "LEAD"), Vector2(1100, 31), 12, Color("94aaa5"))
-	text_at("%d / 3" % practice.completed if practice.active else ("%d / 3" % gunplay.health if combat_mode else "%02d m" % int(maxf(0, lead) / 10)), Vector2(1100, 64), 25, MINT if (gunplay.health > 1 if combat_mode else lead > 130) else Color("f18b67"))
+	var flow_feedback: String = progress.feedback if progress.feedback_time > 0 else ("CHAIN CLEAN MOVES" if progress.combo == 0 else "%d MOVES / %d TYPES" % [progress.combo, progress.varied_moves])
+	var feedback_size := roundi(14 * controls.hud_size)
+	draw_string(font, Vector2(605, 69), flow_feedback, HORIZONTAL_ALIGNMENT_LEFT, 240, feedback_size, Color("91a8c6"))
+	hud_text("DISTANCE", Vector2(855, 31), 12, Color("94aaa5"))
+	var distance_text := "%d m" % int((x - 100) / 10 if challenge_modes.daily_active else x / 10)
+	hud_text(distance_text, Vector2(855, 64), 25)
+	var survival_label := "ARMOR" if combat_mode else "LEAD"
+	var survival_value := "%d / 3" % gunplay.health if combat_mode else "%02d m" % int(maxf(0, lead) / 10)
+	if practice.active and not courier_chase:
+		survival_label = "SKILLS" if practice.is_opening() else "DRILL"
+		survival_value = "%d / %d" % [practice.completed, 4 if practice.is_opening() else 3]
+	hud_text(survival_label, Vector2(1100, 31), 12, Color("94aaa5"))
+	hud_text(survival_value, Vector2(1100, 64), 25, MINT if (gunplay.health > 1 if combat_mode else lead > 130) else Color("f18b67"))
 	draw_rect(Rect2(0, 645, 1280, 75), INK)
-	text_at("F / CLICK  Fire    R  Reload    SPACE  Jump    DOWN  Slide    E  Phase" if combat_mode else "SPACE / UP  Jump + wall run     DOWN / S  Slide     E / SHIFT  Phase", Vector2(40, 677), 16)
-	text_at("ESC  Pause    M  Menu" if combat_mode else "R  Restart    ESC  Pause    M  Menu", Vector2(1000 if combat_mode else 917, 677), 14, Color("94aaa5"))
+	var hints := "%s  Jump     %s  Slide     %s  Phase" % [controls.caption("jump"), controls.caption("slide"), controls.caption("phase")]
+	if combat_mode: hints += "     %s  Fire     %s  Reload" % [controls.caption("fire"), controls.caption("reload")]
+	hud_text(hints, Vector2(40, 677), 16)
+	hud_text(controls.caption("pause") + "  Pause", Vector2(1070, 677), 14, Color("94aaa5"))
 	var goal: Dictionary = progress.challenges[0]
 	for challenge in progress.challenges:
 		if not challenge.done:
 			goal = challenge
 			break
-	text_at(campaign.objective_text() if campaign.active else (practice.hint() if practice.active else "CHALLENGE: %s  %d/%d" % [goal.name, goal.value, goal.target]), Vector2(40, 702), 13, MINT if goal.done else Color("91a8c6"))
+	var objective: String = campaign.objective_text() if campaign.active else (practice.hint() if practice.active else "CHALLENGE: %s  %d/%d" % [goal.name, goal.value, goal.target])
+	if challenge_modes.daily_active: objective = "BRONZE  Finish     SILVER  %d pts     GOLD  %d pts" % [challenge_modes.SILVER_SCORE, challenge_modes.GOLD_SCORE]
+	hud_text(objective, Vector2(40, 702), 13, MINT if goal.done or practice.is_opening() else Color("91a8c6"))
+	if campaign.active and not challenge_modes.contract_id.is_empty():
+		text_at(challenge_modes.contract_status(), Vector2(690, 702), 13, Color("ffbe51"))
 	if not practice.active:
-		text_at("SIGNALS %d / CHAINS %d" % [signals.collected, signals.completed], Vector2(855, 96), 12, Color("ffbe51"))
+		if not aboard_freight: text_at("SIGNALS %d / CHAINS %d" % [signals.collected, signals.completed], Vector2(855, 96), 12, Color("ffbe51"))
 		text_at("GHOST / %s" % ("RACING" if ghost.enabled and not ghost.playback.is_empty() else "READY ON RETRY"), Vector2(1100, 702), 12, Color("91a8c6"))
 	if notice_time > 0 and not warden.active:
 		var width := font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 38
 		draw_rect(Rect2((1280 - width) / 2, 121, width, 39), Color(0.025, 0.04, 0.09, minf(0.93, notice_time)))
 		text_at(notice, Vector2((1280 - width) / 2 + 19, 147), 21, Color(MINT, minf(1.0, notice_time)))
-	if flash > 0: draw_rect(Rect2(0, 105, 1280, 540), Color(0.95, 0.3, 0.15, flash * 0.5))
+	if flash > 0 and controls.flash_strength > 0: draw_rect(Rect2(0, 105, 1280, 540), Color(0.95, 0.3, 0.15, flash * 0.5 * controls.flash_strength))

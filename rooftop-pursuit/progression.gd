@@ -24,6 +24,8 @@ var score := 0.0
 var combo := 0
 var best_combo := 0
 var combo_time := 0.0
+var recent_moves: Array[String] = []
+var varied_moves := 0
 var feedback := ""
 var feedback_time := 0.0
 var completed_total := 0
@@ -34,10 +36,15 @@ var mastery: Dictionary = {}
 var best_builds: Dictionary = {}
 var rewarded_challenges: Dictionary = {}
 var challenge_seed := 0
+var daily_history: Dictionary = {}
+var contract_rewards: Dictionary = {}
 var last_break_reason := ""
 var operation: Dictionary = {"unlocked": 0, "medals": {}, "wins": 0, "best_time": 0.0, "checkpoints": {}}
+var freightline: Dictionary = {"wins": 0, "best_time": 0.0}
 
 func reset_run(seed_value: int, difficulty: int) -> void:
+	recent_moves.clear()
+	varied_moves = 0
 	challenge_seed = seed_value
 	score = 0
 	combo = 0
@@ -70,18 +77,41 @@ func multiplier() -> int:
 func tick(dt: float) -> void:
 	combo_time = maxf(0, combo_time - dt)
 	feedback_time = maxf(0, feedback_time - dt)
-	if combo_time == 0: combo = 0
+	if combo_time == 0 and combo > 0:
+		combo = 0
+		recent_moves.clear()
+		varied_moves = 0
 
 func add_style(label: String, points: int) -> void:
 	combo += 1
 	best_combo = maxi(best_combo, combo)
 	combo_time = 6.0
-	var earned := points * multiplier()
+	var kind := label
+	match label:
+		"SHOT DODGE", "NEAR MISS": kind = "DODGE"
+		"HIGH ROUTE", "HIGH ROUTE COMPLETE": kind = "HIGH ROUTE"
+	var repeat_count := recent_moves.count(kind)
+	recent_moves.append(kind)
+	if recent_moves.size() > 5: recent_moves.pop_front()
+	var distinct := {}
+	for move in recent_moves: distinct[move] = true
+	varied_moves = distinct.size()
+	var factor := 1.0
+	var detail := ""
+	if repeat_count >= 2:
+		factor = maxf(0.55, 1.0 - 0.15 * (repeat_count - 1))
+		detail = " / REPEAT"
+	elif varied_moves >= 3 and repeat_count == 0:
+		factor = 1.15 if varied_moves == 3 else 1.25
+		detail = " / VARIETY"
+	var earned := roundi(points * multiplier() * factor)
 	score += earned
-	feedback = "%s +%d" % [label, earned]
+	feedback = "%s +%d%s" % [label, earned, detail]
 	feedback_time = 1.4
 
 func break_combo(reason: String = "") -> void:
+	recent_moves.clear()
+	varied_moves = 0
 	if not reason.is_empty(): last_break_reason = reason
 	if combo > 0:
 		feedback = "FLOW BROKEN"
@@ -143,7 +173,32 @@ func restore(config: ConfigFile) -> void:
 	selected_style = 0
 	select_style(int(config.get_value("cosmetics", "style", 0)))
 	best_scores.merge(config.get_value("records", "style_scores", {}), true)
+	_restore_challenge_modes(config)
 	_restore_operation(config.get_value("operation", "progress", {}))
+
+func _restore_challenge_modes(config: ConfigFile) -> void:
+	daily_history.clear()
+	contract_rewards.clear()
+	var saved_daily: Variant = config.get_value("daily", "history", {})
+	if saved_daily is Dictionary:
+		for date in saved_daily:
+			var entry: Variant = saved_daily[date]
+			if not date is String or not entry is Dictionary: continue
+			daily_history[date] = {
+				"score": _operation_count(entry.get("score", 0)),
+				"medal": mini(3, _operation_count(entry.get("medal", 0))),
+				"distance": minf(900.0, _operation_time(entry.get("distance", 0))),
+				"clears": _operation_count(entry.get("clears", 0))
+			}
+	var saved_contracts: Variant = config.get_value("operation", "contract_rewards", {})
+	if saved_contracts is Dictionary:
+		for id in saved_contracts:
+			if id is String and saved_contracts[id] == true: contract_rewards[id] = true
+	var transport: Variant = config.get_value("operation", "freightline", {})
+	freightline = {"wins": 0, "best_time": 0.0}
+	if transport is Dictionary:
+		freightline.wins = _operation_count(transport.get("wins", 0))
+		freightline.best_time = _operation_time(transport.get("best_time", 0.0))
 
 func _restore_operation(saved: Variant) -> void:
 	# Replace the complete state on every restore, including legacy profiles.
@@ -197,6 +252,8 @@ func _operation_time(value: Variant) -> float:
 	return 0.0
 
 func save_to(config: ConfigFile) -> void:
+	config.set_value("daily", "history", daily_history.duplicate(true))
+	config.set_value("operation", "contract_rewards", contract_rewards.duplicate())
 	config.set_value("profile", "character_id", character_id)
 	config.set_value("cosmetics", "challenges", completed_total)
 	config.set_value("cosmetics", "rewarded_challenges", rewarded_challenges)
@@ -205,3 +262,4 @@ func save_to(config: ConfigFile) -> void:
 	config.set_value("cosmetics", "mastery", mastery)
 	config.set_value("records", "best_builds", best_builds)
 	config.set_value("operation", "progress", operation.duplicate(true))
+	config.set_value("operation", "freightline", freightline.duplicate())

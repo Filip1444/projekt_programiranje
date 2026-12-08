@@ -6,6 +6,8 @@ const STAGE_NAMES := ["SIGNAL WARD", "THE FOUNDRY", "SKYBRIDGE", "WARDEN"]
 const MOVEMENT_UPGRADES := ["flow", "phase", "recovery", "vault", "route"]
 var game: Node2D
 var course: RefCounted
+var transport: RefCounted
+var operation_id := "blackout"
 var active := false
 var stage := 0
 var relay_taken := false
@@ -27,6 +29,7 @@ var victory_recorded := false
 func _init(owner_game: Node2D) -> void:
 	game = owner_game
 	course = preload("res://operation_course.gd").new(game)
+	transport = preload("res://freightline.gd").new(game)
 
 func _refresh() -> void:
 	if is_instance_valid(game.get("menu")): game.menu.refresh()
@@ -49,9 +52,14 @@ func _restore(checkpoint: Dictionary) -> void:
 func _derived_seed(index: int) -> int:
 	return int((base_seed + index * 104729) % 2147483646) + 1
 
-func start(stage_index: int = 0) -> void:
-	if stage_index < 0 or stage_index > 3 or stage_index > int(game.progress.operation.get("unlocked", 0)): return
-	if stage_index > 0 and not game.progress.operation.checkpoints.has(str(stage_index)): return
+func start(stage_index: int = 0, selected_operation: String = "blackout") -> void:
+	if selected_operation == "freightline":
+		if stage_index != 0: return
+	elif selected_operation == "blackout":
+		if stage_index < 0 or stage_index > 3 or stage_index > int(game.progress.operation.get("unlocked", 0)): return
+		if stage_index > 0 and not game.progress.operation.checkpoints.has(str(stage_index)): return
+	else: return
+	operation_id = selected_operation
 	stage = stage_index
 	active = true
 	victory_recorded = false
@@ -71,7 +79,7 @@ func start(stage_index: int = 0) -> void:
 		retries = 0
 		saved_score = 0
 		full_run = true
-		game.progress.operation.checkpoints["0"] = _snapshot()
+		if operation_id == "blackout": game.progress.operation.checkpoints["0"] = _snapshot()
 	else:
 		_restore(game.progress.operation.checkpoints[str(stage)])
 		# Selecting a map checkpoint always forfeits full-operation medals/time.
@@ -100,6 +108,7 @@ func leave() -> void:
 	active = false
 	relay_ready = false
 	offers.clear()
+	if game.get("challenge_modes") != null: game.challenge_modes.contract_leave()
 	if game.get("warden") != null: game.warden.reset()
 
 func setup_stage() -> void:
@@ -112,6 +121,9 @@ func setup_stage() -> void:
 	game.director.upgrades.assign(saved_build)
 	game.progress.score = saved_score
 	game.combat_mode = true
+	if operation_id == "freightline":
+		transport.setup()
+		return
 	if stage == 3:
 		game.obstacles.clear()
 		game.gaps.clear()
@@ -136,6 +148,10 @@ func update(dt: float, previous_centre: Vector2, phase_protected: bool = false) 
 	var sliding: bool = game.get("slide") == true
 	var body := Rect2(game.x - 13, game.y - (25.0 if sliding else 65.0), 26, 25.0 if sliding else 65.0)
 	var phasing: bool = phase_protected or float(game.get("phase_timer") if game.get("phase_timer") != null else 0.0) > 0
+	if operation_id == "freightline":
+		transport.update(dt, body, phasing)
+		if transport.health <= 0 and game.state == "running": transport_victory()
+		return
 	course.update(dt, body, phasing, previous_centre)
 	relay_taken = course.ready()
 	relay_pos = course.next_pos()
@@ -181,7 +197,9 @@ func choose_upgrade(id: String) -> bool:
 	return true
 
 func notify_damage() -> void:
-	if active and game.state == "running": damage_events += 1
+	if active and game.state == "running":
+		damage_events += 1
+		if game.get("challenge_modes") != null: game.challenge_modes.contract_hit()
 
 func fail(reason: String, detail: String) -> void:
 	if not active or game.state == "operation_result": return
@@ -192,7 +210,18 @@ func fail(reason: String, detail: String) -> void:
 	_refresh()
 
 func retry() -> void:
-	if not active or not game.progress.operation.checkpoints.has(str(stage)): return
+	if not active: return
+	if operation_id == "freightline":
+		retries += 1
+		total_time = 0
+		damage_events = 0
+		victory_recorded = false
+		result_title = ""
+		result_detail = ""
+		if game.get("challenge_modes") != null: game.challenge_modes.contract_retry()
+		game.begin_operation_stage()
+		return
+	if not game.progress.operation.checkpoints.has(str(stage)): return
 	var next_retry := retries + 1
 	var eligible := full_run
 	_restore(game.progress.operation.checkpoints[str(stage)])
@@ -201,6 +230,7 @@ func retry() -> void:
 	victory_recorded = false
 	result_title = ""
 	result_detail = ""
+	if game.get("challenge_modes") != null: game.challenge_modes.contract_retry()
 	game.progress.operation.checkpoints[str(stage)] = _snapshot()
 	game.save_progress()
 	game.begin_operation_stage()
@@ -211,6 +241,7 @@ func boss_victory() -> void:
 		fail("SIGNAL LOST", "Three armor hits. Retry the Warden checkpoint.")
 		return
 	victory_recorded = true
+	if full_run and game.get("challenge_modes") != null: game.challenge_modes.contract_finish()
 	var operation: Dictionary = game.progress.operation
 	operation.wins = int(operation.get("wins", 0)) + 1
 	operation.medals["bronze"] = true
@@ -232,13 +263,34 @@ func boss_victory() -> void:
 	game.save_progress()
 	_refresh()
 
-func stage_name() -> String: return STAGE_NAMES[stage]
+func transport_victory() -> void:
+	if victory_recorded or game.gunplay.health <= 0: return
+	victory_recorded = true
+	var record: Dictionary = game.progress.freightline
+	record.wins += 1
+	if retries == 0 and (record.best_time <= 0 or total_time < record.best_time):
+		record.best_time = total_time
+	if game.get("challenge_modes") != null: game.challenge_modes.contract_finish()
+	result_title = "FREIGHTLINE SECURED"
+	result_detail = "%.1f s / %d hits / %d retries" % [total_time, damage_events, retries]
+	game.state = "operation_result"
+	if game.has_method("save_best"): game.save_best()
+	game.save_progress()
+	_refresh()
+
+func stage_name() -> String:
+	return "FREIGHTLINE RUSH" if operation_id == "freightline" else STAGE_NAMES[stage]
+
 func objective_text() -> String:
+	if operation_id == "freightline": return transport.objective_text()
 	if stage == 3: return "DEFEAT THE WARDEN  /  FIRE DURING EXPOSED COOLDOWNS"
 	return course.objective_text()
 
 func draw(camera: float) -> void:
 	if not active or stage == 3: return
+	if operation_id == "freightline":
+		transport.draw(camera)
+		return
 	course.draw(camera)
 	var exit_x := EXTRACTION_X - camera
 	game.draw_line(Vector2(exit_x, 135), Vector2(exit_x, game.FLOOR), Color("72caff") if relay_taken else Color("ffbe51"), 4)

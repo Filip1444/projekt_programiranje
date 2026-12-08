@@ -21,7 +21,7 @@ func obstacle(at_x: float, kind: String) -> void:
 	game.obstacles.append({"x": at_x, "kind": kind, "hit": false, "passed": false})
 
 func machinery(at_x: float, kind: String, link: int = -1, offset: float = 0.0) -> void:
-	hazards.append({"x": at_x, "kind": kind, "link": link, "offset": offset, "hit": false, "hp": 2, "dead": false})
+	hazards.append({"x": at_x, "kind": kind, "link": link, "offset": offset, "hit": false, "hp": 1 if kind == "laser" else 2, "dead": false})
 
 func objective(at_x: float, kind: String, upper: bool = false) -> void:
 	objectives.append({"x": at_x, "kind": kind, "upper": upper, "done": false, "hp": 2})
@@ -38,11 +38,13 @@ func build_stage(index: int) -> void:
 	game.routes.clear()
 	game.pickups.clear()
 	game.bullets.clear()
+	game.parkour.clear()
 	game.course_cursor = 1e9
 	game.gunplay.reset()
 	# Sparse skirmishes leave time to read and solve the authored machinery.
 	game.gunplay.spawn_timer = 7.0 if stage == 2 else 1e9
 	if stage == 0:
+		game.parkour.add_billboard(630.0)
 		for at_x in [900.0, 4000.0, 7600.0]:
 			route(at_x)
 			objective(at_x + 370, "uplink")
@@ -53,6 +55,7 @@ func build_stage(index: int) -> void:
 			obstacle(at_x, "crate")
 			machinery(at_x + 600, "laser", -1, at_x / 1000.0)
 	elif stage == 1:
+		game.parkour.add_panel(2670.0)
 		for at_x in [1500.0, 5000.0, 8500.0]: route(at_x)
 		for at_x in [3100.0, 6600.0, 10100.0]: objective(at_x, "power")
 		for index_in_stage in 3:
@@ -62,6 +65,7 @@ func build_stage(index: int) -> void:
 			obstacle(at_x + 950, "crate")
 			game.gaps.append(Vector2(at_x + 1400, at_x + 1550))
 	else:
+		game.parkour.add_crane(7550.0)
 		for at_x in [1000.0, 4400.0, 8000.0]: route(at_x)
 		objective(1370, "key", true)
 		objective(8370, "key", true)
@@ -102,20 +106,26 @@ func hazard_rect(item: Dictionary) -> Rect2:
 	# Both machines have a permanent crouch lane; the upper route also bypasses them.
 	return Rect2(item.x, game.FLOOR - 116, 64 if item.kind == "crusher" else 28, 80)
 
+func machinery_offline(item: Dictionary) -> bool:
+	return item.dead or (int(item.link) >= 0 and objectives[int(item.link)].done)
+
+func shot_rect(item: Dictionary) -> Rect2:
+	if item.kind == "barricade": return hazard_rect(item)
+	if item.kind == "laser": return Rect2(float(item.x) - 147, game.FLOOR - 64, 34, 52)
+	return objective_rect(item)
+
 func hit_shot(shot: Dictionary, sweep: Rect2, before_x: float = INF) -> bool:
 	if shot.get("spent", false): return false
 	var hit_objects: Array[Dictionary] = []
 	for item in objectives:
 		if not item.done and item.kind in ["power", "sentry"]: hit_objects.append(item)
 	for item in hazards:
-		if item.kind == "barricade" and not item.dead: hit_objects.append(item)
-	# Sort by collision surface, not centre: nodes extend 24 px left of their anchor.
+		if item.kind in ["barricade", "laser"] and not machinery_offline(item): hit_objects.append(item)
+	# Sort by collision surface because switch and objective anchors differ.
 	hit_objects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var a_left: float = float(a.x) if a.kind == "barricade" else float(a.x) - 24
-		var b_left: float = float(b.x) if b.kind == "barricade" else float(b.x) - 24
-		return a_left < b_left)
+		return shot_rect(a).position.x < shot_rect(b).position.x)
 	for item in hit_objects:
-		var rect := hazard_rect(item) if item.kind == "barricade" else objective_rect(item)
+		var rect := shot_rect(item)
 		if rect.position.x >= before_x or not sweep.intersects(rect): continue
 		item.hp -= 1
 		shot.spent = true
@@ -123,6 +133,11 @@ func hit_shot(shot: Dictionary, sweep: Rect2, before_x: float = INF) -> bool:
 			if item.kind == "barricade":
 				item.dead = true
 				game.announce("BARRICADE BROKEN", 1)
+			elif item.kind == "laser":
+				item.dead = true
+				game.burst(rect.get_center(), 10, Color("3ef4f2"))
+				game.award_style("LASER DISABLED", 125)
+				game.announce("LASER DISABLED  //  STREET LANE CLEAR", 2)
 			else: complete(item)
 		return true
 	return false
@@ -160,11 +175,11 @@ func objective_text() -> String:
 
 func draw(camera: float) -> void:
 	for item in hazards:
-		if item.x < camera - 100 or item.x > camera + 1400 or item.dead: continue
+		if item.x < camera - 100 or item.x > camera + 1450 or (item.dead and item.kind != "laser"): continue
 		var rect := hazard_rect(item)
 		rect.position.x -= camera
 		var color := Color("ff4fa3") if active_hazard(item) else Color("ffbe51")
-		var disabled: bool = int(item.link) >= 0 and objectives[int(item.link)].done
+		var disabled := machinery_offline(item)
 		if disabled: color = Color("3ef4f2")
 		if item.kind == "barricade":
 			game.art.sprite(game, "control-box-3", rect)
@@ -172,6 +187,13 @@ func draw(camera: float) -> void:
 			game.draw_line(rect.position, rect.end, Color("ffbe51"), 4)
 			game.text_at("SHOOT / VAULT", rect.position - Vector2(30, 18), 12, Color("ffbe51"))
 		else:
+			if item.kind == "laser" and not disabled:
+				var switch_rect := shot_rect(item)
+				switch_rect.position.x -= camera
+				game.art.sprite(game, "control-box-3", switch_rect)
+				game.draw_rect(switch_rect, Color("ffbe51"), false, 2)
+				game.draw_line(switch_rect.get_center() + Vector2(18, 12), rect.position + Vector2(0, rect.size.y - 5), Color("a86b5c"), 2)
+				game.text_at("SHOOT SWITCH", switch_rect.position - Vector2(25, 10), 12, Color("ffbe51"))
 			game.art.sprite(game, "control-box-1", Rect2(rect.position.x - 14, rect.position.y - 40, rect.size.x + 28, 36))
 			game.draw_rect(Rect2(rect.position.x - 10, rect.position.y - 14, rect.size.x + 20, 14), Color("405471"))
 			game.draw_rect(Rect2(rect.position.x - 10, game.FLOOR - 7, rect.size.x + 20, 7), color)

@@ -20,6 +20,18 @@ func run() -> void:
 	game.persist_records = false
 	game.sound_enabled = false
 	await capture(game, "main-menu")
+	game.start_practice("courier")
+	await capture(game, "expansion-first-delivery")
+	game.x = 4190.0
+	game.lead = 120.0
+	game.practice.completed = 4
+	game.practice.opening.pursuit_active = true
+	await capture(game, "expansion-first-delivery-pursuit")
+	game.challenge_modes.open_daily()
+	await capture(game, "expansion-daily-run")
+	game.challenge_modes.open_contracts(0, "blackout")
+	await capture(game, "expansion-operation-contracts")
+	game.show_menu()
 	game.menu.open_profile()
 	await capture(game, "runner-profile")
 	game.progress.completed_total = 3
@@ -33,6 +45,13 @@ func run() -> void:
 	game.menu.go_back()
 	game.menu.open_settings()
 	await capture(game, "settings-menu")
+	game.state = "controls"
+	game.menu.refresh()
+	await capture(game, "expansion-controls")
+	game.state = "accessibility"
+	game.menu.refresh()
+	await capture(game, "expansion-accessibility")
+	game.menu.go_back()
 	for item in game.menu.screen.find_children("*", "Button", true, false):
 		if item.text.begins_with("CREDITS"):
 			item.pressed.emit()
@@ -73,8 +92,12 @@ func run() -> void:
 		game.simulate(1.0 / 60, false)
 		if game.shots_fired > 0: break
 	await capture(game, "hunted-shot")
+	game.x = 2400
+	game.obstacles.clear()
+	game.gaps.clear()
 	game.bullets.clear()
 	game.shots_fired = 1
+	game.shot_warning = 0.0
 	game.fire_cooldown = 0.01
 	game.simulate(1.0 / 60, false)
 	assert(game.shot_low)

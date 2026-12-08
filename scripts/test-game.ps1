@@ -1,4 +1,4 @@
-param([string[]]$Suites = @('combat_balance','characters','roster_ui','operation_rework','gunplay','progression','combat','smoke','generation','endless_modes','routes','theme','ui_motion','menu_navigation','run_director','encounters','replay_progression','route_ghost','signal_trails','practice','operation','warden','operation_progression','operation_integration','operation_playthrough'))
+param([string[]]$Suites = @('combat_balance','characters','roster_ui','operation_rework','gunplay','progression','combat','smoke','generation','endless_modes','routes','theme','ui_motion','menu_navigation','run_director','encounters','replay_progression','route_ghost','signal_trails','practice','operation','warden','operation_progression','operation_integration','operation_playthrough','expansion_movement','parkour','challenge_modes','freightline'))
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
 $engine = Join-Path $workspace 'tools/godot/Godot_v4.7.2-stable_win64_console.exe'

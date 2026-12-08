@@ -14,7 +14,7 @@ func clear_arena(g) -> void:
 	g.slide = false
 	g.gaps.clear()
 	g.obstacles.clear()
-	g.progress.combo = 0
+	g.progress.break_combo()
 func target(g, kind: String, warning: float = -1.0) -> Dictionary:
 	return {"x":g.x + 200, "y":g.y - 38, "kind":kind, "warning":warning, "aim":g.y - 38, "hp":3 if kind == "heavy" else 1}
 func shoot(g, y_offset: float = -38) -> void:

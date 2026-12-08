@@ -10,6 +10,8 @@ var menu_time := 0.0
 var hero_base_y := 125.0
 var navigation: Array[Button] = []
 var rendered_state := ""
+var navigation_hint: Label
+var volume_sliders := {}
 const ACTION = preload("res://menu_action.gd")
 const BODY: Font = preload("res://assets/vendor/rajdhani/Rajdhani-SemiBold.ttf")
 const HEADING: Font = preload("res://assets/vendor/rajdhani/Rajdhani-Bold.ttf")
@@ -21,8 +23,26 @@ func open_settings() -> void:
 	refresh()
 
 func go_back() -> void:
-	game.state = profile_origin if game.state == "profile" else ("settings" if game.state == "credits" else settings_origin)
+	game.state = profile_origin if game.state == "profile" else ("settings" if game.state in ["credits", "controls", "accessibility"] else settings_origin)
 	refresh()
+
+func move_focus(direction: int) -> void:
+	var enabled := navigation.filter(func(button: Button) -> bool: return not button.disabled)
+	if enabled.is_empty(): return
+	var index := enabled.find(get_viewport().gui_get_focus_owner())
+	enabled[posmod(index + direction if index >= 0 else 0, enabled.size())].grab_focus()
+
+func update_device_hint() -> void:
+	if not is_instance_valid(navigation_hint): return
+	navigation_hint.text = "D-PAD   NAVIGATE     A   SELECT     B   BACK" if game.controls.device == "pad" else "ARROWS / TAB   NAVIGATE     ENTER   SELECT     ESC   BACK"
+
+func adjust_volume(direction: int) -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	var slider: HSlider = volume_sliders.get(focused)
+	if not is_instance_valid(slider): return false
+	slider.value += direction * slider.step
+	game.save_progress()
+	return true
 
 func hero_frame() -> Texture2D:
 	return game.art.animations.run[posmod(int(menu_time * 10), 8)]
@@ -166,13 +186,16 @@ func home(parent: Control) -> void:
 	quick.add_theme_font_size_override("font_size", 26)
 	var combat := button_at(parent, "COMBAT  /  ARM UP", Vector2(14, 335), Vector2(470, 48), game.start_combat)
 	combat.add_theme_font_size_override("font_size", 26)
-	var operation := button_at(parent, "BLACKOUT OPERATION", Vector2(14, 391), Vector2(470, 48), game.show_operation_menu)
+	var operation := button_at(parent, "OPERATION MAP", Vector2(14, 391), Vector2(470, 48), game.show_operation_menu)
 	operation.add_theme_font_size_override("font_size", 26)
-	operation.tooltip_text = "Rooftop uplinks, foundry sabotage and a skybridge assault. Then face the Warden."
+	operation.tooltip_text = "Launch Blackout or board the armored engine in Freightline Rush."
 	rule_at(parent, Vector2(40, 450), 440)
 	button_at(parent, "PRACTICE  /  MOVEMENT DRILLS", Vector2(14, 461), Vector2(470, 36), game.show_practice_menu)
 	button_at(parent, "CHALLENGES + STYLE", Vector2(14, 502), Vector2(470, 36), open_profile)
-	button_at(parent, "SETTINGS", Vector2(14, 543), Vector2(470, 36), open_settings)
+	var first_delivery := button_at(parent, "FIRST DELIVERY", Vector2(14, 543), Vector2(223, 35), game.start_practice.bind("courier"))
+	first_delivery.tooltip_text = "Learn the runner’s moves on your first courier job."
+	button_at(parent, "DAILY RUN", Vector2(246, 543), Vector2(238, 35), game.challenge_modes.open_daily)
+	button_at(parent, "SETTINGS", Vector2(14, 585), Vector2(470, 36), open_settings)
 	var hero := TextureRect.new()
 	hero.texture = hero_frame()
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -235,11 +258,87 @@ func settings_screen(panel: Control) -> void:
 	button_at(panel, "ROUTE GHOST: " + ("ON" if game.ghost.enabled else "OFF"), Vector2(14, 414), Vector2(440, 48), game.toggle_ghost)
 	label_at(panel, "Best distance attempt / current session only", Vector2(40, 470), 16, Color("91a8c6"))
 	label_at(panel, "MOVEMENT", Vector2(590, 210), 22, Color("3ef4f2"))
-	label_at(panel, "SPACE / W / UP\nS / DOWN\nE / SHIFT\nR\nESC\nM", Vector2(590, 250), 19, Color("91a8c6"))
+	var movement_keys := PackedStringArray()
+	for action in ["jump", "slide", "phase", "reload", "pause", "menu"]:
+		movement_keys.append(game.controls.caption(action).split(" / ")[0])
+	label_at(panel, "\n".join(movement_keys), Vector2(590, 250), 19, Color("91a8c6"))
 	label_at(panel, "Jump / tap again to wall-kick\nSlide / roll on landing\nPhase (stored, 5 seconds)\nReload in combat / retry otherwise\nPause\nMain menu", Vector2(760, 250), 19)
 	label_at(panel, "PHASE: pass through obstacles and shots.\nGaps and drone capture are still dangerous.", Vector2(590, 433), 16, Color("91a8c6"))
-	label_at(panel, "COMBAT: F / click fires. R reloads six rounds.\nJump low attacks. Slide under high attacks.", Vector2(590, 491), 16, Color("3ef4f2"))
+	label_at(panel, "COMBAT: %s fires. %s reloads six rounds.\nJump low attacks. Slide under high attacks." % [game.controls.caption("fire"), game.controls.caption("reload")], Vector2(590, 491), 16, Color("3ef4f2"))
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
+	button_at(panel, "CONTROLS", Vector2(590, 535), Vector2(200, 44), func(): game.state = "controls"; refresh())
+	button_at(panel, "ACCESSIBILITY", Vector2(810, 535), Vector2(230, 44), func(): game.state = "accessibility"; refresh())
+
+func controls_screen(panel: Control) -> void:
+	var input = game.controls
+	label_at(panel, "CONTROLS", Vector2(36, 69), 49)
+	var hint: String = input.status if not input.status.is_empty() else "Select a binding to change it. Esc or B cancels capture."
+	if not input.capture_action.is_empty():
+		hint = "Press a new %s input for %s. %s" % ["controller" if input.capture_device == "pad" else "keyboard or mouse", input.capture_action.to_upper(), input.status]
+	label_at(panel, hint, Vector2(40, 130), 18)
+	label_at(panel, "KEYBOARD / MOUSE", Vector2(260, 174), 17, Color("3ef4f2"))
+	label_at(panel, "CONTROLLER", Vector2(665, 174), 17, Color("3ef4f2"))
+	for index in input.ACTIONS.size():
+		var action: String = input.ACTIONS[index]
+		var y: int = 202 + 42 * index
+		label_at(panel, action.to_upper(), Vector2(40, y + 8), 18)
+		for family in ["key", "pad"]:
+			button_at(panel, input.caption(action, family), Vector2(230 if family == "key" else 635, y), Vector2(365, 40), begin_binding.bind(action, family))
+	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
+	button_at(panel, "RESTORE DEFAULT BINDINGS", Vector2(228, 535), Vector2(366, 44), func(): input.defaults(); input.status = "Default bindings restored"; game.save_progress(); refresh())
+	button_at(panel, "VIBRATION: " + ["OFF", "LOW", "MEDIUM", "HIGH"][input.vibration], Vector2(635, 535), Vector2(365, 44), func(): input.vibration = (input.vibration + 1) % 4; input.rumble(0.12); game.save_progress(); refresh())
+
+func begin_binding(action: String, family: String) -> void:
+	game.controls.capture_action = action
+	game.controls.capture_device = family
+	game.controls.status = ""
+	refresh()
+
+func accessibility_screen(panel: Control) -> void:
+	var input = game.controls
+	label_at(panel, "ACCESSIBILITY", Vector2(36, 69), 49)
+	label_at(panel, "Use left and right to adjust a selected volume.", Vector2(40, 130), 17, Color("91a8c6"))
+	for entry in [["master_volume", "MASTER VOLUME"], ["music_volume", "MUSIC VOLUME"], ["effects_volume", "EFFECTS VOLUME"], ["flash_strength", "HIT FLASH"], ["hud_size", "HUD TEXT SIZE"]]:
+		var index := ["master_volume", "music_volume", "effects_volume", "flash_strength", "hud_size"].find(entry[0])
+		var current: float = input.get(entry[0])
+		var options := [0.85, 1.0, 1.2] if entry[0] == "hud_size" else [0.0, 0.25, 0.5, 0.75, 1.0]
+		var title: String = entry[1]
+		var id: String = entry[0]
+		var at_y := 165 + 64 * index
+		var button := button_at(panel, "%s: %d%%" % [title, roundi(current * 100)], Vector2(20, at_y), Vector2(268 if index < 3 else 470, 54), cycle_accessibility.bind(id, options))
+		if index < 3:
+			var slider := HSlider.new()
+			slider.position = Vector2(309, at_y + 20)
+			slider.size.x = 174
+			slider.focus_mode = Control.FOCUS_NONE
+			slider.scrollable = false
+			slider.min_value = 0.0
+			slider.max_value = 1.0
+			slider.step = 0.05
+			slider.value = current
+			slider.value_changed.connect(func(value: float):
+				input.set(id, value)
+				button.text = "%s: %d%%" % [title, roundi(value * 100)]
+			)
+			slider.drag_ended.connect(func(changed: bool):
+				if changed: game.save_progress()
+			)
+			panel.add_child(slider)
+			volume_sliders[button] = slider
+	for entry in [["use_shake", "CAMERA SHAKE", ["OFF", "ON"]], ["contrast", "HAZARD OUTLINES", ["STANDARD", "HIGH CONTRAST"]], ["toggle_slide", "SLIDE INPUT", ["HOLD", "TOGGLE"]]]:
+		var index := ["use_shake", "contrast", "toggle_slide"].find(entry[0])
+		button_at(panel, "%s: %s" % [entry[1], entry[2][int(input.get(entry[0]))]], Vector2(555, 165 + 64 * index), Vector2(480, 54), cycle_accessibility.bind(entry[0], [false, true]))
+	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
+
+func cycle_accessibility(id: String, options: Array) -> void:
+	var current: Variant = game.controls.get(id)
+	var next := (options.find(current) + 1) % options.size()
+	if id.ends_with("_volume"):
+		next = (floori(float(current) * 4.0 + 0.001) + 1) % options.size()
+	game.controls.set(id, options[next])
+	if id == "toggle_slide": game.controls.slide_latched = false
+	game.save_progress()
+	refresh()
 
 func profile_screen(panel: Control) -> void:
 	label_at(panel, "RUNNER PROFILE", Vector2(36, 69), 48)
@@ -305,7 +404,7 @@ func credits_screen(panel: Control) -> void:
 
 func run_screen(panel: Control) -> void:
 	var title := "CATCH YOUR BREATH."
-	var detail := "Paused. F / click fires. R reloads. Jump low attacks and slide under high fire." if game.combat_mode else "Paused. The pursuit can wait."
+	var detail := "%s fires. %s reloads. Jump low attacks and slide under high fire." % [game.controls.caption("fire"), game.controls.caption("reload")] if game.combat_mode else "Resume when you’re ready."
 	if game.state == "dead":
 		title = game.message.split("|")[0]
 		detail = game.message.split("|")[1]
@@ -354,15 +453,77 @@ func upgrade_screen(panel: Control) -> void:
 func practice_select_screen(panel: Control) -> void:
 	label_at(panel, "FIND YOUR TIMING", Vector2(36, 69), 48)
 	label_at(panel, "Three clean repetitions. Real movement. No pursuit or ranked progress.", Vector2(40, 136), 20, Color("91a8c6"))
-	var ids := ["jump", "slide", "upper"]
+	var ids := ["jump", "slide", "upper", "billboard", "panel", "crane"]
 	for index in ids.size():
 		var id: String = ids[index]
-		var pos := Vector2(40 + index * 340, 217)
-		rule_at(panel, pos - Vector2(0, 22), 300, Color("3ef4f2"))
-		label_at(panel, "%02d / %s" % [index + 1, id.to_upper()], pos, 26)
-		paragraph_at(panel, game.practice.HINTS[id], pos + Vector2(0, 55), 290, 20)
-		button_at(panel, "PRACTICE " + id.to_upper(), pos + Vector2(-26, 180), Vector2(320, 60), game.start_practice.bind(id), index == 0)
+		var pos := Vector2(40 + (index % 3) * 340, 202 + floori(index / 3.0) * 164)
+		rule_at(panel, pos - Vector2(0, 15), 300, Color("3ef4f2"))
+		label_at(panel, game.practice.NAMES[id], pos, 25)
+		paragraph_at(panel, game.practice.HINTS[id], pos + Vector2(0, 35), 290, 17)
+		button_at(panel, "START DRILL", pos + Vector2(-26, 89), Vector2(320, 42), game.start_practice.bind(id), index == 0)
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(170, 44), game.show_menu)
+
+func opening_result_screen(panel: Control) -> void:
+	var result: bool = game.state == "practice_result"
+	var success: bool = game.practice.success
+	label_at(panel, game.message.split("|")[0] if result else "DELIVERY PAUSED", Vector2(36, 80), 48)
+	paragraph_at(panel, game.message.split("|")[1] if result else game.practice.hint(), Vector2(40, 158), 990, 22)
+	label_at(panel, "%d / 4 SKILLS COMPLETE" % game.practice.completed, Vector2(620, 250), 27, Color("3ef4f2"))
+	paragraph_at(panel, "Jump the gap. Slide the beam. Run the wall. Phase the scanner.", Vector2(620, 300), 410, 20)
+	if not result: button_at(panel, "RESUME DELIVERY", Vector2(14, 240), Vector2(440, 58), game.resume_run, true)
+	if success:
+		button_at(panel, "START A RUN", Vector2(14, 240), Vector2(440, 58), game.start_run.bind(game.practice.previous_difficulty), true)
+	button_at(panel, "REPLAY DELIVERY" if success else "RETRY DELIVERY", Vector2(14, 310 if not result or success else 240), Vector2(440, 58), game.restart_run, result and not success)
+	button_at(panel, "MAIN MENU", Vector2(14, 395), Vector2(440, 52), game.show_menu)
+
+func contract_select_screen(panel: Control) -> void:
+	var modes = game.challenge_modes
+	label_at(panel, "%s CONTRACTS" % modes.OPERATIONS[modes.contract_operation], Vector2(36, 69), 47)
+	paragraph_at(panel, "Choose one optional restriction for the full operation. Each first completion earns one credit toward Trail colors.", Vector2(40, 136), 1050, 20)
+	for index in modes.CONTRACTS.keys().size():
+		var id: String = modes.CONTRACTS.keys()[index]
+		var item: Dictionary = modes.CONTRACTS[id]
+		var pos := Vector2(40 + index * 345, 240)
+		rule_at(panel, pos - Vector2(0, 24), 302, Color("ffbe51"))
+		label_at(panel, item.name, pos, 29)
+		paragraph_at(panel, modes.contract_rule(id), pos + Vector2(0, 48), 295, 20)
+		label_at(panel, "REWARD CLAIMED" if modes.contract_claimed(id) else "REWARD / +1 STYLE CREDIT", pos + Vector2(0, 111), 16, Color("ffbe51"))
+		button_at(panel, "ACCEPT CONTRACT", pos + Vector2(-26, 154), Vector2(305, 56), modes.accept_contract.bind(id), index == 0)
+	button_at(panel, "OPERATION MAP", Vector2(14, 535), Vector2(285, 43), game.show_operation_menu)
+
+func daily_screen(panel: Control) -> void:
+	var modes = game.challenge_modes
+	var result: bool = game.state == "daily_result"
+	var paused: bool = game.state == "paused"
+	var date: String = modes.daily_date if result or paused else modes.today()
+	var heading: String = game.message.get_slice("|", 0) if result else ("DAILY PAUSED" if paused else "DAILY CHALLENGE")
+	label_at(panel, heading, Vector2(36, 69), 48)
+	label_at(panel, "%s UTC  /  SEED %d" % [date, modes.daily_seed(date)], Vector2(40, 137), 21, Color("72caff"))
+	paragraph_at(panel, game.message.get_slice("|", 1) if result and modes.daily_medal == 0 else "Reach extraction at 900 m. Chain clean moves and collect signals for a higher medal.", Vector2(40, 174), 1030, 20)
+	if result:
+		label_at(panel, "%d PTS  /  %s" % [int(game.progress.score), modes.MEDALS[modes.daily_medal] if modes.daily_medal else "NO MEDAL"], Vector2(40, 247), 27, Color("ffbe51"))
+	else:
+		label_at(panel, "BRONZE  Finish   /   SILVER  %d   /   GOLD  %d" % [modes.SILVER_SCORE, modes.GOLD_SCORE], Vector2(40, 247), 21, Color("ffbe51"))
+	var record: Dictionary = modes.record_for(date)
+	label_at(panel, "BEST  /  %d PTS  /  %d m" % [record.score, int(record.distance)], Vector2(40, 296), 20, Color("72caff"))
+	var start_title: String = "RETRY SAME DATE" if result else ("RESUME DAILY" if paused else "RUN TODAY’S COURSE")
+	var start_action: Callable = game.restart_run if result else (game.resume_run if paused else modes.start_daily.bind(date))
+	button_at(panel, start_title, Vector2(14, 358), Vector2(450, 61), start_action, true)
+	if result or paused: button_at(panel, "DAILY BRIEFING", Vector2(14, 438), Vector2(450, 48), modes.open_daily)
+	button_at(panel, "MAIN MENU", Vector2(14, 535), Vector2(245, 42), game.show_menu)
+	label_at(panel, "RECENT MEDALS", Vector2(620, 248), 23, Color("ffbe51"))
+	rule_at(panel, Vector2(620, 280), 420)
+	var entries: Array = game.progress.daily_history.keys()
+	entries.sort()
+	entries.reverse()
+	var row := 0
+	for day in entries:
+		var entry: Dictionary = modes.record_for(day)
+		if int(entry.medal) == 0: continue
+		label_at(panel, "%s    %s    %d PTS" % [day, modes.MEDALS[entry.medal], entry.score], Vector2(620, 299 + row * 31), 19)
+		row += 1
+		if row == 6: break
+	if row == 0: label_at(panel, "Finish a daily route to earn your first medal.", Vector2(620, 299), 18, Color("91a8c6"))
 
 func practice_run_screen(panel: Control) -> void:
 	var result: bool = game.state == "practice_result"
@@ -384,25 +545,37 @@ func medal_text() -> String:
 	return " / ".join(names) if not names.is_empty() else "NO MEDALS YET"
 
 func operation_map_screen(panel: Control) -> void:
-	label_at(panel, "BLACKOUT OPERATION", Vector2(36, 69), 48)
-	label_at(panel, "Link the rooftops. Sabotage the foundry. Breach the skybridge. Face the Warden.", Vector2(40, 136), 21, Color("91a8c6"))
+	label_at(panel, "OPERATIONS", Vector2(36, 60), 48)
+	label_at(panel, "BLACKOUT  /  Sabotage the city network and defeat the Warden.", Vector2(40, 129), 22, Color("91a8c6"))
 	var names := ["SIGNAL WARD", "THE FOUNDRY", "SKYBRIDGE", "THE WARDEN"]
 	var details := ["Link three uplinks. Choose upper rooftops or shoot through street barricades.", "Shoot three power units to shut down crushers and laser gates.", "Collect two bridge keys on high routes and destroy two sentries.", "An armored mech with two phases. Jump shockwaves; slide cannon fire; stay low for ceiling pulses."]
 	for index in 4:
-		var pos := Vector2(40 + index * 260, 215)
+		var pos := Vector2(40 + index * 260, 191)
 		var unlocked: bool = index <= int(game.progress.operation.unlocked) and (index == 0 or game.progress.operation.checkpoints.has(str(index)))
 		rule_at(panel, pos - Vector2(0, 20), 230, Color("72caff") if unlocked else Color("344355"))
 		label_at(panel, "%02d / %s" % [index + 1, names[index]], pos, 23, Color("e4eeff") if unlocked else Color("627084"))
 		paragraph_at(panel, details[index], pos + Vector2(0, 48), 225, 18)
 		var title := "BEGIN OPERATION" if index == 0 else ("FIGHT WARDEN" if index == 3 else "REPLAY DISTRICT")
-		var action := button_at(panel, title if unlocked else "LOCKED", pos + Vector2(-26, 157), Vector2(250, 50), game.start_operation.bind(index), index == 0)
+		var action := button_at(panel, title if unlocked else "LOCKED", pos + Vector2(-26, 136), Vector2(250, 43), game.start_operation.bind(index), index == 0)
 		action.add_theme_font_size_override("font_size", 18)
 		action.disabled = not unlocked
-	label_at(panel, "MEDALS / " + medal_text(), Vector2(40, 450), 18, Color("ffbe51"))
+	var medals := label_at(panel, "MEDALS / " + medal_text(), Vector2(40, 381), 17, Color("ffbe51"))
+	medals.mouse_filter = Control.MOUSE_FILTER_PASS
+	medals.tooltip_text = "Bronze: defeat the Warden. Silver: full run with up to 3 hits. Gold: full run without taking a hit. Silver and Gold require no retries."
 	var best_time: float = game.progress.operation.best_time
-	if best_time > 0: label_at(panel, "BEST FULL CLEAR / %.1f s" % best_time, Vector2(790, 450), 18, Color("72caff"))
-	paragraph_at(panel, "BRONZE: defeat Warden. SILVER: full run, no retries, up to 3 hits.\nGOLD: full run, no hits or retries. Checkpoint starts earn Bronze only.", Vector2(40, 484), 1020, 17)
-	button_at(panel, "BACK", Vector2(14, 555), Vector2(170, 42), game.show_menu)
+	if best_time > 0: label_at(panel, "BEST FULL CLEAR / %.1f s" % best_time, Vector2(810, 381), 18, Color("72caff"))
+	var modes = game.get("challenge_modes")
+	if modes != null:
+		button_at(panel, "BLACKOUT CONTRACTS", Vector2(502, 379), Vector2(250, 32), modes.open_contracts.bind(0, "blackout"))
+	rule_at(panel, Vector2(40, 428), 1010, Color("a86b5c"))
+	label_at(panel, "FREIGHTLINE RUSH", Vector2(40, 440), 30, Color("ffbe51"))
+	paragraph_at(panel, "Cross freight cars. Drop cargo to bridge the first coupler. Break the armored engine.", Vector2(40, 480), 580, 18)
+	var freight_best: float = game.progress.freightline.best_time
+	if freight_best > 0: label_at(panel, "BEST CLEAR / %.1f s" % freight_best, Vector2(40, 530), 17, Color("72caff"))
+	button_at(panel, "BEGIN FREIGHTLINE", Vector2(620, 459), Vector2(400, 48), game.start_operation.bind(0, "freightline"))
+	if modes != null:
+		button_at(panel, "FREIGHTLINE CONTRACTS", Vector2(620, 518), Vector2(245, 35), modes.open_contracts.bind(0, "freightline"))
+	button_at(panel, "BACK", Vector2(14, 569), Vector2(170, 42), game.show_menu)
 
 func operation_run_screen(panel: Control) -> void:
 	var is_break: bool = game.state == "operation_break"
@@ -423,8 +596,13 @@ func operation_run_screen(panel: Control) -> void:
 	label_at(panel, "%.1f s  /  %d HITS  /  %d RETRIES" % [game.campaign.total_time, game.campaign.damage_events, game.campaign.retries], Vector2(620, 290), 21)
 	label_at(panel, "%d STYLE POINTS" % int(game.progress.score), Vector2(620, 332), 24)
 	paragraph_at(panel, "BUILD / " + game.director.build_text(), Vector2(620, 385), 430, 18)
-	label_at(panel, "MEDALS / " + medal_text(), Vector2(620, 472), 18, Color("ffbe51"))
-	paragraph_at(panel, "WARDEN BLUE unlocked. Equip it in Challenges + Style." if game.progress.is_style_unlocked(8) else "Defeat the Warden to unlock WARDEN BLUE in Challenges + Style.", Vector2(620, 510), 430, 17)
+	if game.campaign.operation_id == "blackout":
+		label_at(panel, "MEDALS / " + medal_text(), Vector2(620, 472), 18, Color("ffbe51"))
+		paragraph_at(panel, "WARDEN BLUE unlocked. Equip it in Challenges + Style." if game.progress.is_style_unlocked(8) else "Defeat the Warden to unlock WARDEN BLUE in Challenges + Style.", Vector2(620, 510), 430, 17)
+	var modes = game.get("challenge_modes")
+	if modes != null:
+		var status: String = modes.contract_status()
+		if not status.is_empty(): paragraph_at(panel, status, Vector2(620, 557), 430, 16, Color("72caff"))
 	if paused: button_at(panel, "RESUME", Vector2(14, 235), Vector2(440, 58), game.resume_run, true)
 	button_at(panel, "RETRY CHECKPOINT", Vector2(14, 305 if paused else 235), Vector2(440, 58), game.campaign.retry, not paused)
 	button_at(panel, "OPERATION MAP", Vector2(14, 380), Vector2(440, 52), game.show_operation_menu)
@@ -444,6 +622,7 @@ func refresh() -> void:
 		screen = null
 	first_button = null
 	navigation.clear()
+	volume_sliders.clear()
 	hero_view = null
 	if game.state in ["running", "ready"]: return
 	screen = Control.new()
@@ -459,9 +638,14 @@ func refresh() -> void:
 	screen.add_child(panel)
 	label_at(panel, "AFTER DARK   /   RUNNER NETWORK", Vector2(40, 15), 15, Color("3ef4f2"))
 	label_at(screen, "BREAKLINE  /  NIGHT VELOCITY", Vector2(104, 681), 13, Color("8298af"))
-	label_at(screen, "ARROWS / TAB   NAVIGATE     ENTER   SELECT     ESC   BACK", Vector2(766, 681), 13, Color("8298af"))
+	navigation_hint = label_at(screen, "", Vector2(766, 681), 13, Color("8298af"))
+	update_device_hint()
 	if game.state == "menu":
 		home(panel)
+	elif game.state == "contract_select":
+		contract_select_screen(panel)
+	elif game.state in ["daily_briefing", "daily_result"] or (game.challenge_modes.daily_active and game.state == "paused"):
+		daily_screen(panel)
 	elif game.state == "operation_map":
 		operation_map_screen(panel)
 	elif game.campaign.active and game.state in ["operation_break", "operation_result", "paused"]:
@@ -469,11 +653,16 @@ func refresh() -> void:
 	elif game.state == "practice_select":
 		practice_select_screen(panel)
 	elif game.practice.active and game.state in ["paused", "practice_result"]:
-		practice_run_screen(panel)
+		if game.practice.is_opening(): opening_result_screen(panel)
+		else: practice_run_screen(panel)
 	elif game.state == "difficulty_select":
 		difficulty_screen(panel)
 	elif game.state == "settings":
 		settings_screen(panel)
+	elif game.state == "controls":
+		controls_screen(panel)
+	elif game.state == "accessibility":
+		accessibility_screen(panel)
 	elif game.state == "profile":
 		profile_screen(panel)
 	elif game.state == "credits":
@@ -482,9 +671,9 @@ func refresh() -> void:
 		upgrade_screen(panel)
 	else:
 		run_screen(panel)
-	if game.state in ["paused", "dead"] and not game.practice.active and not game.campaign.active:
+	if game.state in ["paused", "dead"] and not game.practice.active and not game.campaign.active and not game.challenge_modes.daily_active:
 		button_at(panel, "CHALLENGES + STYLE", Vector2(14, 477), Vector2(460, 42), open_profile)
-	if game.state not in ["menu", "settings", "credits", "upgrade_select", "operation_break"]:
+	if game.state not in ["menu", "settings", "credits", "controls", "accessibility", "upgrade_select", "operation_break"]:
 		var settings_x := 200 if game.state == "profile" else (14 if game.state in ["paused", "dead"] else 870)
 		button_at(panel, "SETTINGS", Vector2(settings_x, 535), Vector2(170, 35), open_settings)
 	link_navigation()

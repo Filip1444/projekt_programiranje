@@ -221,10 +221,11 @@ func draw(camera: float) -> void:
 		else:
 			game.draw_arc(pos + Vector2(0, -100), 100, 0, TAU * clampf(timer / 2.4, 0, 1), 32, Color(gold, 0.65), 2)
 	if warning > 0:
+		var warning_tint := Color.WHITE if game.controls.contrast else tint
 		var height := 64.0 if pattern == "ceiling" else (22.0 if pattern == "slam" else 12.0)
 		game.draw_rect(Rect2(0, aim_y - height * 0.5, maxf(0, pos.x - 80), height), Color(tint, 0.16))
-		game.draw_line(Vector2(0, aim_y), Vector2(pos.x - 80, aim_y), Color(tint, 0.8), 2)
-		game.text_at("LOCKED %.1fs" % warning, pos + Vector2(-100, -245), 16, tint)
+		game.draw_line(Vector2(0, aim_y), Vector2(pos.x - 80, aim_y), Color(warning_tint, 0.8), 2)
+		game.text_at("LOCKED %.1fs" % warning, pos + Vector2(-100, -245), 16, warning_tint)
 	for shot in projectiles:
 		var height: float = shot.get("height", 10.0)
 		var shot_pos := Vector2(float(shot.x) - camera, float(shot.y))
@@ -235,5 +236,5 @@ func draw(camera: float) -> void:
 	game.draw_rect(Rect2(440, 138, 400, 13), Color("152340"))
 	game.draw_rect(Rect2(440, 138, 400 * health_fraction(), 13), tint)
 	game.draw_line(Vector2(640, 138), Vector2(640, 151), Color("142039"), 3)
-	game.text_at("WARDEN MK-IV // %s // %d/%d" % ["OVERDRIVE" if phase == 2 else "SIEGE", hp, max_hp], Vector2(440, 128), 18, tint)
-	game.text_at(attack_label(), Vector2(440, 175), 16, tint)
+	game.hud_text("WARDEN MK-IV // %s // %d/%d" % ["OVERDRIVE" if phase == 2 else "SIEGE", hp, max_hp], Vector2(440, 128), 18, tint)
+	game.hud_text(attack_label(), Vector2(440, 175), 16, tint)
