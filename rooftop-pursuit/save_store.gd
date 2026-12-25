@@ -51,6 +51,8 @@ func restore() -> void:
 	game.music_enabled = config.get_value("settings", "music", true)
 	game.ghost.enabled = config.get_value("settings", "ghost", true)
 	game.progress.restore(config)
+	game.story.restore(config)
+	game.roster.restore(config)
 	game.controls.restore(config)
 
 func save() -> bool:
@@ -63,11 +65,10 @@ func save() -> bool:
 	config.set_value("settings", "ghost", game.ghost.enabled)
 	game.controls.save(config)
 	game.progress.save_to(config)
+	game.story.save(config)
+	game.roster.save(config)
 	return write(config)
 
 func preferred_difficulty() -> int:
-	# Modes with a fixed difficulty must not overwrite the player's own choice.
-	if game.challenge_modes.daily_active: return game.challenge_modes.previous_difficulty
-	if game.practice.active: return game.practice.previous_difficulty
-	if game.campaign.active and game.operation_has_origin: return game.operation_previous_difficulty
-	return game.difficulty
+	# Story levels have a fixed difficulty. It must not replace the player's choice.
+	return game.level.previous_difficulty if game.level.active else game.difficulty

@@ -1,6 +1,6 @@
 # Downloaded asset library
 
-The current cyberpunk build uses Ansimuz's **Warped City** artwork (`vendor/warped-city/`) for the runner, security drone, parallax skyline, roof tiles and obstacle props. It also uses the included **sci_fi_platformer02** soundtrack by **Pascal Belisle / thetoadz**, with attribution on Settings → Credits as required by the included music license. The Rajdhani fonts (`vendor/rajdhani/`) use SIL OFL 1.1. Original license files are preserved. `cyber_art.gd` composes the art, `runner.gd` handles movement and audio, and `progression.gd` handles Flow, challenges and cosmetic colors. See `vendor/warped-city/SOURCE.md` for provenance and music permission.
+The current cyberpunk build uses Ansimuz's **Warped City** artwork (`vendor/warped-city/`) for the parallax skyline, roof tiles and obstacle props. It also uses the included **sci_fi_platformer02** soundtrack by **Pascal Belisle / thetoadz**, with attribution on Settings → Credits as required by the included music license. The Rajdhani fonts (`vendor/rajdhani/`) use SIL OFL 1.1. Original license files are preserved. `cyber_art.gd` composes the art, `runner.gd` handles movement and audio, and `progression.gd` handles style points and Flow. See `vendor/warped-city/SOURCE.md` for provenance and music permission.
 
 Seven original Kenney packs remain in `vendor/` as the earlier asset library. The game retains Kenney's footsteps/impacts, interface clicks, and short result jingles. The earlier cartoon characters and environment images are no longer used. In-game attribution appears only at **Settings → Credits**.
 
@@ -22,9 +22,16 @@ To fetch the same selection again, run `powershell.exe -NoProfile -ExecutionPoli
 
 # Archived runners and Warden
 
-Signal, the original Warped City courier, is the sole playable runner. Nova previously used Ansimuz's CC0 Warped Caves explorer sprites and a rooftop race unlock. Nova, Rift and Ion are archived characters. `vendor/ansimuz-runners/` keeps the source links, licenses and hashes. `scripts/import-ansimuz-runners.py` is the archival import utility.
+The game uses six original runners made for this project: Vesper, Tether, Hush, Cinder, Parity and Switch (`characters/runners/`). They are drawn by `SPRITES-suggestions/source/`, which also rebuilds the sheets. In Run the player picks among the five they have unlocked (`roster.gd`). Signal, the original Warped City courier, is retired and no longer loaded; the source pack remains under `vendor/warped-city/`. Nova previously used Ansimuz's CC0 Warped Caves explorer sprites and a rooftop race unlock. Nova, Rift and Ion are archived characters. `vendor/ansimuz-runners/` keeps the source links, licenses and hashes. `scripts/import-ansimuz-runners.py` is the archival import utility.
 
 The unused CraftPix pack and its original attribution remain under `vendor/cyberpunk-characters/` for provenance; the game no longer loads those models.
 
-The Warden uses **Mech Unit and Explosion by Luis Zuno / Ansimuz**, from the **Sideview Sci-Fi Patreon Collection**, **CC0**. Source: https://opengameart.org/content/sideview-sci-fi-patreon-collection. Frames and the original license are in `vendor/warden-mech/`. Runtime presentation mirrors the mech, scales with nearest sampling and adds combat animation/lighting.
+The seven story districts (`districts/`), their bosses (`bosses/`) all drones (`drones/`) and the smoke, the packet and the four H.E.X.A sounds (`effects/`) are original too, each drawn by its own script in `SPRITES-suggestions/source/`.
 
+Dispatch and Switch are also original (`characters/contacts/`, drawn by `SPRITES-suggestions/source/contacts.py`; `moods.py` adds the runners and writes one sheet per speaker, a row per mood with four 48x48 frames, plus `marks.png`). Switch appears only as signal noise, and as "???" until chapter 4 names them. The earlier Warped portraits remain in `vendor/warped-portraits/` for reference and are not loaded.
+
+The operation Warden, retired together with its mode, used **Mech Unit and Explosion by Luis Zuno / Ansimuz**, from the **Sideview Sci-Fi Patreon Collection**, **CC0**. Source: https://opengameart.org/content/sideview-sci-fi-patreon-collection. Frames and the original license stay in `vendor/warden-mech/` for reference and are not loaded.
+
+The background life (`effects/life/`), the flood in `districts/lowline/` (`swell`, `wash`, `foam`, `bore`, `spray`, `loose`) and `districts/skybridge/arch.png` are original, drawn by `SPRITES-suggestions/source/life.py`.
+
+`gantry`, `overhead`, `column` and the `market_*` pictures in `districts/` are original, drawn by `SPRITES-suggestions/source/supports.py`.

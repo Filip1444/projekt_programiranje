@@ -28,7 +28,7 @@ func run() -> void:
 	if grapple != null and game.controls != null and is_instance_valid(game.menu):
 		check_controls(game)
 		for rate in [30, 60, 120]:
-			test_practice(game, 1.0 / rate, rate)
+			test_swings(game, 1.0 / rate, rate)
 		test_early_release(game)
 		test_late_manual_release(game)
 		test_late_release(game)
@@ -90,19 +90,11 @@ func check_controls(game) -> void:
 	check(snapshot == controls.bindings, "migrated controls survive a save and reload")
 	controls.defaults()
 
-func test_practice(game, dt: float, rate: int) -> void:
-	game.show_practice_menu()
-	var found_button := false
-	for button in game.menu.screen.find_children("*", "Button", true, false):
-		if button.text.contains("GRAPPLE") or button.text.contains("SWING"): found_button = true
-	var found_label := false
-	for label in game.menu.screen.find_children("*", "Label", true, false):
-		if label.text.contains("GRAPPLE") or label.text.contains("SWING"): found_label = true
-	check(found_button or found_label, "practice menu exposes the grapple drill (%d Hz)" % rate)
-	game.start_practice("grapple")
-	check(game.practice.active and game.practice.id == "grapple" and game.grapple.anchors.size() == 3, "practice starts with three fresh anchors (%d Hz)" % rate)
+func test_swings(game, dt: float, rate: int) -> void:
+	load("res://tests/empty_district.gd").open_swings(game)
+	check(game.level.active and game.grapple.anchors.size() == 3, "a level starts with three fresh anchors (%d Hz)" % rate)
 	if game.grapple.anchors.size() != 3: return
-	var original_records := str(game.best_by_difficulty) + str(game.progress.best_scores) + str(game.progress.mastery)
+	var original_records := str(game.best_by_difficulty) + str(game.progress.best_scores)
 	var saw_attach := false
 	var saw_release := false
 	var saw_lift := false
@@ -113,7 +105,7 @@ func test_practice(game, dt: float, rate: int) -> void:
 	var last_completed := 0
 	var peak_speed := 0.0
 	for frame in int(rate * 25):
-		if game.state != "running": break
+		if game.state != "running" or game.x > 3910: break
 		var attached: bool = game.grapple.active
 		var ready: bool = game.grapple.can_release
 		var hold := not ready if attached else wants_anchor(game)
@@ -135,8 +127,8 @@ func test_practice(game, dt: float, rate: int) -> void:
 	check(saw_forward and peak_speed > game.SPEED * 1.05, "swing preserves forward travel and gains momentum (%d Hz)" % rate)
 	check(landed == 3 and game.grapple.completed == 3, "each real landing on an elevated deck counts once (%d Hz)" % rate)
 	check(saw_roll, "holding slide after the launch chains a deck landing into a roll (%d Hz)" % rate)
-	check(game.state == "practice_result" and game.practice.success and game.practice.completed == 3, "three timed swings clear the practice drill (%d Hz), state=%s x=%.1f y=%.1f completed=%d" % [rate, game.state, game.x, game.y, game.grapple.completed])
-	check(game.progress.score == 0 and original_records == str(game.best_by_difficulty) + str(game.progress.best_scores) + str(game.progress.mastery), "practice remains unranked (%d Hz)" % rate)
+	check(game.state == "running" and game.x > 3910, "three timed swings cross all three gaps (%d Hz), state=%s x=%.1f y=%.1f completed=%d" % [rate, game.state, game.x, game.y, game.grapple.completed])
+	check(game.progress.score == 0 and original_records == str(game.best_by_difficulty) + str(game.progress.best_scores), "a level remains unranked (%d Hz)" % rate)
 
 func wants_anchor(game) -> bool:
 	for anchor in game.grapple.anchors:
@@ -152,7 +144,7 @@ func attach_first(game) -> bool:
 	return false
 
 func test_early_release(game) -> void:
-	game.start_practice("grapple")
+	load("res://tests/empty_district.gd").open_swings(game)
 	game.simulate(STEP, false, false, true, true)
 	check(not game.grapple.active, "holding beyond anchor range cannot pull the runner")
 	var attached := attach_first(game)
@@ -167,7 +159,7 @@ func test_early_release(game) -> void:
 	check(game.grapple.completed == 0 and not first_anchor.scored, "premature release cannot award a successful crossing")
 
 func test_late_release(game) -> void:
-	game.start_practice("grapple")
+	load("res://tests/empty_district.gd").open_swings(game)
 	var attached := attach_first(game)
 	check(attached, "runner attaches when holding too long")
 	if not attached: return
@@ -179,10 +171,9 @@ func test_late_release(game) -> void:
 		if not game.grapple.active: auto_released = true
 	check(auto_released, "holding through the release window eventually detaches the rope")
 	check(not first_anchor.scored and game.grapple.completed == 0, "automatic release never awards a successful crossing")
-	check(game.state == "practice_result" and game.message.contains("MISSED THE RELEASE WINDOW"), "automatic release explains the timing mistake even after landing")
 
 func test_late_manual_release(game) -> void:
-	game.start_practice("grapple")
+	load("res://tests/empty_district.gd").open_swings(game)
 	var attached := attach_first(game)
 	check(attached, "runner attaches for a late manual release")
 	if not attached: return
@@ -199,7 +190,7 @@ func test_late_manual_release(game) -> void:
 	check(first_anchor.scored and game.grapple.completed == 1, "manual release after 300 ms of reaction time still lands and scores")
 
 func test_pause_and_retry(game) -> void:
-	game.start_practice("grapple")
+	load("res://tests/empty_district.gd").open_swings(game)
 	var attached := attach_first(game)
 	check(attached, "runner can attach before pausing")
 	if not attached: return
@@ -213,7 +204,7 @@ func test_pause_and_retry(game) -> void:
 	game.simulate(STEP, false, false, true, false)
 	check(game.state == "running" and not game.grapple.active, "releasing grapple while paused detaches when gameplay resumes")
 	game.restart_run()
-	check(not game.grapple.active and game.grapple.completed == 0 and game.grapple.anchors.size() == 3 and game.grapple.anchors.all(func(anchor: Dictionary) -> bool: return not anchor.used and not anchor.scored), "retry clears rope state and restores unused anchors")
+	check(not game.grapple.active and game.grapple.completed == 0, "retry clears the rope")
 
 func test_input_and_damage(game) -> void:
 	game.start_run(0)
@@ -359,15 +350,8 @@ func test_wallkick_chain(game) -> void:
 	check(first.scored and game.grapple.completed == 1, "wall-kick entry can still release onto and score the deck")
 
 func test_mode_boundaries(game) -> void:
-	game.start_combat()
+	game.start_run(1)
 	game.extend_course(90000)
-	check(not game.grapple.anchors.is_empty(), "Combat generates optional grapple crossings")
-	game.challenge_modes.start_daily("2026-12-23")
-	game.extend_course(90000)
-	check(game.grapple.anchors.is_empty() and not game.grapple.active, "Daily courses preserve their established geometry")
-	game.start_operation()
-	check(game.grapple.anchors.is_empty() and not game.grapple.active, "Blackout operation keeps its authored movement layout")
-	game.start_operation(0, "freightline")
-	check(game.grapple.anchors.is_empty() and not game.grapple.active, "Freightline operation keeps its authored movement layout")
-	game.start_practice("jump")
-	check(game.grapple.anchors.is_empty() and not game.grapple.active, "other practice drills keep their movement layouts")
+	check(not game.grapple.anchors.is_empty(), "Run has grapple crossings")
+	load("res://tests/empty_district.gd").open(game)
+	check(game.grapple.anchors.is_empty() and not game.grapple.active, "a story level keeps its own movement layout")

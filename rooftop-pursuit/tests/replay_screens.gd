@@ -32,24 +32,13 @@ func run() -> void:
 	g.lead = 130
 	g.run_best_distance = 1390
 	await capture(g, "district-gameplay")
-	g.director.upgrades.assign(["flow", "phase", "recovery", "dodge"])
+	g.director.upgrades.assign(["flow", "vault", "recovery", "dodge"])
 	g.progress.score = 123456
 	g.progress.best_combo = 37
 	g.best_clean_distance = 7500
 	g.last_break_reason = "LOW SHOT / JUMP BEFORE THE SHOT REACHES YOU"
 	g.end_run("CAUGHT", "The pursuit caught up. Clean moves restore your lead.")
 	await capture(g, "replay-results")
-	g.progress.mastery = {}
-	g.progress.completed_total = 0
-	g.progress.selected_style = 0
-	g.menu.open_profile()
-	await capture(g, "mastery-profile")
-	g.start_combat()
-	g.gunplay.targets.assign([
-		{"x": g.x + 340, "y": 410.0, "kind": "scout", "warning": 0.5, "aim": 482.0, "hp": 1},
-		{"x": g.x + 550, "y": 440.0, "kind": "shield", "warning": 0.5, "aim": 482.0, "hp": 1},
-		{"x": g.x + 770, "y": 380.0, "kind": "heavy", "warning": 1.0, "aim": 482.0, "hp": 3}])
-	await capture(g, "combat-archetypes")
 	g.queue_free()
 	await process_frame
 	await process_frame

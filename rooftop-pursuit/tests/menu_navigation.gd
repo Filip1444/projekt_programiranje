@@ -21,6 +21,18 @@ func key(code: Key) -> void:
 	root.push_input(event)
 	await process_frame
 
+## No button may reach into another one, or its underline crosses the text.
+func apart(game, name: String) -> void:
+	game.menu.refresh()
+	var clear := true
+	var buttons: Array = game.menu.navigation
+	for a in buttons.size():
+		for b in range(a + 1, buttons.size()):
+			if buttons[a].get_parent() == buttons[b].get_parent() and buttons[a].get_rect().intersects(buttons[b].get_rect()):
+				clear = false
+				print("  overlap: %s / %s" % [buttons[a].text, buttons[b].text])
+	check(clear, "buttons keep apart: " + name)
+
 func run() -> void:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -31,7 +43,7 @@ func run() -> void:
 	game.show_menu()
 	await process_frame
 	await key(KEY_DOWN)
-	check(root.gui_get_focus_owner().text.begins_with("QUICK RUN"), "Down moves from Run to Quick Run")
+	check(root.gui_get_focus_owner().text.begins_with("RUN"), "Down moves from Story to Run")
 	await key(KEY_UP)
 	await key(KEY_UP)
 	check(root.gui_get_focus_owner().text == "SETTINGS", "Up wraps to Settings")
@@ -43,20 +55,16 @@ func run() -> void:
 	await key(KEY_ENTER)
 	check(game.music_enabled != was_enabled and root.gui_get_focus_owner().text.begins_with("MUSIC"), "toggling Music preserves keyboard focus")
 	await key(KEY_ESCAPE)
-	game.progress.completed_total = 6
-	game.progress.selected_style = 3
-	game.menu.open_profile()
+	check(game.menu.navigation.map(func(item: Button) -> String: return item.text) == ["STORY", "RUN", "SETTINGS"], "the main menu is Story, Run and Settings")
+	game.story.furthest = 1
+	game.menu.open_run()
 	await process_frame
-	check(root.gui_get_focus_owner().text.begins_with("GHOST VIOLET"), "profile initially focuses the equipped trail")
-	game.menu.go_back()
-	game.progress.completed_total = 0
-	game.progress.selected_style = 0
-	game.menu.open_profile()
-	await process_frame
+	check(root.gui_get_focus_owner().text.begins_with("RUN "), "Run opens on the last difficulty")
+	game.menu.navigation[0].grab_focus()
 	await key(KEY_DOWN)
-	check(root.gui_get_focus_owner().text == "BACK", "keyboard navigation skips locked trail colors")
-	await key(KEY_ENTER)
-	check(game.state == "menu", "keyboard Back returns from profile")
+	check(root.gui_get_focus_owner().text == "RUN EASY", "keyboard navigation skips locked runners")
+	await key(KEY_ESCAPE)
+	check(game.state == "menu", "Escape returns from Run")
 	game.menu.open_settings()
 	game.state = "controls"
 	game.menu.refresh()
@@ -67,6 +75,34 @@ func run() -> void:
 	await key(KEY_K)
 	check(game.controls.caption("phase", "key") == "K" and root.gui_get_focus_owner().get_meta("focus_id", "") == "binding:phase:key", "a changed binding keeps keyboard focus")
 	game.controls.defaults()
+	for state in ["menu", "difficulty_select", "settings", "controls", "accessibility", "credits", "story_menu", "story_reset"]:
+		game.show_menu()
+		game.state = state
+		apart(game, state)
+	game.story.completed = 7
+	game.story.play_chapter(6)
+	game.story.show_end()
+	apart(game, "story_end")
+	game.story.completed = 0
+	for checkpoint in [0, 2]:
+		for state in ["paused", "story_result"]:
+			game.story.play_chapter(0)
+			game.story.launch()
+			game.story.checkpoint = checkpoint
+			game.state = state
+			await process_frame
+			apart(game, "story %s, checkpoint %d" % [state, checkpoint])
+			if checkpoint == 2 and "--shots" in OS.get_cmdline_user_args():
+				for button in game.menu.navigation:
+					if button.text == "RESTART CHAPTER": button.grab_focus()
+				for wait in 2: await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../artifacts/menu-%s.png" % state))
+	game.start_run(0)
+	game.message = "CAUGHT|The pursuit caught up."
+	for state in ["paused", "dead"]:
+		game.state = state
+		apart(game, "run " + state)
 	game.queue_free()
 	await process_frame
 	await process_frame

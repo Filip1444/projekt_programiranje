@@ -44,10 +44,7 @@ func run() -> void:
 	game.controls.defaults()
 	await test_pursuit(game)
 	await test_hunted(game)
-	await test_combat(game)
-	await test_practice(game)
 	await test_grapple(game)
-	await test_missions(game)
 	game.queue_free()
 	await process_frame
 	await process_frame
@@ -59,7 +56,6 @@ func test_pursuit(game: HudProbe) -> void:
 	game.obstacles.clear()
 	game.gaps.clear()
 	game.routes.clear()
-	game.pickups.clear()
 	game.parkour.clear()
 	game.grapple.clear()
 	game.ghost.playback.clear()
@@ -73,21 +69,25 @@ func test_pursuit(game: HudProbe) -> void:
 	game.parkour.add_crane(600, true)
 	game.parkour.add_fork(700)
 	game.crossings.add_anchor(970)
-	game.pickups.append({"pos": Vector2(260, 380), "taken": false})
 	game.notice_time = 0.0
 	var labels := await capture(game)
 	var words := texts(labels)
 	check("SCORE" in words and "LEAD" in words and "10 m" in words and "x1 FLOW" in words, "pursuit HUD shows score, lead, distance and Flow")
 	check(labels.all(func(label: Dictionary) -> bool: return label.pos.y <= game.hud.HEIGHT), "quiet gameplay has no text labels across terrain, enemies or bottom control bar")
-	check(not words.any(func(word: String) -> bool: return "GHOST" in word or "RARE CELL" in word) and game.controls.caption("phase") not in words, "empty ghost and unavailable Phase add no text")
-	game.phase_charges = 1
+	check(not words.any(func(word: String) -> bool: return "GHOST" in word or "RARE CELL" in word) and game.controls.caption("phase") not in words, "empty ghost and another runner's ability add no text")
+	game.roster.chosen = "hush"
 	words = texts(await capture(game))
-	check(game.controls.caption("phase") in words, "Phase binding appears only when a charge is ready")
-	game.phase_charges = 0
-	game.phase_timer = 3.2
+	check(game.controls.caption("phase") in words, "Hush sees the key while Entanglement is ready")
+	game.entangle_wait = 12.0
+	game.entangled_time = 1.2
 	words = texts(await capture(game))
-	check("3.2 s" in words and game.controls.caption("phase") not in words, "active Phase displays its remaining time")
-	game.phase_timer = 0.0
+	check("1.2 s" in words and game.controls.caption("phase") not in words, "active Entanglement displays its remaining time")
+	game.entangled_time = 0.0
+	game.entangle_wait = 7.4
+	words = texts(await capture(game))
+	check("8 s" in words and game.controls.caption("phase") not in words, "then the rest counts down")
+	game.entangle_wait = 0.0
+	game.roster.chosen = "vesper"
 	game.ghost.playback = [{"time": 0.1, "x": 110.0, "y": game.FLOOR, "slide": false, "grounded": true},
 		{"time": 1.0, "x": 400.0, "y": game.FLOOR, "slide": false, "grounded": true}]
 	game.clock = 0.0
@@ -120,30 +120,12 @@ func test_hunted(game: HudProbe) -> void:
 	check("JUMP" not in words and "SLIDE" not in words, "shot warning text disappears once the warning ends")
 	game.controls.contrast = false
 
-func test_combat(game: HudProbe) -> void:
-	game.start_combat()
-	game.grapple.clear()
-	var words := texts(await capture(game))
-	check("ARMOR" in words and "AMMO" in words and "SCORE" in words and "LEAD" not in words, "Combat HUD gives armor, ammunition and score")
-	game.gunplay.ammo = 2
-	game.gunplay.reload_timer = 0.5
-	words = texts(await capture(game))
-	check("RELOAD" in words and "AMMO" not in words, "Combat replaces the ammunition label during a reload")
-
-func test_practice(game: HudProbe) -> void:
-	game.start_practice("jump")
-	var words := texts(await capture(game))
-	check(game.practice.title() in words and "0 / 3" in words and words.count(game.practice.hint()) == 1, "practice renders its drill title, count and a single relevant hint")
-	check("SCORE" not in words and "LEAD" not in words, "unranked practice has no ranked scoring or pursuit statistics")
-	game.start_practice("courier")
-	words = texts(await capture(game))
-	check(game.practice.title() in words and words.count(game.practice.hint()) == 1, "First Delivery retains its guided tutorial hint")
-
 func test_grapple(game: HudProbe) -> void:
-	game.start_practice("grapple")
-	game.x = game.grapple.anchors[0].x - 300.0
+	load("res://tests/empty_district.gd").open(game)
+	game.crossings.add_anchor(900.0, true)
+	game.x = 600.0
 	var words := texts(await capture(game))
-	check("HOLD  " + game.controls.caption("grapple") in words and game.practice.hint() not in words, "grapple gives a nearby binding cue without a duplicate instruction")
+	check("HOLD  " + game.controls.caption("grapple") in words and "STUMBLES LEFT" in words and "LEAD" not in words and "SCORE" not in words, "a story level shows the grapple binding and its own status")
 	for frame in 120:
 		game.simulate(1.0 / 60.0, false, false, true, true)
 		if game.grapple.active: break
@@ -157,12 +139,3 @@ func test_grapple(game: HudProbe) -> void:
 	game.simulate(1.0 / 60.0, false, false, true, false)
 	words = texts(await capture(game))
 	check("RELEASE" not in words, "release cue disappears after detaching")
-
-func test_missions(game: HudProbe) -> void:
-	game.challenge_modes.start_daily("2026-12-23")
-	game.clock = 12.34
-	var words := texts(await capture(game))
-	check("DAILY RUN" in words and "12.34 s" in words, "Daily retains gameplay timing")
-	game.start_operation()
-	words = texts(await capture(game))
-	check(game.campaign.stage_name() in words and game.campaign.objective_text() in words, "operation retains its district and active objective")

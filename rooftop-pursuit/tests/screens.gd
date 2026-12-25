@@ -20,29 +20,6 @@ func run() -> void:
 	game.persist_records = false
 	game.sound_enabled = false
 	await capture(game, "main-menu")
-	game.start_practice("courier")
-	await capture(game, "expansion-first-delivery")
-	game.x = 4190.0
-	game.lead = 120.0
-	game.practice.completed = 4
-	game.practice.opening.pursuit_active = true
-	await capture(game, "expansion-first-delivery-pursuit")
-	game.challenge_modes.open_daily()
-	await capture(game, "expansion-daily-run")
-	game.challenge_modes.open_contracts(0, "blackout")
-	await capture(game, "expansion-operation-contracts")
-	game.show_menu()
-	game.menu.open_profile()
-	await capture(game, "runner-profile")
-	game.progress.completed_total = 3
-	game.menu.refresh()
-	for item in game.menu.screen.find_children("*", "Button", true, false):
-		if item.text.begins_with("HOT CIRCUIT"):
-			item.pressed.emit()
-			break
-	assert(game.progress.selected_style == 1)
-	await capture(game, "unlocked-trails")
-	game.menu.go_back()
 	game.menu.open_settings()
 	await capture(game, "settings-menu")
 	game.state = "controls"
@@ -58,10 +35,17 @@ func run() -> void:
 			break
 	await capture(game, "credits-page")
 	game.show_menu()
-	# Exercise real button connections, including difficulty selection.
-	game.menu.first_button.pressed.emit()
+	# Exercise real button connections, including the runner and difficulty.
+	game.menu.navigation[1].pressed.emit()
 	assert(game.state == "difficulty_select")
-	await capture(game, "difficulty-select")
+	await capture(game, "run-setup-new")
+	game.story.furthest = 3
+	game.choose_runner("tether")
+	game.menu.refresh()
+	await capture(game, "run-setup")
+	game.show_menu()
+	await capture(game, "main-menu-tether")
+	game.menu.open_run()
 	var selected: int = game.difficulty
 	game.menu.first_button.pressed.emit()
 	assert(game.state == "running" and game.difficulty == selected)
@@ -102,16 +86,18 @@ func run() -> void:
 	game.simulate(1.0 / 60, false)
 	assert(game.shot_low)
 	await capture(game, "hunted-low-warning")
-	game.phase_charges = 1
-	game.activate_phase()
+	game.roster.chosen = "hush"
+	game.entangle()
 	for frame in 15: game.simulate(1.0 / 60, false)
-	await capture(game, "phase-active")
+	await capture(game, "entanglement-active")
 	game.end_run("SIGNAL LOST.", "The rooftops are waiting. Make your next run count.")
 	await capture(game, "results-menu")
-	game.progress.completed_total = 0
-	game.progress.selected_style = 0
-	game.menu.open_profile()
-	await capture(game, "locked-trails")
+	game.story.completed = 1
+	game.story.furthest = 1
+	game.story.play_chapter(1)
+	game.story.finish_scene()
+	game.story.complete()
+	await capture(game, "runner-unlocked")
 	game.queue_free()
 	await process_frame
 	await process_frame

@@ -1,5 +1,5 @@
 param(
-    [string[]]$Suites = @('generation','generation_normal','routes','endless_modes','operation_playthrough','combat_balance','characters','roster_ui','hud','operation_rework','gunplay','progression','combat','smoke','theme','ui_motion','menu_navigation','run_director','encounters','replay_progression','route_ghost','signal_trails','practice','operation','warden','operation_progression','operation_integration','expansion_movement','parkour','grapple','challenge_modes','freightline','radio','save_store'),
+    [string[]]$Suites = @('generation','generation_normal','routes','endless_modes','combat_balance','characters','roster_ui','hud','gunplay','progression','combat','smoke','theme','ui_motion','menu_navigation','run_director','encounters','replay_progression','route_ghost','signal_trails','expansion_movement','parkour','grapple','radio','save_store','story_progress','story_playthrough,cutscenes','lowline','span','signal_ward','foundry','archive','skybridge','blackout','set_pieces','life','objectives'),
     # Half the processors by default, so the computer stays usable. Longest suites start first.
     [int]$Jobs = [Math]::Max(1, [Math]::Min(4, [Math]::Floor([Environment]::ProcessorCount / 2)))
 )

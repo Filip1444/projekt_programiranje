@@ -1,0 +1,53 @@
+extends RefCounted
+## REDACTOR's move, also used by H.E.X.A: a case folder drops over an obstacle that was just shown.
+## One size for every obstacle, so nothing on the outside tells what is inside.
+
+const FOLDER := preload("res://assets/districts/archive/folder.png")
+const STAMP := preload("res://assets/districts/archive/redacted.png")
+## It drops when its obstacle is this close, after at least 1.2 s in full view.
+const COVER := 430.0
+const FALL := 0.14
+## The word lands on it a moment later.
+const STAMPED := 0.24
+const FADE := 0.35
+
+static func middle(obstacle: Dictionary) -> float: return obstacle.x + (24.0 if obstacle.kind == "crate" else 47.0)
+
+## {from, to, obstacle, age}: age below zero means the folder has not dropped yet.
+static func add(bars: Array[Dictionary], obstacle: Dictionary) -> void:
+	var half := FOLDER.get_width() / 2.0
+	bars.append({"from": middle(obstacle) - half, "to": middle(obstacle) + half, "obstacle": obstacle, "age": -1.0})
+
+static func update(game: Node2D, bars: Array[Dictionary], dt: float) -> void:
+	for bar in bars:
+		if bar.age < 0:
+			if bar.obstacle.x - game.x <= COVER:
+				bar.age = 0.0
+				game.play_sound("land")
+			continue
+		if bar.age < STAMPED and bar.age + dt >= STAMPED: game.play_sound("click")
+		bar.age += dt
+		# It opens once the runner is through, so a mistake can be understood.
+		if not bar.has("torn") and (bar.obstacle.hit or game.x > middle(bar.obstacle) + 30): tear(bar)
+		# With hazard outlines on, the folder stays see-through instead.
+		bar.obstacle["covered"] = bar.age >= FALL and not bar.has("torn") and not game.controls.contrast
+
+static func tear(bar: Dictionary) -> void:
+	if bar.age < 0 or bar.has("torn"): return
+	bar["torn"] = bar.age
+	bar.obstacle["covered"] = false
+
+static func draw(game: Node2D, bars: Array[Dictionary], camera: float) -> void:
+	var size := FOLDER.get_size()
+	for bar in bars:
+		if bar.age < 0 or bar.from - camera > 1280 or bar.to - camera < 0: continue
+		var fade := 1.0 if not bar.has("torn") else clampf(1.0 - (bar.age - bar.torn) / FADE, 0, 1)
+		if fade <= 0: continue
+		var left := 1.0 - clampf(bar.age / FALL, 0, 1)
+		var at := Vector2(bar.from - camera, game.FLOOR - size.y + 2 - 480 * left * left - 26 * (1 - fade)).round()
+		var tint := Color(1, 1, 1, (0.4 if game.controls.contrast else 1.0) * fade)
+		game.draw_texture(FOLDER, at, tint)
+		if bar.age < STAMPED - 0.06: continue
+		var press := 1.0 + 0.5 * clampf((STAMPED - bar.age) / 0.06, 0, 1)
+		var word := STAMP.get_size() * press
+		game.draw_texture_rect(STAMP, Rect2((at + Vector2(size.x / 2, 104) - word / 2).round(), word), false, tint)

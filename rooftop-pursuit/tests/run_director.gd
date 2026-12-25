@@ -31,27 +31,31 @@ func run() -> void:
 	g.extend_course(50000)
 	check(g.course_seed == seed_value and original == str(g.obstacles) + str(g.gaps) + str(g.routes), "retry regenerates identical long terrain despite consumed RNG")
 	check(g.director.upgrades.is_empty() and g.progress.score == 0, "retry resets upgrades and runtime score")
-	g.phase_timer = 3
+	g.entangled_time = 3
 	g.x = 12101
 	g.director.update(0.01)
 	check(g.state == "upgrade_select" and g.director.offers.size() == 2, "district transition offers two run upgrades")
 	var before: float = g.x
-	var timer: float = g.phase_timer
+	var timer: float = g.entangled_time
 	g.simulate(1, false)
-	check(g.x == before and g.phase_timer == timer, "upgrade choice freezes all simulation timers")
+	check(g.x == before and g.entangled_time == timer, "upgrade choice freezes all simulation timers")
 	var id: String = g.director.offers[0]
 	check(not g.director.choose_upgrade("invalid") and g.state == "upgrade_select", "unoffered upgrade cannot be selected")
 	check(g.director.choose_upgrade(id) and g.state == "running" and g.director.has_upgrade(id), "offered upgrade resumes the run")
 	check(not g.director.choose_upgrade(id), "upgrade cannot be collected twice")
-	g.director.upgrades.assign(["flow", "phase", "recovery", "dodge"])
+	g.director.upgrades.assign(["flow", "vault", "recovery", "dodge"])
 	g.x = 24101
 	g.director.update(0.01)
 	check(g.state == "running", "full build continues district transitions without an empty choice")
-	g.phase_charges = 1
-	g.phase_timer = 0
-	check(g.activate_phase() and g.phase_timer == 6, "Phase upgrade has a real duration effect")
 	g.award_style("TEST", 100)
 	check(g.progress.combo_time == 8, "Flow upgrade extends the combo window")
+	var slowed: Array[float] = []
+	for upgrades in [[], ["footing"]]:
+		g.director.upgrades.assign(upgrades)
+		g.stumble = 0
+		g.take_hit("TEST", 0, 0.5)
+		slowed.append(g.stumble)
+	check(slowed[1] < slowed[0] * 0.7, "Sure Footing shortens a stumble")
 	g.start_run(2)
 	check(g.director.upgrades.is_empty(), "fresh run removes temporary power")
 	g.state = "dead"
@@ -92,10 +96,9 @@ func attack_checks(g) -> void:
 	g.obstacles.clear()
 	g.gaps.clear()
 	g.routes.clear()
-	g.pickups.clear()
 	g.course_cursor = 1e9
 	g.x = 7500
-	g.phase_timer = 20
+	g.entangled_time = 20
 	g.fire_cooldown = 0.01
 	for frame in 600: g.simulate(1.0 / 60, false)
 	check(g.shots_fired == 3 and g.director.phase_name() == "RECOVERY", "Hunted pressure fires a finite three-shot sweep followed by recovery")

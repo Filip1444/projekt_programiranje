@@ -36,11 +36,10 @@ func run() -> void:
 	game.motion_enabled = false
 	game.set_physics_process(false)
 	game.start_run(0)
-	check(not game.routes.is_empty() and game.pickups.is_empty(), "raised routes remain but no free pickup spawns at the start")
+	check(not game.routes.is_empty(), "raised routes remain")
 	drive_upper(game, 150)
 	check(game.state == "running" and game.x > 45000 and game.routes_taken > 0, "high routes remain traversable in long endless runs")
-	check(game.progress.mastery.get("upper", false), "clean upper-route traversal awards permanent movement mastery")
-	check(game.routes.size() < 8 and game.pickups.size() < 4, "old routes and rare cells are retired")
+	check(game.routes.size() < 8, "old routes are retired")
 	game.start_run(0)
 	var crate: Dictionary = game.obstacles[0]
 	game.x = crate.x - 55
@@ -55,14 +54,6 @@ func run() -> void:
 	game.vy = -100
 	game.simulate(1.0 / 60, false, true)
 	check(game.wallruns > 0 and game.vy < -300, "held jump wall-run still works")
-	game.start_run(0)
-	game.extend_course(20000)
-	var cell: Dictionary = game.pickups[0]
-	game.x = cell.pos.x - 6
-	game.y = game.FLOOR - 124
-	game.grounded = true
-	game.simulate(1.0 / 60, false)
-	check(game.phase_charges == 1 and cell.taken, "rare upper-route Phase cell is collected and stored")
 	var passed := 0
 	for attempt in 30:
 		game.start_run(attempt % 2)

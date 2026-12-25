@@ -64,10 +64,7 @@ func mix(dt: float, base: AudioStreamPlayer, area: int, volume: float) -> void:
 	var playing: bool = game.state == "running"
 	var pressure := 0.0
 	if playing:
-		pressure = clampf((225.0 - game.lead) / 150.0, 0.0, 1.0) if not game.combat_mode else clampf((3.0 - game.gunplay.health) / 2.0, 0.0, 1.0)
-		if game.warden.active: pressure = 1.0 if game.warden.phase == 2 else maxf(pressure, 0.62)
-		if game.campaign.active and game.campaign.operation_id == "freightline" and game.campaign.transport.boss_active:
-			pressure = 1.0 if game.campaign.transport.health <= 3 else maxf(pressure, 0.62)
+		pressure = clampf((225.0 - game.lead) / 150.0, 0.0, 1.0) if not game.combat_mode else clampf((3.0 - game.district_course.strikes) / 2.0, 0.0, 1.0)
 	var flow := clampf(game.progress.combo / 16.0, 0.0, 1.0) if playing else 0.0
 	var layers := [bass, edge]
 	var amounts := [pressure, flow]

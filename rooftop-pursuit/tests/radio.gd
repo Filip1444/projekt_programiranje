@@ -16,49 +16,25 @@ func run() -> void:
 	game.persist_records = false
 	game.sound_enabled = false
 	game.set_physics_process(false)
-	var radio = game.get("radio")
-	check(radio != null, "runner has a radio channel for mission characters")
-	if radio != null:
-		game.start_practice("courier")
-		check(radio.speaker == "DISPATCH" and radio.portrait != null, "First Delivery opens with a dispatcher portrait")
-		if "--capture" in OS.get_cmdline_user_args(): await capture(game, "radio-dispatch")
-		game.simulate(0.1, false)
-		check(game.state == "running" and game.x > 100.0 and radio.remaining > 0, "movement continues during a radio call")
-		game.practice.completed = 4
-		game.x = game.practice.opening.FINISH_X + 1
-		game.practice.opening.update(0.01)
-		check(game.state == "practice_result" and radio.debrief and radio.speaker == "DISPATCH", "delivery result retains the dispatcher reply")
-		check(has_radio_reply(game), "the delivery result shows the received line and portrait")
-		game.start_operation(0, "freightline")
-		check(game.state == "running" and radio.speaker == "SWITCH" and radio.portrait != null and not radio.debrief, "Freightline opens with its own rail contact")
-		if "--capture" in OS.get_cmdline_user_args(): await capture(game, "radio-switch")
-		game.x = game.campaign.transport.BOARDING_X + 1
-		game.campaign.update(0.01, Vector2(game.x, game.y - 32))
-		check(radio.message.contains("core"), "boarding cues the rail contact's engine call")
-		game.campaign.transport.health = 0
-		game.campaign.update(0.01, Vector2(game.x, game.y - 32))
-		check(game.state == "operation_result" and radio.debrief and radio.speaker == "SWITCH", "Freightline victory keeps the extraction reply available")
-		check(has_radio_reply(game), "the Freightline result shows the received line and portrait")
-		game.start_run(1)
-		check(radio.message.is_empty() and not radio.debrief, "ordinary Pursuit starts with a clear radio channel")
+	var radio = game.radio
+	load("res://tests/empty_district.gd").open(game)
+	radio.receive("dispatch", "Two rows\nof words.")
+	check(radio.speaker == "DISPATCH" and radio.portrait != null and radio.remaining > 0, "a call shows its speaker and portrait")
+	var before: float = radio.remaining
+	game.simulate(0.1, false)
+	check(game.state == "running" and game.x > 100.0 and radio.remaining < before, "movement continues during a radio call")
+	radio.receive("unknown", "Hello.")
+	check(radio.speaker == "???", "Switch can call without a name")
+	radio.receive("hush", "Hello.")
+	check(radio.speaker == "HUSH" and radio.portrait != null, "runners can call too")
+	radio.receive("hush", "hello", "panicked")
+	check(radio.portrait.region.position.y == 4 * 48 and radio.portrait.atlas.get_size() == Vector2(192, 240), "a mood picks its own row of pictures")
+	for frame in 400: radio.advance(1.0 / 60)
+	check(radio.remaining == 0.0, "a call ends by itself")
+	game.start_run(1)
+	check(radio.message.is_empty(), "Run starts with a clear radio channel")
 	game.queue_free()
 	await process_frame
 	await process_frame
 	print("RADIO RESULT: %d failures" % failures)
 	quit(0 if failures == 0 else 1)
-
-func capture(game, name: String) -> void:
-	game.queue_redraw()
-	await create_timer(0.35).timeout
-	await RenderingServer.frame_post_draw
-	var path := ProjectSettings.globalize_path("res://../artifacts/" + name + ".png")
-	check(root.get_texture().get_image().save_png(path) == OK, "saved " + name)
-
-func has_radio_reply(game) -> bool:
-	var found_line := false
-	var found_portrait := false
-	for label in game.menu.screen.find_children("*", "Label", true, false):
-		if label.text == game.radio.message: found_line = true
-	for rect in game.menu.screen.find_children("*", "TextureRect", true, false):
-		if rect.texture == game.radio.portrait: found_portrait = true
-	return found_line and found_portrait

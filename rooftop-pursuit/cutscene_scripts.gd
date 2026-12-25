@@ -1,0 +1,216 @@
+extends RefCounted
+## What happens on stage in each scene, played by cutscene.gd.
+## "set" is in place before the scene opens. "cues" has one list for every line
+## of the same scene in districts/<id>.gd. A number in front is a delay in seconds.
+##
+## at/ghost, prop, drone, boss   put something on stage
+## go x speed, leap x height     move a runner along the roof or through the air
+## drop, glide x y, pose, face   come down from above, float, stand, turn
+## cam x zoom speed, jumpcut     move the camera, or cut to another place
+## hold, put, pass from to       who has the packet
+## "hide": a radio voice who is on stage in that scene and needs no screen.
+
+const SCENES := {
+	"lowline": {
+		"before": {
+			"set": [["prop", "transformer", 330], ["prop", "door_lit", 480], ["prop", "aircon", 860], ["prop", "stall", 930], ["prop", "door", 1090], ["at", "vesper", -40], ["cam", 520, 1.0]],
+			"cues": [
+				[["go", "vesper", 640, 345], ["cam", 640, 1.5, 1.2]],
+				[["cam", 655, 2.5]],
+				[["cam", 640, 2.0], [0.6, "hold", "vesper"], [0.6, "sound", "pickup"]],
+				[["cam", 660, 3.0]],
+				[["cam", 640, 1.3], ["drone", "eye", 1300, 330], ["glide", "eye", 760, 330, 1.2], [1.0, "pose", "vesper", "crouch"], [3.4, "glide", "eye", -300, 260, 0.7]],
+				[["gone", "eye"], ["pose", "vesper", "idle"], ["face", "vesper", -1], ["cam", 625, 2.8]],
+				[["face", "vesper", 1], ["cam", 700, 1.4], [3.4, "go", "vesper", 1500, 345], [3.4, "cam", 860, 1.1]]
+			]
+		},
+		"after": {
+			"set": [["prop", "awning", 250], ["prop", "door_lit", 400], ["at", "vesper", 500], ["hold", "vesper"], ["boss", 830, "down"], ["cam", 820, 2.0]],
+			"cues": [
+				[["sparks", "boss", 30], ["cam", 800, 1.7, 0.8]],
+				[["cam", 520, 2.8]],
+				[["cam", 640, 1.6]],
+				[["cam", 530, 2.6]],
+				[["cam", 680, 1.4], [2.6, "go", "vesper", 1400, 345]],
+				[["jumpcut", 660, 1.5], ["gone", "boss"], ["at", "vesper", 200], ["go", "vesper", 570, 345], ["prop", "transformer", 980], ["prop", "aircon", 860], ["gone", "awning@250"], ["gone", "door_lit@400"], ["at", "tether", 740, -1], ["drop", "tether"], [0.4, "shake", 2.0]],
+				[["cam", 640, 2.4]],
+				[["cam", 670, 2.6], [3.4, "pass", "vesper", "tether"], [3.4, "sound", "pickup"]],
+				[["cam", 610, 2.6]],
+				[["cam", 660, 1.6], [0.7, "go", "tether", 1500, 345]]
+			]
+		}
+	},
+	"span": {
+		"before": {
+			"set": [["prop", "winch", 420], ["prop", "girders", 900], ["prop", "barrel", 960], ["prop", "door", 1080], ["at", "tether", 690, -1], ["at", "vesper", 580], ["hold", "tether"], ["cam", 635, 2.0]],
+			"cues": [
+				[["cam", 640, 1.6, 1.0], [1.9, "go", "vesper", -300, 345]],
+				[["face", "tether", 1], ["cam", 700, 1.7]],
+				[["cam", 660, 1.5], [1.2, "ghost", "one", "tether", 540], [1.5, "ghost", "two", "tether", 595], [1.8, "ghost", "three", "tether", 745, -1], [2.1, "ghost", "four", "tether", 800, -1], [2.4, "ghost", "five", "tether", 855, -1]],
+				[["cam", 690, 1.8]],
+				[["cam", 690, 2.3], [0.8, "vanish", "one"], [1.2, "vanish", "five"], [1.6, "vanish", "two"], [2.0, "vanish", "four"], [2.4, "vanish", "three"]],
+				[["cam", 690, 2.0, 0.6]],
+				[["cam", 760, 1.3], [2.2, "go", "tether", 900, 345], [2.9, "leap", "tether", 1500, 190, 520]]
+			]
+		},
+		"after": {
+			"set": [["prop", "girders", 330], ["prop", "barrel", 390], ["at", "tether", 500], ["hold", "tether"], ["boss", 850, "stagger"], ["cam", 830, 1.5]],
+			"cues": [
+				[["sparks", "boss", 30], ["shake", 3.0], [1.4, "pose", "boss", "fall"], [1.4, "shake", 9.0], [1.4, "sound", "drone_down"], [1.4, "sparks", "boss", 40]],
+				[["cam", 520, 2.6]],
+				[["cam", 620, 1.6]],
+				[["cam", 520, 2.3]],
+				[["at", "hush", 385], ["fadein", "hush", 1.0], ["cam", 440, 2.4], [0.5, "face", "tether", -1]],
+				[["cam", 450, 2.6]],
+				[["cam", 445, 2.8], [3.0, "pass", "tether", "hush"], [3.0, "sound", "pickup"], [4.0, "go", "hush", -300, 345]]
+			]
+		}
+	},
+	"signal_ward": {
+		"before": {
+			"set": [["prop", "door_lit", 760], ["prop", "door_lit", 840], ["prop", "door_lit", 920], ["prop", "door_lit", 1000], ["prop", "mast", 330], ["prop", "kiosk", 690], ["at", "hush", 520], ["hold", "hush"], ["cam", 560, 1.2]],
+			"cues": [
+				[["cam", 560, 1.7, 1.0]],
+				[["go", "hush", 635], ["cam", 660, 2.6]],
+				[["cam", 800, 1.7], [0.9, "swap", "door_lit@760", "door"], [1.7, "swap", "door_lit@840", "door"], [2.4, "swap", "door_lit@920", "door"], [3.1, "swap", "door_lit@1000", "door"]],
+				[["cam", 660, 2.0]],
+				[["cam", 630, 2.8], [0.8, "alpha", "hush", 0.35], [3.0, "alpha", "hush", 1.0]],
+				[["cam", 660, 1.9]],
+				[["cam", 630, 3.0], [0.6, "alpha", "hush", 0.3], [1.5, "alpha", "hush", 0.9], [2.2, "alpha", "hush", 0.2], [3.6, "alpha", "hush", 1.0]],
+				[["cam", 700, 1.6]],
+				[["face", "hush", 1], ["cam", 720, 1.8, 1.0], [2.4, "go", "hush", 1500, 345]]
+			]
+		},
+		"after": {
+			"set": [["prop", "kiosk", 380], ["prop", "camera", 310], ["at", "hush", 520], ["hold", "hush"], ["boss", 820, "glitch", 400], ["cam", 800, 1.6]],
+			"cues": [
+				[["sparks", "boss", 20], [1.3, "boss", 820, "down"], [1.3, "shake", 8.0], [1.3, "sparks", "boss", 40], [1.3, "sound", "drone_down"]],
+				[["cam", 540, 2.7]],
+				[["cam", 600, 1.6]],
+				[["cam", 530, 2.8]],
+				[["cam", 560, 1.9]],
+				[["cam", 530, 3.0]],
+				[["cam", 600, 1.6], ["face", "hush", -1]],
+				[["at", "cinder", 60], ["go", "cinder", 430, 345], ["cam", 480, 2.2], [2.2, "pass", "hush", "cinder"], [2.2, "sound", "pickup"]]
+			]
+		}
+	},
+	"foundry": {
+		"before": {
+			"set": [["embers"], ["prop", "chimney", 300], ["prop", "door", 450], ["prop", "scrap", 900], ["prop", "ingots", 990], ["at", "cinder", 540, -1], ["hold", "cinder"], ["cam", 500, 2.4]],
+			"cues": [
+				[["cam", 520, 2.0, 0.8]],
+				[["cam", 560, 1.7]],
+				[["cam", 530, 2.6]],
+				[["cam", 570, 1.7]],
+				[["face", "cinder", 1], ["cam", 700, 1.3], ["shake", 5.0], ["sound", "drone_down"]],
+				[["cam", 590, 2.6], [1.0, "go", "cinder", 600], [2.0, "put", 635], [2.0, "sound", "land"]]
+			]
+		},
+		"after": {
+			"set": [["embers"], ["prop", "ingots", 250], ["prop", "bellows", 380, 0, "belt"], ["at", "cinder", 530], ["put", 385, -64], ["boss", 820, "cracked"], ["cam", 800, 1.7]],
+			"cues": [
+				[["sparks", "boss", 30], [1.2, "pose", "boss", "down"], [1.2, "shake", 8.0], [1.2, "sound", "drone_down"], [1.4, "dark", 0.45]],
+				[["cam", 600, 1.6]],
+				[["cam", 560, 2.0]],
+				[["face", "cinder", -1], ["cam", 460, 2.2], ["drone", "thief", 320, -80, "lane_drone"], [0.5, "glide", "thief", 385, 416, 3.0], [2.0, "hold", "thief"], [2.4, "glide", "thief", -500, 140, 1.1], [2.4, "sound", "jump"]],
+				[["cam", 520, 1.6]],
+				[["cam", 530, 1.9]],
+				[["cam", 530, 2.1], ["lose"], ["gone", "thief"]],
+				[["flash"], ["shake", 4.0], ["sound", "phase"], ["cam", 530, 1.7], ["face", "cinder", 1]],
+				[["cam", 545, 3.0]],
+				[["cam", 560, 1.6], ["sixths", 4], ["sound", "drone_down"]]
+			]
+		}
+	},
+	"archive": {
+		"before": {
+			"set": [["platform", 780, "foundry", 620.0], ["prop", "signal", 480], ["at", "vesper", 610], ["cam", 700, 1.2]],
+			"cues": [
+				[["cam", 660, 1.6, 0.8]],
+				[["cam", 625, 2.8]],
+				[["cam", 640, 2.0]],
+				[["cam", 640, 1.5]],
+				[["cam", 620, 2.8]],
+				[["cam", 640, 1.9, 0.6]],
+				[["cam", 700, 1.3], [2.5, "swap", "signal@480", "signal_go"], [2.5, "sound", "pickup"], [3.0, "go", "vesper", 755, 345], [3.45, "leap", "vesper", 1010, 90, 345], [4.3, "go", "vesper", 1600, 520]]
+			]
+		},
+		"after": {
+			"from": 12600.0,
+			"set": [["prop", "cabinet", 260], ["prop", "boxes", 340], ["prop", "lamp", 960], ["at", "vesper", 520], ["boss", 830, "jam"], ["hold", "vesper"], ["cam", 800, 1.6]],
+			"cues": [
+				[["sparks", "boss", 20], [1.3, "pose", "boss", "down"], [1.3, "shake", 8.0], [1.3, "sound", "drone_down"], [1.3, "sparks", "boss", 40]],
+				[["cam", 530, 2.3], [0.6, "open"], [0.6, "sound", "pickup"]],
+				[["cam", 560, 1.6]],
+				[["cam", 560, 1.7]],
+				[["cam", 530, 2.0]],
+				[["cam", 530, 1.6, 0.6]],
+				[["jumpcut", 640, 1.5], ["close"], ["gone", "boss"], ["at", "vesper", 540], ["prop", "skybridge/turret", 960], ["prop", "skybridge/crate", 880], ["at", "parity", 1200, -1], ["go", "parity", 720, 345], [0.5, "pose", "vesper", "crouch"]],
+				[["pose", "vesper", "idle"], ["cam", 610, 2.4]],
+				[["cam", 660, 2.8], [2.6, "face", "parity", 1]]
+			]
+		}
+	},
+	"skybridge": {
+		"before": {
+			"set": [["prop", "turret", 300], ["prop", "frame", 980], ["prop", "door_lit", 440], ["at", "parity", 660, -1], ["at", "vesper", 570], ["hold", "vesper"], ["cam", 640, 1.2]],
+			"cues": [
+				[["cam", 650, 2.4, 1.0]],
+				[["cam", 590, 2.6]],
+				[["cam", 655, 3.0]],
+				[["face", "parity", 1], ["cam", 760, 1.2]],
+				[["cam", 700, 1.5], ["dark", 0.35]],
+				[["dark", 0.0], ["cam", 760, 1.7], [1.4, "go", "parity", 1600, 230]]
+			]
+		},
+		"after": {
+			"set": [["prop", "turret", 260], ["prop", "crate", 350], ["at", "parity", 560], ["at", "vesper", 480], ["hold", "vesper"], ["boss", 850, "kneel"], ["cam", 830, 1.8]],
+			"cues": [
+				[["sparks", "boss", 30], ["cam", 800, 1.5, 0.7]],
+				[["cam", 570, 2.6]],
+				[["cam", 830, 2.0], ["sparks", "boss", 20]],
+				[["cam", 500, 2.8]],
+				[["cam", 560, 1.6], ["sixths", 6]],
+				[["cam", 520, 2.0], ["sixths", 0]],
+				[["cam", 520, 1.8]],
+				[["cam", 490, 2.8]],
+				[["cam", 620, 1.05, 1.6], ["dark", 0.3], ["loom"], ["shake", 12.0], ["sound", "drone_down"], [1.4, "shake", 12.0], [1.0, "face", "vesper", 1], [2.4, "go", "vesper", -400, 345], [2.6, "go", "parity", -300, 345]]
+			]
+		}
+	},
+	"blackout": {
+		"before": {
+			"hide": "switch",
+			"set": [["dark", 0.25], ["prop", "lamp", 250], ["prop", "lamp", 640], ["prop", "lamp", 1030], ["at", "vesper", 560], ["cam", 580, 2.6]],
+			"cues": [
+				[["fadein", "vesper"], ["cam", 580, 2.0, 0.6]],
+				[["at", "hush", 480], ["fadein", "hush", 0.75], ["cam", 520, 2.3]],
+				[["at", "cinder", 720, -1], ["fadein", "cinder"], ["cam", 640, 1.9]],
+				[["at", "parity", 800, -1], ["fadein", "parity"], ["cam", 690, 1.8]],
+				[["cam", 640, 1.6], ["swap", "lamp@640", "lamp_lit"], ["sound", "pickup"], ["dark", 0.0]],
+				[["at", "tether", 400], ["fadein", "tether"], ["cam", 540, 2.0]],
+				[["cam", 640, 1.6], [2.6, "go", "vesper", 640, 120], [2.6, "go", "hush", 632, 120], [2.6, "go", "tether", 626, 160], [2.6, "go", "cinder", 646, 90], [2.6, "go", "parity", 652, 120], [4.4, "flash"], [4.4, "sound", "phase"], [4.4, "gone", "hush"], [4.4, "gone", "tether"], [4.4, "gone", "cinder"], [4.4, "gone", "parity"], [4.4, "gone", "vesper"], [4.4, "at", "switch", 640]],
+				[["cam", 760, 1.3], ["swap", "lamp@1030", "lamp_lit"], ["swap", "lamp@250", "lamp_lit"], [0.9, "go", "switch", 1600, 345]]
+			]
+		},
+		"after": {
+			"set": [["prop", "lamp_lit", 250], ["prop", "lamp_lit", 640], ["prop", "lamp_lit", 1030], ["prop", "door", 940, 0, "shut"], ["at", "vesper", 600], ["pose", "vesper", "crouch"], ["at", "tether", 500], ["at", "cinder", 440], ["at", "hush", 720, -1], ["at", "parity", 790, -1], ["cam", 610, 2.6]],
+			"cues": [
+				[["pose", "vesper", "idle"], ["cam", 580, 2.2, 0.8]],
+				[["cam", 540, 2.0], ["face", "vesper", -1]],
+				[["cam", 700, 2.2], ["face", "vesper", 1]],
+				[["cam", 820, 1.8, 1.0], ["face", "hush", 1], ["face", "parity", 1]],
+				[["face", "hush", -1], ["cam", 670, 2.5]],
+				[["cam", 660, 1.9], ["go", "vesper", 660, 120]],
+				[["cam", 800, 1.7, 0.5]],
+				[["cam", 610, 1.05, 1.0], ["screens"], ["sound", "pickup"], ["face", "vesper", -1], ["face", "parity", -1]],
+				[["cam", 560, 1.1]],
+				[["cam", 640, 1.0]],
+				[["face", "vesper", 1], ["cam", 660, 1.5]],
+				[["cam", 660, 2.9, 1.2]],
+				[["cam", 760, 1.2, 1.0], [0.4, "hold", "vesper"], [0.4, "sound", "pickup"], [1.6, "go", "vesper", 1700, 345], [4.6, "swap", "lamp_lit@640", "lamp"], [4.75, "swap", "lamp_lit@640", "lamp_lit"], [4.9, "swap", "lamp_lit@640", "lamp"], [5.2, "swap", "lamp_lit@640", "lamp_lit"]]
+			]
+		}
+	}
+}

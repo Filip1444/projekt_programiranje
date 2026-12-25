@@ -26,10 +26,6 @@ func reset() -> void:
 	groups.clear()
 	previous_half = 12.5 if game.slide else 32.5
 
-func _practice() -> bool:
-	var practice = game.get("practice")
-	return practice != null and practice.active
-
 func _add_group(id: String, positions: Array) -> void:
 	var last_x: float = positions.back().x
 	if seen_ids.has(id) or last_x < game.x - 64 or positions[0].x > game.x + LOOK_AHEAD:
@@ -84,7 +80,7 @@ func _swept_hit(pos: Vector2, from: Vector2, to: Vector2, old_half: float, new_h
 
 func update(previous_pos: Vector2) -> void:
 	var half := 12.5 if game.slide else 32.5
-	if game.state != "running" or _practice():
+	if game.state != "running" or game.level.active:
 		previous_half = half
 		return
 	_generate()
@@ -119,7 +115,7 @@ func update(previous_pos: Vector2) -> void:
 	previous_half = half
 
 func draw(camera: float) -> void:
-	if _practice(): return
+	if game.level.active: return
 	for token in tokens:
 		if token.taken: continue
 		var pos: Vector2 = token.pos - Vector2(camera, 0)

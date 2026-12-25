@@ -16,7 +16,6 @@ func arena(game, difficulty: int) -> void:
 	game.obstacles.clear()
 	game.gaps.clear()
 	game.routes.clear()
-	game.pickups.clear()
 	game.course_cursor = 10000000
 
 func run() -> void:
@@ -42,33 +41,41 @@ func run() -> void:
 		remaining_lead.append(game.lead)
 	check(remaining_lead[0] > remaining_lead[1] and remaining_lead[1] > remaining_lead[2], "harder difficulties leave less room for mistakes")
 	arena(game, 1)
-	game.phase_charges = 1
-	check(game.activate_phase() and game.phase_timer == 5, "stored Phase charge activates for five seconds")
-	check(game.phase_charges == 0 and not game.activate_phase(), "phase consumes a stored charge and rejects reuse")
+	for id in game.roster.RUNNERS:
+		if id == "hush": continue
+		game.roster.chosen = id
+		check(not game.entangle() and game.entangled_time == 0, "%s cannot entangle" % id)
+	game.roster.chosen = "hush"
+	check(game.entangle() and game.entangled_time == 2, "Hush entangles for two seconds")
+	check(not game.entangle(), "and not twice at once")
 	game.obstacles.append({"x": 115.0, "kind": "crate", "hit": false, "passed": false})
 	var initial_drone: float = game.x - game.lead
 	for frame in 60: game.simulate(1.0 / 60, false)
-	check(game.stumble == 0 and game.phased_obstacles == 1, "active Phase passes through an obstacle without slowing")
-	check(game.x - game.lead > initial_drone, "Phase does not freeze the drone")
-	for frame in 245: game.simulate(1.0 / 60, false)
-	check(game.phase_timer == 0, "Phase expires after five seconds")
+	check(game.stumble == 0 and game.obstacles_ghosted == 1, "active Entanglement passes through an obstacle without slowing")
+	check(game.x - game.lead > initial_drone, "Entanglement does not freeze the drone")
+	for frame in 61: game.simulate(1.0 / 60, false)
+	check(game.entangled_time == 0, "Entanglement ends after two seconds")
+	for frame in 710:
+		game.lead = 250
+		game.simulate(1.0 / 60, false)
+	check(not game.entangle(), "still resting just before twelve seconds are over")
+	for frame in 12: game.simulate(1.0 / 60, false)
+	check(game.entangle_ready(), "ready again after twelve seconds")
 	game.obstacles.append({"x": game.x + 10, "kind": "crate", "hit": false, "passed": false})
 	game.simulate(1.0 / 60, false)
-	check(game.stumble > 0, "new obstacles collide normally after Phase expires")
+	check(game.stumble > 0, "new obstacles collide normally after Entanglement expires")
 	arena(game, 1)
-	game.phase_charges = 1
-	game.activate_phase()
+	game.entangle()
 	game.bullets.append({"x": game.x - 20, "y": game.FLOOR - 45, "passed": false})
 	for frame in 12: game.simulate(1.0 / 60, false)
-	check(game.shot_hits == 0, "Phase also lets shots pass through the player")
+	check(game.shot_hits == 0, "Entanglement also lets shots pass through the player")
 	arena(game, 0)
-	game.phase_charges = 1
-	game.activate_phase()
+	game.entangle()
 	game.gaps.append(Vector2(100, 500))
 	for frame in 60:
 		if game.state == "dead": break
 		game.simulate(1.0 / 60, false)
-	check(game.state == "dead", "Phase keeps gaps dangerous")
+	check(game.state == "dead", "Entanglement keeps gaps dangerous")
 	for index in 2:
 		arena(game, index)
 		for frame in 600: game.simulate(1.0 / 60, false)
@@ -77,6 +84,12 @@ func run() -> void:
 	game.fire_cooldown = 0.01
 	game.simulate(1.0 / 60, false)
 	check(game.shot_warning > 0 and game.bullets.is_empty(), "Hunted gives a visible warning before firing")
+	var held: Array = [game.shot_y, game.drone_y]
+	game.shot_y = 380.0
+	for frame in 15: game.steer_drone(1.0 / 60)
+	check(absf(game.drone_y + game.art.HUNTER_GUN.y - 380.0) < 2, "the trace drone climbs to the line it fires along")
+	game.shot_y = held[0]
+	game.drone_y = held[1]
 	for frame in 90:
 		game.simulate(1.0 / 60, false)
 		if game.shots_fired > 0: break
@@ -108,22 +121,17 @@ func run() -> void:
 	game.simulate(1.0 / 60, false)
 	check(game.shot_warning > 0 and not game.shot_low, "drone avoids forcing a low-shot jump into an overhead barrier")
 	arena(game, 1)
-	game.phase_charges = 1
-	game.activate_phase()
-	game.phase_timer = 0.01
+	game.entangle()
+	game.entangled_time = 0.01
 	game.obstacles.append({"x": 110.0, "kind": "crate", "hit": false, "passed": false})
 	for frame in 5: game.simulate(1.0 / 60, false)
-	check(game.phase_timer == 0 and game.stumble == 0, "Phase expiry inside an obstacle does not cause an unfair materialization hit")
+	check(game.entangled_time == 0 and game.stumble == 0, "Entanglement expiry inside an obstacle does not cause an unfair materialization hit")
 	game.start_run(0)
 	game.extend_course(50000)
-	check(game.pickups.size() > 0 and game.pickups.size() <= 5, "phase cells are rare rather than attached to every route")
-	var separated := true
-	for i in range(1, game.pickups.size()):
-		if game.pickups[i].pos.x - game.pickups[i - 1].pos.x < 9000: separated = false
-	check(separated, "phase spawn opportunities are at least 900 metres apart")
-	game.phase_charges = 1
+	game.roster.chosen = "hush"
+	game.entangle()
 	game.restart_run()
-	check(game.phase_charges == 0 and game.phase_timer == 0 and game.bullets.is_empty(), "restart resets phase and combat state")
+	check(game.entangle_ready() and game.entangled_time == 0 and game.bullets.is_empty(), "restart resets phase and combat state")
 	game.state = "menu"
 	game.best_by_difficulty = {"easy": 0.0, "normal": 0.0, "hunted": 0.0}
 	game.start_run(0)

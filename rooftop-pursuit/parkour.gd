@@ -90,7 +90,7 @@ func setpiece(at_x: float) -> Dictionary:
 
 func advance(dt: float) -> void:
 	rail_boost = maxf(0.0, rail_boost - dt)
-	if not game.practice.active:
+	if not game.level.active:
 		panels = panels.filter(func(panel: Dictionary) -> bool: return panel.end > game.x - 1200)
 		cranes = cranes.filter(func(crane: Dictionary) -> bool: return crane.end > game.x - 1200)
 		forks = forks.filter(func(fork: Dictionary) -> bool: return fork.end > game.x - 1200)
@@ -143,7 +143,7 @@ func crane_landing(previous_y: float, landing_y: float) -> float:
 	return landing_y
 
 func update(dt: float, previous_x: float) -> void:
-	if not game.combat_mode and not game.practice.active:
+	if not game.level.active:
 		for sign in signs:
 			if game.clean_start_x > sign.start or game.y > game.FLOOR: continue
 			# Restore lead at paced intervals. An authored passage replaces
@@ -175,23 +175,13 @@ func update(dt: float, previous_x: float) -> void:
 			fork.scored = true
 			rail_boost = 0.42
 			award("LIVE RAIL SHORTCUT", 450)
-			if game.phase_charges == 0:
-				game.phase_charges = 1
-				game.phase_collected += 1
-				game.announce("PHASE +1", 1)
 		if fork.touched and not fork.scored and (fork.timer <= 0.0 or game.x > fork.x + RAIL_END):
 			fork.failed = true
-			if game.phase_timer <= 0.0: game.take_hit("LIVE RAIL  //  JUMP OFF QUICKLY", 30, 0.36)
+			if game.entangled_time <= 0.0: game.take_hit("LIVE RAIL  //  JUMP OFF QUICKLY", 30, 0.36)
 
 func award(label: String, points: int) -> void:
 	game.reward_flow()
 	game.award_style(label, points)
-
-func completed_drill(id: String) -> int:
-	var count := 0
-	for entry in panels if id == "panel" else cranes:
-		if entry.scored: count += 1
-	return count
 
 func draw_billboard(at_x: float) -> void:
 	var rect := Rect2(at_x, game.FLOOR - 166, 94, 132)

@@ -51,7 +51,8 @@ def main():
         ])
     (PROJECT / "export_presets.cfg").write_text("\n".join(sections), encoding="utf-8")
     for folder in ("warped-city/__MACOSX", "ansimuz-runners", "cyberpunk-characters"):
-        (PROJECT / "assets/vendor" / folder / ".gdignore").touch()
+        if (PROJECT / "assets/vendor" / folder).is_dir():
+            (PROJECT / "assets/vendor" / folder / ".gdignore").touch()
     engine("--headless", "--path", PROJECT, "--editor", "--import")
     for platform, _, output in targets:
         engine("--headless", "--path", PROJECT, "--export-release", platform, output)

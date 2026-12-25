@@ -7,13 +7,7 @@ func check(ok: bool, label: String) -> void:
 		push_error("FAIL: " + label)
 		failures += 1
 func arena(g) -> void:
-	g.start_combat()
-	g.obstacles.clear()
-	g.gaps.clear()
-	g.routes.clear()
-	g.pickups.clear()
-	g.course_cursor = 1e9
-	g.gunplay.spawn_timer = 1000
+	load("res://tests/empty_district.gd").open(g)
 func tick(g, seconds: float) -> void:
 	for i in int(ceil(seconds * 100)): g.simulate(0.01, false)
 func key(g, code: Key) -> void:
@@ -45,7 +39,7 @@ func run() -> void:
 	check(g.gunplay.ammo == 6 and g.gunplay.fire(), "completed reload restores magazine and firing")
 	var old_x: float = g.x
 	key(g, KEY_R)
-	check(g.x == old_x and g.gunplay.ammo == 5 and g.gunplay.reload_timer > 0, "R reloads partial magazine without restarting combat")
+	check(g.x == old_x and g.gunplay.ammo == 5 and g.gunplay.reload_timer > 0, "R reloads partial magazine without restarting the level")
 	check(not g.gunplay.reload(), "repeated reload input does not restart progress")
 	tick(g, 1.6)
 	check(not g.gunplay.reload(), "full magazine cannot waste reload")
@@ -53,9 +47,9 @@ func run() -> void:
 	key(g, KEY_CTRL)
 	g.gunplay.hostile_shots.append({"x": g.x + 20, "y": g.y - 38})
 	tick(g, 0.02)
-	check(g.gunplay.health == 2, "Ctrl no longer grants dodge immunity")
+	check(g.district_course.strikes == 2, "Ctrl no longer grants dodge immunity")
 	g.take_hit("TEST", 0, 0.1)
-	check(g.gunplay.health == 2, "post-hit grace still prevents stacked damage")
+	check(g.district_course.strikes == 2, "post-hit grace still prevents stacked damage")
 	arena(g)
 	check(g.gunplay.ammo == 6 and g.gunplay.reload_timer == 0, "restart restores magazine and clears reload")
 	g.queue_free()

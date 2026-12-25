@@ -1,8 +1,10 @@
 # BREAKLINE — Story mode preparation
 
-Status — proposed design for a future implementation. The chapter order, new objective layouts and dialogue are proposals for approval.
+Status: implemented on 2026-12-25. This is the original proposal, kept for reference. The chapters have since been replaced by the seven districts of the [story concept](storyconcept.md); the first version differed from this proposal in three ways:
 
-The [draft chapter manifest](story-chapters.json) records stable IDs, gameplay sources, objectives, next chapters and sample radio lines in JSON. It is a planning artifact. No runtime code currently loads this manifest.
+- Five original runners share the story, one per chapter, with Vesper returning for chapters 5 and 7. Signal does not appear.
+- Each runner has a fixed ability, so there are no upgrade choices or saved builds between chapters.
+- Chapters, dialogue and radio calls live in `rooftop-pursuit/story_chapters.gd`, with progress in `story.gd`. The [draft chapter manifest](story-chapters.json) is kept for reference and is not loaded.
 
 ## Existing foundations
 
@@ -51,7 +53,7 @@ Chapter 2 needs new authored terrain. Start with the grapple drill's proven laun
 
 ### 1. Chapter data and controller
 
-Create `story.gd` as a RefCounted controller and `story_chapters.gd` as chapter metadata. Adopt the seven stable IDs in `docs/story-chapters.json` in the declared chapter order. Each chapter declares the title, objective text, setup type, optional operation stage, fixed or derived seed, briefing, debrief and next chapter ID. Keep transient encounter state in the existing course controllers.
+Create `story.gd` as a RefCounted controller and `story_chapters.gd` as chapter metadata. Use the seven stable chapter IDs in the declared order. Each chapter declares the title, objective text, setup type, optional operation stage, fixed or derived seed, briefing, debrief and next chapter ID. Keep transient encounter state in the existing course controllers.
 
 Add these controller entry points.
 

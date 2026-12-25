@@ -6,15 +6,11 @@ const DISTRICTS := ["SIGNAL WARD", "THE FOUNDRY", "SKYBRIDGE", "BLACKOUT"]
 const TINTS := [Color("3ef4f2"), Color("ffbe51"), Color("ad8aff"), Color("ff4fa3")]
 const UPGRADES := {
 	"flow": ["FLOW CAPACITOR", "Clean moves keep Flow alive for 8 seconds instead of 6."],
+	"footing": ["SURE FOOTING", "A stumble slows you for a third less time."],
 	"recovery": ["SECOND WIND", "Each clean obstacle or gap restores 5 extra lead in Pursuit."],
-	"phase": ["PHASE EXTENDER", "Stored Phase lasts 6 seconds instead of 5."],
 	"dodge": ["EDGE RUNNER", "A wider near-miss scoring window and +100 style per near miss."],
 	"vault": ["ACROBAT", "Vaults and wall kicks earn 100 extra base style."],
 	"route": ["SKYLINE SPECIALIST", "Clean upper-route completions earn 150 extra base style."],
-	"piercing": ["PIERCING ROUNDS", "Shots pass through exposed drones. Shields still block shots."],
-	"interrupt": ["DISRUPTOR", "Destroy a charging drone for 150 extra style."],
-	"warden_core": ["CORE BREAKER", "Deal two damage per shot while the Warden core is exposed."],
-	"warden_phase": ["PHASE RESERVE", "Start the Warden fight with two stored Phase charges instead of one."]
 }
 var game: Node2D
 var district_index := 0
@@ -55,9 +51,8 @@ func update(_dt: float) -> void:
 	game.play_sound("pickup")
 	if upgrades.size() >= 4: return
 	var pool: Array[String] = []
-	pool.assign(["flow", "phase", "vault", "route"] if game.combat_mode else ["flow", "phase", "recovery", "vault", "route"])
-	if game.combat_mode or game.difficulty == 2: pool.append("dodge")
-	if game.combat_mode: pool.append_array(["piercing", "interrupt"])
+	pool.assign(["flow", "footing", "recovery", "vault", "route"])
+	if game.difficulty == 2: pool.append("dodge")
 	pool.assign(pool.filter(func(id: String) -> bool: return id not in upgrades))
 	if pool.size() < 2: return
 	offers.clear()

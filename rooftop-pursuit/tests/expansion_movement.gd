@@ -31,7 +31,7 @@ func check_controls(runner) -> bool:
 	runner.state = "ready"
 	runner._input(button)
 	var started: bool = runner.state == "running" and runner.jump_buffer > 0
-	runner.start_combat()
+	load("res://tests/empty_district.gd").open(runner)
 	var trigger := InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = 0.9
@@ -60,10 +60,10 @@ func check_controls(runner) -> bool:
 
 func check_flow(runner) -> bool:
 	var progress = runner.progress
-	progress.reset_run(45, 1)
+	progress.reset_run()
 	for step in 3: progress.add_style("VAULT", 100)
 	var repeated: float = progress.score
-	progress.reset_run(45, 1)
+	progress.reset_run()
 	for label in ["VAULT", "WALL KICK", "LANDING ROLL"]: progress.add_style(label, 100)
 	var correct: bool = progress.score > 300 and repeated < 300 and progress.combo == 3
 	if not correct: push_error("FAIL: Flow must reward variety and reduce repeat payouts without breaking the chain.")

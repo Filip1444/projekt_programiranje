@@ -46,7 +46,7 @@ func shield(point: Vector2, online: bool, radius: float = 31.0) -> void:
 	game.draw_line(bottom, bottom + Vector2(12, 6), Color("6385a0"), 3)
 
 func windup(kind: String, end_x: float, y: float, remaining: float) -> void:
-	var start_x := 340
+	var start_x := int(game.view_x)
 	var last := int(end_x)
 	if last <= start_x: return
 	var late := remaining <= 0.22

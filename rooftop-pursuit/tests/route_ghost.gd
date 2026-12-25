@@ -121,12 +121,12 @@ func run() -> void:
 	ghost.enabled = false
 	ghost.draw(0.0)
 	check(Vector3(g.x, g.y, g.progress.score) == before, "ghost never changes movement or score")
-	if g.get("practice") != null:
-		g.practice.active = true
+	if true:
+		g.level.active = true
 		ghost.reset(999, "normal")
 		ghost.capture()
-		check(ghost.samples.is_empty(), "practice does not record ghost rewards")
-		g.practice.active = false
+		check(ghost.samples.is_empty(), "a story level does not record ghost rewards")
+		g.level.active = false
 		ghost.reset(900, "normal")
 		g.clock = 0.0
 		g.x = 100.0
@@ -134,12 +134,12 @@ func run() -> void:
 		g.clock = 0.1
 		g.x = 555.0
 		ghost.capture()
-		g.practice.active = true
+		g.level.active = true
 		ghost.reset(901, "normal")
-		g.practice.active = false
+		g.level.active = false
 		ghost.reset(900, "normal")
-		check(ghost.pose_at(0.1).get("x", 0) == 555.0, "entering practice preserves previously captured ordinary attempt")
-		g.practice.active = false
+		check(ghost.pose_at(0.1).get("x", 0) == 555.0, "entering a story level preserves previously captured ordinary attempt")
+		g.level.active = false
 	ghost = null
 	g.queue_free()
 	await process_frame

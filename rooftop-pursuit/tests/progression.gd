@@ -19,7 +19,7 @@ func run() -> void:
 	game.motion_enabled = false
 	game.set_physics_process(false)
 	if not game.has_method("award_style"):
-		check(false, "flow, challenges, cosmetics and movement polish exist")
+		check(false, "flow and movement polish exist")
 		game.queue_free()
 		await process_frame
 		quit(1)
@@ -33,14 +33,6 @@ func run() -> void:
 	game.award_style("CLEAN MOVE", 100)
 	game.progress.tick(7)
 	check(game.progress.combo == 0, "idle flow expires")
-	game.progress.completed_total = 0
-	check(not game.progress.select_style(1), "cosmetics stay locked until earned")
-	var stats := {"distance": 1000, "clean": 20, "combo": 20, "routes": 10, "vaults": 10, "rolls": 10, "kicks": 10, "dodges": 10}
-	game.progress.update_challenges(stats)
-	check(game.progress.completed_total == 3, "completing the three run challenges awards unlock progress")
-	game.progress.update_challenges(stats)
-	check(game.progress.completed_total == 3, "a challenge cannot reward completion twice")
-	check(game.progress.select_style(1), "earned trail color can be equipped")
 	game.progress.best_scores.easy = 1234
 	var saved := ConfigFile.new()
 	game.progress.save_to(saved)
@@ -50,10 +42,10 @@ func run() -> void:
 	check(loaded.load(path) == OK, "saved progress can be read back")
 	var recovered = preload("res://progression.gd").new()
 	recovered.restore(loaded)
-	check(recovered.completed_total == 3 and recovered.selected_style == 1 and recovered.best_scores.easy == 1234, "unlock, equipped color, and score records survive a save/load round trip")
+	check(recovered.best_scores.easy == 1234, "score records survive a save/load round trip")
 	game.save_best()
 	game.restart_run()
-	check(game.progress.combo == 0 and game.progress.score == 0 and game.progress.completed_total == 3 and game.progress.selected_style == 1, "restart resets run scoring but keeps cosmetic progress")
+	check(game.progress.combo == 0 and game.progress.score == 0 and game.progress.best_scores.easy >= 1234, "restart resets run scoring but keeps the record")
 	game.obstacles.clear()
 	game.gaps.clear()
 	game.routes.clear()

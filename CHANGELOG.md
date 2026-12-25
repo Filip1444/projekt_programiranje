@@ -194,4 +194,102 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 - Crtanje, spremanje, skupine stanja i dimenzije lika izdvojeni su iz `runner.gd` u zasebne skripte.
 - Automatizirani testovi izvode se paralelno, a dodano je i pokretanje putem GitHub Actionsa.
 
+### Način Story
+
+- Dodan je način Story sa sedam poglavlja, uvodnim i završnim scenama te radijskim porukama tijekom trčanja.
+- Pet izvornih trkača bez vidljivog lica (Vesper, Tether, Hush, Cinder i Parity) izmjenjuje se po poglavljima, a svaki ima vlastitu sposobnost i potpun skup animacija.
+- Svako od sedam poglavlja ima vlastitu četvrt s tri dionice i kontrolnim točkama, sedam predmeta za prikupljanje, novim izvornim crtežima i završnim protivnikom.
+- Napredak se sprema nakon svakog poglavlja. Završena poglavlja mogu se ponoviti, a Story ne mijenja rekorde i napredak u drugim načinima igre.
+- Četvrti i protivnici: The Lowline (TRACE), The Span (GANTRY), Signal Ward (REGISTRAR), The Foundry (CRUCIBLE), The Archive (REDACTOR), Skybridge (WARDEN) i Blackout (H.E.X.A).
+- U završnom poglavlju Switch se pretvara u svakog trkača, borba protiv H.E.X.A ima dvije faze, a priča završava kod vrata.
+- H.E.X.A u prvoj fazi napada sa svojih šest strana. Zatim se raspada i ustaje u drugom obliku, s maskom umjesto glave i dvjema rukama, novim napadima i vlastitom trakom oklopa. Druga faza ima svoju kontrolnu točku.
+- Finalni protivnik se sada piše H.E.X.A. Prije borbe četiri riječi njegova imena (Heap of Ethereal Xenogeneic Algorithms) udaraju u ekran i spajaju se u ime. Nakon poraza uvod se ne ponavlja.
+- Novi završni udarac: nakon glasanja svaki od šest udaraca trkača i Dispatcha te skok Switcha traže po jedan pritisak tipke, a zatim slijedi velika eksplozija. Dodana su četiri nova vlastita zvuka.
+- Velika slova u borbi su pikselizirana i lagano trepere.
+- Switch ima vlastiti lik sa svim pokretima. U Blackoutu se prikazuje s glitch efektom, a na kraju je jasno da upravo Switch ostaje iza vrata.
+- Uvodne i završne scene sada su animirane: likovi trče, skaču i predaju paket u samoj četvrti, kamera ih prati, a glasovi s radija prikazuju se kao projekcija. Scene se mogu preskočiti, a automatski nastavak isključiti.
+- Paket ima novi izgled: uska šesterokutna kutija s ručkom i jantarnim pečatom, koja se u Arhivu razdvaja i otvara.
+- Cinder puca narančastim mecima.
+- U prazninama između krovova diže se dim u boji svake četvrti.
+- Dispatch ima novi izvorni portret bez lica. Switch se prikazuje kao animirani šum u signalu, isprva bez imena, a predstavlja se na kraju četvrtog poglavlja.
+- Trčanje je brže animirano, s nagibom prema naprijed i višim koljenima. Klizanje je ponovno nacrtano: oslonac je na podlaktici, a prednja noga klizi na peti. Dugo klizanje baca iskre.
+- Svi dronovi su ponovno nacrtani kao H.E.X.A strojevi, svaki s vlastitim obrisom. Ciljna linija uvijek izlazi iz cijevi, i kada je igrač u zraku.
+- Vesper zamjenjuje Signal u svim načinima igre, na glavnom izborniku i u prikazu duha rute. Signal i pripadajući kadrovi uklonjeni su iz igre.
+
+### Samo Story i Run
+
+- Glavni izbornik sada ima samo Story, Run i Settings. Uklonjeni su Operation Map, Combat, Quick Run, Practice, First Delivery, Challenges + Style i Daily Run, zajedno s pripadajućim kodom i testovima.
+- Na zaslonu Run biraju se trkač i težina. Vesper je dostupan od početka, a Tether, Hush, Cinder i Parity otključavaju se prelaskom svojeg poglavlja. Završna scena poglavlja javlja tko se pridružio.
+- Switch se još ne može odabrati izvan priče.
+- Odabrani trkač sprema se i prikazuje na glavnom izborniku i u duhu rute, a trag i oznaka Flowa imaju njegovu boju. Ponovni početak priče ne zaključava trkače.
+- Zapisi uklonjenih načina ostaju u datoteci profila, ali se više ne koriste.
+
+### Raznolikost poglavlja, šefovi i upute
+
+- Svako poglavlje ima vlastitu sekvencu umjesto ponovljenih prepreka: poplava na krovu, rušenje mosta, dugo skeniranje, teretno dizalo bez kočnica, promjena kolosijeka, leteći nosači i nestanak svjetla (`set_pieces.gd`).
+- Poglavlja 2–7 počinju različitim rasporedom prepreka.
+- Šefovi svaki potez objasne nekoliko puta, a zatim igrač čita animacije i upozorenja. Kasniji šefovi objašnjavaju manje. Pogodak jednom vraća uputu.
+- Skok, trčanje uz zid i nove sekvence dobili su pokazatelj trenutka kao kuka (`move_cues.gd`).
+- Dodan test `set_pieces`.
+
+### Entanglement i poplava u Lowlineu
+
+- Phase je preimenovan u Entanglement i ima ga samo Hush: traje 2 sekunde, a zatim se odmara 12 sekundi. Phase ćelije, spremljena energija i nadogradnja Phase Extender uklonjene su. Traka na vrhu pokazuje preostalo vrijeme i odmor.
+- Hush na početku Signal Warda objašnjava sposobnost: dio njih je izbrisan, pa mogu biti u superpoziciji i istodobno postojati i ne postojati. Dok traje, vide se oba stanja.
+- Zatvorena vrata ostala su samo u Hushevim dijelovima, s dovoljno razmaka za odmor. Dubinsko skeniranje čeka da Entanglement bude blizu spremnosti.
+- Na zaslonu nadogradnji Sure Footing zamjenjuje Phase Extender: posrtanje traje trećinu kraće.
+- Poplava u Lowlineu ima izvor: rasječen spremnik za vodu. Voda je u bojama sumraka, slijeva se niz zid i preko ruba krova te nosi robu s tržnice. Najavljuju je Vesper i Dispatch.
+
+### REDACTOR bez uputa
+
+- REDACTOR igraču više ne govori što treba učiniti: u borbi nema uputa, natpisa SLIDE i JUMP ni strelica. Svaki red pokaže jednom, sličicama i stvarnim preprekama, a redoslijed više nije uvijek isti.
+- Crne trake zamijenila je fascikla s pečatom REDACTED (`redaction.gd`). Ista je za svaku prepreku, a otvori se kada je trkač prođe. Koristi je i H.E.X.A.
+
+### H.E.X.A pamti sve četvrti
+
+- Prije svake runde druge faze H.E.X.A oko trkača izgradi četvrti iz kojih ih je uzela: poplavu Lowlinea i urušavanje Spana, teretno dizalo Foundryja, dugo skeniranje Signal Warda, leteće nosače Skybridgea i kolosijeke Archivea. Svaka dolazi sa svojim krajolikom, krovom i trkačem.
+- Pad u tim dijelovima stoji jedno posrtanje i vraća trkača na krov. Promašena prilika ne ponavlja četvrt.
+- Na radiju se u završnoj borbi smetnje raziđu i Switch se napokon vidi kao lik.
+
+### Glasovi i raspoloženja
+
+- Svi dijalozi su ponovno napisani tako da svaki lik govori drugačije: Vesper brzo i bez zadnje točke, Tether kratko i grubo, Hush malim slovima i s pauzama, Cinder glasno, Parity savršeno točno, Dispatch uredno dok se ne uzruja, a Switch zapinje kroz smetnje. Radnja je ista.
+- Nakon sloma H.E.X.A Hush prvi put govori velikim slovima i točkama, jer je opet cijel lik. U zadnjoj borbi Switch prestaje zapinjati.
+- Svaki lik ima portret u pet raspoloženja: mirno, ljuto, tužno, iznenađeno i u panici. Lica i dalje nema: raspoloženje pokazuju držanje, crta na viziru, boja iza lika i mali znak.
+- Portreti su sada uz tekst u scenama, veći su na radiju, a znak raspoloženja nakratko se pojavi iznad glave lika koji govori.
+
+### Živi grad, prava poplava i kraj prvog poglavlja
+
+- Prepreka iznad nosača na Skybridgeu dobila je vlastiti model: inspekcijski luk s okom H.E.X.A-e, pričvršćen za platformu.
+- Nakon zadnje scene priče dolazi završni ekran "CHAPTER 1 DONE": osvijetljeni grad, pet trkača i lampa pod kojom nema nikoga.
+- Upute govore istinu. U dugom skeniranju u Signal Wardu piše "Stay down until the light ends", a "Now!" se pojavi tek kad je skok siguran, i to za cijelo vrijeme dok skok radi. Poplava i nosači više ne govore "skoči" kad treba klizati. Test prolazi sve staze i traži upute koje govore krivi potez.
+- Poplava u Lowlineu ima čelni val, tri sloja valova, pjenu, prskanje oko prepreka i nogu, slap na rubu krova i robu s tržnice koja pluta.
+- Pozadine su žive: ljudi na krovovima, letjelice, promet i građevine koje se ruše dok trkač prolazi. Svaki kvart ima svoje, a u Blackoutu ljudi izađu tek kad se upale svjetla. Pozadina ne utječe na trčanje, a u načinu visokog kontrasta je isključena.
+
+### Treći zadatak u svakom kvartu
+
+- Kvart više ne završava s glavnim protivnikom: skupi, pobijedi, pa odradi treći zadatak. Svaki ima svoju mehaniku i vlastitu kontrolnu točku. Pad s krova u njemu košta jedan spoticaj.
+  - Lowline: pobjegni svjetlu patrole. Span: priveži most kablovima. Signal Ward: izvedi izbrisane, koji se vide samo tijekom Entanglementa. Foundry: ispusti tlak iz peći. Skybridge: oslobodi kurire koji zatim ponavljaju svaki potez. Blackout: posljednja štafeta do vrata.
+  - Archive: REDACTOR tijekom borbe zacrni spašene dosjee, a zatim ih u crnom dosjeu vraćaš slovo po slovo.
+- Sedam razina sada se zove District 1 do 7, a cijela priča je Chapter 1.
+- Sljedeći kvart otvara se tek kad je prethodni u potpunosti završen. Priča završena u starijoj verziji kreće ispočetka, ali otključani trkači ostaju.
+- Pauza pokazuje sva tri zadatka kvarta.
+
+### Dorada nakon igranja cijele priče
+
+- Tržnica na kraju Lowlinea sada je prava pixel-art zgrada: štandovi, prodavači, tenda i natpis. Rolete se spuste iza trkača i zaustave svjetlo.
+- Druga poplava u Lowlineu ulijeva se u rupu na krovu. Krov ispred rupe ostaje suh.
+- Prepreke koje vise sada vise s nosača koji stoje na krovu; svaki kvart ima svoj. Ventili u Foundryju i ćelije na Skybridgeu vise sa zajedničke cijevi, odnosno tračnice.
+- Nakon trećeg zadatka pojavi se DISTRICT CLEAR, slika se zatamni i tek tada počinje završna scena. Trčanje se nakon uvodne scene također postupno pojavi.
+- Hush prirodnije objašnjava zašto može proći kroz predmete.
+- H.E.X.A se u cijeloj igri zove The H.E.X.A.
+
+### Obrnuta potjera s TRACE-om, vodopad i Black File
+
+- U borbi s TRACE-om Vesper trči na desnoj strani ekrana, gdje inače stoje šefovi, a TRACE lovi s lijeve i ostaje u kadru. Prepreke koje dolaze najavljuje oznaka na desnom rubu.
+- Poplava se prelijeva preko ruba krova: prvi val se prevrne u rupu, a voda iza njega pada u povezanom mlazu.
+- Tlak u Foundryju na početku raste sporije, pa se i tri promašena ventila mogu nadoknaditi.
+- U Archiveu svako vraćeno ime dobiva kratku priču. Tko spasi svih sedam dosjea, dobiva dodatni razgovor na kraju i trajnu oznaku BLACK FILE 7 / 7.
+- Uputa na mostu koji se ruši u Spanu više ne spominje sidra.
+
 Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/LINUX.md).

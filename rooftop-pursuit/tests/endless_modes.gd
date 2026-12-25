@@ -44,7 +44,10 @@ func run() -> void:
 	game.sound_enabled = false
 	game.motion_enabled = false
 	check(game.state == "menu", "game opens on main menu")
-	game.menu.first_button.pressed.emit()
+	for button in game.menu.navigation:
+		if button.text == "RUN":
+			button.pressed.emit()
+			break
 	check(game.state == "difficulty_select", "Run opens difficulty selection")
 	var runs := 0
 	for item in game.menu.screen.find_children("*", "Button", true, false):

@@ -1,0 +1,26 @@
+extends "res://district.gd"
+## A bare, armed roof for testing the gun and the drones without a course.
+
+func configure() -> void:
+	folder = "res://assets/districts/foundry/"
+	sections = [100.0, 1e6, 2e6, 3e6]
+	section_names = ["ROOF", "ROOF", "ROOF", "ROOF"]
+	section_hints = ["", "", "", ""]
+	pad_sprite = "bellows"
+	tower_sprite = "chimney"
+	snare_skin = "slag"
+	armed = true
+
+static func open(game) -> void:
+	game.show_menu()
+	game.story.index = 3
+	game.story.active = true
+	game.district_course = load("res://tests/empty_district.gd").new(game)
+	game.begin_level()
+	# Without the chapter's own radio calls.
+	game.story.called.assign(range(game.story.chapter().calls.size()))
+
+## The same roof with three grapple gaps.
+static func open_swings(game) -> void:
+	open(game)
+	for at_x in [900.0, 2100.0, 3300.0]: game.crossings.add_anchor(at_x, true)

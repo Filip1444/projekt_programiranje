@@ -76,10 +76,11 @@ func move(dt: float, held: bool, speed: float) -> bool:
 
 func attach(speed: float) -> bool:
 	if game.y > game.FLOOR + 8.0: return false
+	var reach: float = REACH + (game.story.CABLE_REACH if game.story.has_perk("cable") else 0.0)
 	for candidate in anchors:
 		if candidate.used: continue
 		var ahead: float = candidate.x - game.x
-		if ahead < MIN_APPROACH or ahead > REACH: continue
+		if ahead < MIN_APPROACH or ahead > reach: continue
 		var relative := Vector2(-ahead, game.y - CHEST_HEIGHT - candidate.y)
 		if relative.y < 16.0 or relative.length() > 400.0: continue
 		anchor = candidate
@@ -129,7 +130,7 @@ func release(accurate: bool, speed: float, automatic: bool = false) -> void:
 	released = true
 	landing_eligible = accurate
 	horizontal_speed = clampf(horizontal_speed, speed, maxf(speed, MAX_RELEASE_SPEED))
-	if not accurate and not game.practice.active:
+	if not accurate and not game.level.active:
 		game.announce("TOO LATE" if automatic else "TOO EARLY", 1)
 
 func after_move() -> void:
@@ -137,7 +138,7 @@ func after_move() -> void:
 	if released and landing_eligible and not anchor.scored and is_equal_approx(game.y, DECK_Y) and game.x >= anchor.x + DECK_START and game.x <= anchor.x + DECK_END:
 		anchor.scored = true
 		completed += 1
-		if not game.practice.active:
+		if not game.level.active:
 			game.reward_flow()
 			game.award_style("GRAPPLE LANDING", 250)
 	cancel()

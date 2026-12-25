@@ -1,6 +1,8 @@
 extends RefCounted
 
 const ACTIONS := ["jump", "slide", "fire", "reload", "phase", "pause", "menu", "grapple"]
+## "phase" is the old name. It stays in saved bindings, so nobody loses theirs.
+static func title(action: String) -> String: return "ENTANGLE" if action == "phase" else action.to_upper()
 const KEYS := [[KEY_SPACE, KEY_W, KEY_UP], [KEY_S, KEY_DOWN], [KEY_F, -MOUSE_BUTTON_LEFT], [KEY_R], [KEY_E, KEY_SHIFT], [KEY_ESCAPE], [KEY_M], [KEY_Q, -MOUSE_BUTTON_RIGHT]]
 const PAD := [[JOY_BUTTON_A], [JOY_BUTTON_B, JOY_BUTTON_DPAD_DOWN], [-1 - JOY_AXIS_TRIGGER_RIGHT], [JOY_BUTTON_X], [JOY_BUTTON_Y], [JOY_BUTTON_START], [], [-1 - JOY_AXIS_TRIGGER_LEFT]]
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_START: "Start", JOY_BUTTON_DPAD_DOWN: "D-pad Down"}
@@ -139,7 +141,7 @@ func bind_event(event: InputEvent, family: String) -> bool:
 		return true
 	var existing := action_for(event, family)
 	if not existing.is_empty() and existing != capture_action:
-		status = "Already assigned to " + existing.to_upper()
+		status = "Already assigned to " + title(existing)
 		return true
 	bindings[capture_action][family] = [code]
 	status = "Binding saved"

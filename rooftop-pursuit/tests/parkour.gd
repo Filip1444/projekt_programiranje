@@ -23,7 +23,6 @@ func run() -> void:
 		test_drills(game)
 		test_panel(game)
 		test_fork(game)
-		test_rail_notice(game)
 		test_seed(game)
 		if DisplayServer.get_name() != "headless": await capture(game)
 	game.queue_free()
@@ -31,13 +30,22 @@ func run() -> void:
 	await process_frame
 	quit(0 if failures == 0 else 1)
 
+## Three of one obstacle on a bare roof.
+func course(game, id: String) -> void:
+	load("res://tests/empty_district.gd").open(game)
+	for at_x in [900.0, 2100.0, 3300.0]:
+		match id:
+			"billboard": game.parkour.add_billboard(at_x)
+			"panel": game.parkour.add_panel(at_x)
+			"crane": game.parkour.add_crane(at_x, true)
+
 func test_drills(game) -> void:
 	for id in ["billboard", "panel", "crane"]:
-		game.start_practice(id)
+		course(game, id)
 		var crane_carried := false
 		var jumped_from_crane := false
 		for frame in 1100:
-			if game.state != "running": break
+			if game.state != "running" or game.x > 4240: break
 			var duck := false
 			for obstacle in game.obstacles:
 				if obstacle.x - game.x < 130 and obstacle.x - game.x > -120: duck = true
@@ -50,28 +58,28 @@ func test_drills(game) -> void:
 			game.simulate(STEP, duck, id == "crane")
 			if on_crane and game.grounded and game.y < old_y: crane_carried = true
 			if on_crane and not game.grounded and game.vy < 0: jumped_from_crane = true
-		check(game.state == "practice_result" and game.practice.success, id + " drill completes all three repetitions through the runner")
+		check(game.state == "running" and game.x > 4240 and game.district_course.strikes == 3, id + " can be passed three times without a hit")
 		if id == "crane": check(crane_carried and jumped_from_crane, "crane elevates a grounded rider and permits a jump from its deck")
-	game.start_practice("billboard")
+	course(game, "billboard")
 	game.x = 898.0
 	game.simulate(STEP, false)
-	check(game.state == "practice_result" and not game.practice.success, "standing under the billboard fails the drill")
+	check(game.district_course.strikes == 2, "standing under the billboard is a hit")
 
 func test_panel(game) -> void:
-	game.start_practice("panel")
+	course(game, "panel")
 	game.x = 905
 	game.stumble = 3
 	game.simulate(STEP, false)
-	game.phase_charges = 1
-	game.activate_phase()
+	game.roster.chosen = "hush"
+	game.entangle()
 	game.state = "paused"
 	for frame in 50: game.simulate(STEP, false)
 	check(game.grounded and game.has_roof(game.x), "paused panel retains floor support")
 	game.state = "running"
 	for frame in 50: game.simulate(STEP, false)
-	check(not game.has_roof(920) and game.y > game.FLOOR, "a lingering runner falls through the opened panel even while phased")
-	game.restart_run()
-	check(game.has_roof(920) and game.grounded, "retry restores the panel and initial motion state")
+	check(not game.has_roof(920) and game.y > game.FLOOR, "a lingering runner falls through the opened panel even while entangled")
+	course(game, "panel")
+	check(game.has_roof(920) and game.grounded, "a new attempt restores the panel and initial motion state")
 
 func test_seed(game) -> void:
 	game.start_run(1)
@@ -86,33 +94,13 @@ func test_seed(game) -> void:
 	game.simulate(STEP, false)
 	check(game.parkour.panels.size() + game.parkour.cranes.size() + game.parkour.forks.size() < 7, "parkour objects retire behind the runner")
 
-func test_rail_notice(game) -> void:
-	for held in [0, 1]:
-		game.start_run(1)
-		game.parkour.clear()
-		game.parkour.add_fork(1000.0)
-		var fork: Dictionary = game.parkour.forks[0]
-		fork.touched = true
-		fork.timer = 0.1
-		game.phase_charges = held
-		game.x = 1650.0
-		game.y = 250.0
-		game.vy = -300.0
-		game.grounded = false
-		game.notice = ""
-		game.parkour.update(0.016, 1645.0)
-		check(fork.scored and game.phase_charges == 1 and (game.notice == "PHASE +1") == (held == 0),
-			"rail exit announces Phase only when a cell is granted (%d held)" % held)
-
 func test_fork(game) -> void:
 	for lane in ["ground", "upper", "rail", "missed rail"]:
 		game.start_run(0)
 		game.obstacles.clear()
 		game.gaps.clear()
 		game.routes.clear()
-		game.pickups.clear()
 		game.course_cursor = 1e9
-		game.next_phase_spawn = 1e9
 		game.parkour.clear()
 		game.parkour.add_fork(700)
 		var walked_off_rail := false
@@ -131,8 +119,8 @@ func test_fork(game) -> void:
 		var fork: Dictionary = game.parkour.forks[0]
 		if lane == "ground": check(game.state == "running" and game.routes_taken == 0 and not walked_off_rail, "ground walkthrough is clear and requires no jump")
 		if lane == "upper": check(game.routes[0].upper_exit and not fork.touched and not walked_off_rail, "early jump reaches the upper route without touching the rail")
-		if lane == "rail": check(fork.scored and game.phase_charges == 1 and accelerated and not walked_off_rail, "late jump followed by an immediate dismount earns a speed burst and Phase")
-		if lane == "missed rail": check(fork.touched and not fork.scored and walked_off_rail, "walking off the energized rail causes a penalty without rewarding Phase")
+		if lane == "rail": check(fork.scored and accelerated and not walked_off_rail, "late jump followed by an immediate dismount earns a speed burst")
+		if lane == "missed rail": check(fork.touched and not fork.scored and walked_off_rail, "walking off the energized rail causes a penalty without a reward")
 
 func screenshot(game, filename: String) -> void:
 	game.queue_redraw()
@@ -143,17 +131,14 @@ func screenshot(game, filename: String) -> void:
 	check(root.get_texture().get_image().save_png(path) == OK, "capture " + filename)
 
 func capture(game) -> void:
-	game.show_practice_menu()
-	await screenshot(game, "drills")
 	for id in ["billboard", "panel", "crane"]:
-		game.start_practice(id)
+		course(game, id)
 		game.x = 690
 		await screenshot(game, id)
 	game.start_run(0)
 	game.obstacles.clear()
 	game.gaps.clear()
 	game.routes.clear()
-	game.pickups.clear()
 	game.parkour.clear()
 	game.parkour.add_fork(700)
 	game.x = 550

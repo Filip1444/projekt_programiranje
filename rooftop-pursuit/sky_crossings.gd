@@ -33,14 +33,14 @@ func add_anchor(at_x: float, drill: bool = false) -> void:
 		game.gaps.append(Vector2(at_x - 75, at_x + 75))
 
 func retire() -> void:
-	if game.practice.active: return
+	if game.level.active: return
 	var anchors: Array = game.grapple.anchors
 	while not anchors.is_empty() and anchors[0].x + DECK_END < game.x - 1200:
 		anchors.pop_front()
 
 func reward_exit(previous_x: float) -> void:
 	# A long crossing replaces several ordinary hazards. Keep the low lane viable.
-	if game.practice.active or game.combat_mode or game.y > game.FLOOR: return
+	if game.level.active or game.y > game.FLOOR: return
 	for point in game.grapple.anchors:
 		var end_x: float = point.x + DECK_END
 		if previous_x <= end_x and game.x > end_x and game.clean_start_x <= point.x - 530:
@@ -70,7 +70,7 @@ func draw(camera: float) -> void:
 		for i in 3:
 			var tip := left + Vector2(24 + i * 18, 8)
 			game.draw_polyline(PackedVector2Array([tip + Vector2(-6, -4), tip, tip + Vector2(-6, 4)]), tint, 3)
-		if not attached and (point.used or px < 340 + GRAPPLE.MIN_APPROACH or px > 950): continue
+		if not attached and (point.used or px < game.view_x + GRAPPLE.MIN_APPROACH or px > 950): continue
 		var cue := "HOLD  %s" % game.controls.caption("grapple")
 		if attached: cue = "RELEASE" if ready else "HOLD"
 		var size := roundi(19 * game.controls.hud_size)
@@ -107,7 +107,7 @@ func draw_anchor(pivot: Vector2, tint: Color, attached: bool) -> void:
 
 func draw_cable(camera: float) -> void:
 	var pivot := Vector2(game.grapple.anchor.x - camera, game.grapple.anchor.y)
-	var grip := Vector2(game.x - camera + 7, game.y - 44)
+	var grip: Vector2 = Vector2(game.x - camera, game.y) + game.runner_art.SWING_HANDS[game.runner_art.pose(game, "", 0.0)[1]]
 	var tint := CYAN if game.grapple.can_release else GOLD
 	if game.controls.contrast: tint = Color.WHITE
 	game.draw_line(pivot, grip, DARK, 7)

@@ -38,7 +38,7 @@ func run() -> void:
 	signals.reset()
 	signals.update(centre(game))
 	check(signals.tokens.map(func(t): return t.pos) == positions, "retry reproduces the exact seeded geometry marks")
-	game.progress.reset_run(123, 0)
+	game.progress.reset_run()
 	game.slide = false
 	for pos in positions:
 		game.x = pos.x + 35
@@ -86,12 +86,12 @@ func run() -> void:
 	signals.update(positions[2])
 	check(signals.collected == before, "paused state cannot collect")
 	game.state = "running"
-	if game.get("practice") != null:
-		game.practice.active = true
+	if true:
+		game.level.active = true
 		signals.reset()
 		signals.update(centre(game))
-		check(signals.tokens.is_empty(), "practice generates no rewards or collectible marks")
-		game.practice.active = false
+		check(signals.tokens.is_empty(), "a story level generates no rewards or collectible marks")
+		game.level.active = false
 	game.slide = false
 	game.y = game.FLOOR
 	for chunk in 250:
@@ -108,7 +108,6 @@ func run() -> void:
 	game.reset(24680)
 	game.state = "running"
 	game.obstacles.clear()
-	game.pickups.clear()
 	game.routes.clear()
 	game.gaps.assign([Vector2(1000, 1180)])
 	game.course_cursor = 1000000
