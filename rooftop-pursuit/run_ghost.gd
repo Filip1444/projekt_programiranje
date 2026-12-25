@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Session-only trajectories. Adaptive thinning keeps the whole route in bounded memory.
+const STATE := preload("res://game_state.gd")
 const MAX_ROUTES := 8
 const MAX_SAMPLES := 3600
 const SAMPLE_STEP := 0.1
@@ -14,6 +15,8 @@ var _key := ""
 var _interval := SAMPLE_STEP
 var _last_pose := {}
 var _distance := -INF
+var _daily_route := false
+var _completion_time := -1.0
 
 func _init(owner_game) -> void:
 	game = owner_game
@@ -26,6 +29,8 @@ func reset(seed_value: int, mode_id: String) -> void:
 	# The owner may have already reset x/clock. finish uses captured metadata only.
 	finish()
 	_key = str(seed_value) + ":" + mode_id
+	_daily_route = mode_id.begins_with("daily:")
+	_completion_time = -1.0
 	samples = []
 	_last_pose = {}
 	_distance = -INF
@@ -50,11 +55,20 @@ func _append(pose: Dictionary) -> void:
 		_interval *= 2.0
 	samples.append(pose.duplicate())
 
-func finish() -> void:
+func finish(completion_time: float = -1.0) -> void:
 	if _key.is_empty() or _last_pose.is_empty(): return
-	if _routes.has(_key) and _distance <= float(_routes[_key].distance): return
+	# Keep completion metadata when reset() finalizes this attempt a second time.
+	if _daily_route and is_finite(completion_time) and completion_time > 0:
+		_completion_time = completion_time
+	if _routes.has(_key):
+		var previous: Dictionary = _routes[_key]
+		var previous_time: float = previous.get("completion_time", -1.0)
+		if _daily_route and previous_time > 0:
+			if _completion_time <= 0 or _completion_time >= previous_time: return
+		elif not (_daily_route and _completion_time > 0):
+			if _distance <= float(previous.distance): return
 	if samples.is_empty() or float(samples.back().time) < float(_last_pose.time): _append(_last_pose)
-	_routes[_key] = {"distance": _distance, "samples": samples.duplicate(true)}
+	_routes[_key] = {"distance": _distance, "completion_time": _completion_time, "samples": samples.duplicate(true)}
 	_touch(_key)
 	while _recent.size() > MAX_ROUTES:
 		_routes.erase(_recent.pop_front())
@@ -79,8 +93,16 @@ func pose_at(time: float) -> Dictionary:
 		pose.y = lerpf(float(pose.y), float(next.y), weight)
 	return pose
 
+func pace_text() -> String:
+	if not enabled: return "GHOST / OFF"
+	var pose := pose_at(float(game.clock))
+	if pose.is_empty(): return "GHOST / FINISHED" if not playback.is_empty() and game.clock > float(playback.back().time) else "GHOST / READY ON RETRY"
+	var metres := (float(game.x) - float(pose.x)) / 10.0
+	if absf(metres) < 0.05: return "GHOST / LEVEL"
+	return "GHOST / %.1f m %s" % [absf(metres), "AHEAD" if metres > 0 else "BEHIND"]
+
 func draw(camera: float) -> void:
-	if not enabled or _practice_active() or game.state not in ["running", "paused", "upgrade_select"]: return
+	if not enabled or _practice_active() or game.state not in STATE.LIVE_RUN: return
 	var pose := pose_at(float(game.clock))
 	if pose.is_empty(): return
 	var screen_x := float(pose.x) - camera

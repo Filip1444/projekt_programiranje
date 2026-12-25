@@ -1,6 +1,7 @@
 extends RefCounted
 ## Finite operation metadata and checkpoints; terrain/movement remain owned by runner.
 
+const BODY := preload("res://runner_body.gd")
 const EXTRACTION_X := 12100.0
 const STAGE_NAMES := ["SIGNAL WARD", "THE FOUNDRY", "SKYBRIDGE", "WARDEN"]
 const MOVEMENT_UPGRADES := ["flow", "phase", "recovery", "vault", "route"]
@@ -145,8 +146,7 @@ func update(dt: float, previous_centre: Vector2, phase_protected: bool = false) 
 	if not active or game.state != "running": return
 	total_time += dt
 	if stage == 3: return
-	var sliding: bool = game.get("slide") == true
-	var body := Rect2(game.x - 13, game.y - (25.0 if sliding else 65.0), 26, 25.0 if sliding else 65.0)
+	var body: Rect2 = BODY.rect(game.x, game.y, game.get("slide") == true)
 	var phasing: bool = phase_protected or float(game.get("phase_timer") if game.get("phase_timer") != null else 0.0) > 0
 	if operation_id == "freightline":
 		transport.update(dt, body, phasing)
@@ -273,6 +273,7 @@ func transport_victory() -> void:
 	if game.get("challenge_modes") != null: game.challenge_modes.contract_finish()
 	result_title = "FREIGHTLINE SECURED"
 	result_detail = "%.1f s / %d hits / %d retries" % [total_time, damage_events, retries]
+	game.radio.receive("switch", "Engine's down. The freight is ours. Clear the track, courier.", true)
 	game.state = "operation_result"
 	if game.has_method("save_best"): game.save_best()
 	game.save_progress()

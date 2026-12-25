@@ -1,5 +1,8 @@
 extends SceneTree
 
+# generation_normal.gd runs the same checks at the next difficulty in parallel.
+var run_difficulty := 0
+
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -28,9 +31,29 @@ func run() -> void:
 		quit(1)
 		return
 	print("PASS: R starts a new run and regenerates the course")
+	# These seeds used to change when the runner was a few pixels out of step.
+	for seed_value in [609763, 7919, 15838]:
+		var courses := {}
+		for start in [100.0, 101.4, 102.9, 104.3]:
+			game.difficulty = 1
+			game.reset(seed_value)
+			var heights := ""
+			var at_x: float = start
+			while at_x < 36000.0:
+				var known: int = game.routes.size()
+				game.extend_course(at_x + 3500.0)
+				for index in range(known, game.routes.size()): heights += str([game.routes[index].start, game.routes[index].h1, game.routes[index].h2])
+				game.routes = game.routes.filter(func(route: Dictionary) -> bool: return route.end > at_x - 1200)
+				at_x += 5.75
+			courses[heights + str(game.course_cursor)] = true
+		if courses.size() != 1:
+			push_error("FAIL: seed %d built %d different courses" % [seed_value, courses.size()])
+			quit(1)
+			return
+	print("PASS: a seed builds one course regardless of the runner's exact position")
 	# Play real courses, rather than merely checking generator coordinates.
-	for i in 100:
-		game.start_run(i % 2)
+	for i in 50:
+		game.start_run(run_difficulty)
 		var clean := true
 		for frame in 3000:
 			if game.state == "upgrade_select": game.director.choose_upgrade(game.director.offers[0])
@@ -50,7 +73,7 @@ func run() -> void:
 			push_error("FAIL: generated course %d not cleanly traversable at x=%.0f (%s)" % [i, game.x, game.state])
 			quit(1)
 			return
-	print("PASS: 100 random endless segments traversed without hitting an obstacle")
+	print("PASS: 50 random endless segments traversed at difficulty %d without hitting an obstacle" % run_difficulty)
 	game.queue_free()
 	await process_frame
 	await process_frame

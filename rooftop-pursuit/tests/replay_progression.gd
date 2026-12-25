@@ -66,6 +66,13 @@ func run() -> void:
 	recovered.reset_run(20261111, 0)
 	recovered.update_challenges(all_stats)
 	check(recovered.completed_total == 9, "a distinct route seed can award fresh challenge rewards")
+	for seed_value in 400:
+		recovered.reset_run(30000000 + seed_value, 0)
+		recovered.update_challenges(all_stats)
+		recovered.reset_run(20261110, 0)
+		recovered.update_challenges(all_stats)
+	check(recovered.rewarded_challenges.size() == recovered.MAX_REWARDED, "reward history stops growing at its limit")
+	check(recovered.completed_total == 1209, "a route that is still being replayed cannot be farmed after trimming")
 	recovered.record_build("normal", 1500, 54321, ["recovery"])
 	check(recovered.best_builds.normal.score == 1500 and recovered.best_builds.normal.seed == 54321, "a new record replaces the complete build metadata")
 	recovered.reset_run(5, 0)

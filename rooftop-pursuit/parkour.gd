@@ -178,7 +178,7 @@ func update(dt: float, previous_x: float) -> void:
 			if game.phase_charges == 0:
 				game.phase_charges = 1
 				game.phase_collected += 1
-			game.announce("LIVE RAIL CLEAR  //  PHASE CELL", 1)
+				game.announce("PHASE +1", 1)
 		if fork.touched and not fork.scored and (fork.timer <= 0.0 or game.x > fork.x + RAIL_END):
 			fork.failed = true
 			if game.phase_timer <= 0.0: game.take_hit("LIVE RAIL  //  JUMP OFF QUICKLY", 30, 0.36)
@@ -186,7 +186,6 @@ func update(dt: float, previous_x: float) -> void:
 func award(label: String, points: int) -> void:
 	game.reward_flow()
 	game.award_style(label, points)
-	if not game.practice.active: game.announce(label, 1)
 
 func completed_drill(id: String) -> int:
 	var count := 0
@@ -201,24 +200,10 @@ func draw_billboard(at_x: float) -> void:
 	game.art.sprite(game, "60", rect)
 	game.draw_rect(rect, tint, false, 2)
 	game.draw_rect(Rect2(at_x + 5, game.FLOOR - 95, 84, 34), Color("102941"))
-	game.text_at("HOLO", Vector2(at_x + 24, game.FLOOR - 73), 19, tint)
+	game.markers.chevron(Vector2(at_x + 47, game.FLOOR - 74), Vector2.DOWN, tint)
 	game.draw_line(Vector2(at_x, rect.end.y), Vector2(rect.end.x, rect.end.y), tint, 4)
-	game.text_at("SLIDE THROUGH", Vector2(at_x - 13, game.FLOOR + 38), 15, tint)
-	for index in 3:
-		var mark := Vector2(at_x - 84 + index * 24, game.FLOOR - 15)
-		game.draw_polyline(PackedVector2Array([mark + Vector2(-6, -6), mark, mark + Vector2(-6, 6)]), tint, 3)
-
-func label(words: String, at: Vector2, width: float, color: Color) -> void:
-	game.draw_rect(Rect2(at - Vector2(6, 17), Vector2(width, 23)), Color("0d192e"))
-	game.text_at(words, at, 15, color)
 
 func draw(camera: float) -> void:
-	for sign in signs:
-		var sx: float = sign.x - camera
-		if sx < -280 or sx > 1330: continue
-		game.draw_rect(Rect2(sx - 10, 168, 217, 38), Color("0d192e"))
-		game.draw_line(Vector2(sx - 10, 205), Vector2(sx + 207, 205), CYAN, 2)
-		game.text_at(sign.title, Vector2(sx, 193), 18, CYAN)
 	for panel in panels:
 		var px: float = panel.x - camera
 		if px < -PANEL_WIDTH or px > 1380: continue
@@ -226,12 +211,10 @@ func draw(camera: float) -> void:
 		if panel.collapsed:
 			game.draw_rect(Rect2(px, y + 5, 6, 36), AMBER)
 			game.draw_rect(Rect2(px + PANEL_WIDTH - 6, y + 5, 6, 36), AMBER)
-			game.text_at("FLOOR OPEN", Vector2(px + 18, y + 35), 15, AMBER)
 			continue
 		game.art.sprite(game, "36", Rect2(px, y, PANEL_WIDTH, 16), Color("f3bf75"))
 		game.draw_rect(Rect2(px, y, PANEL_WIDTH, 16), AMBER, false, 2)
 		game.draw_polyline(PackedVector2Array([Vector2(px + 28, y), Vector2(px + 46, y + 7), Vector2(px + 61, y + 2), Vector2(px + 73, y + 11), Vector2(px + 103, y + 7), Vector2(px + 115, y + 16)]), Color("151021"), 2)
-		label("WEAK FLOOR  /  KEEP MOVING", Vector2(px - 92, y + 43), 197, AMBER)
 		if panel.timer > 0:
 			game.draw_rect(Rect2(px, y + 21, PANEL_WIDTH, 4), Color("482d2b"))
 			game.draw_rect(Rect2(px, y + 21, PANEL_WIDTH * panel.timer / PANEL_TIME, 4), AMBER)
@@ -250,14 +233,15 @@ func draw(camera: float) -> void:
 		game.art.sprite(game, "36", deck, VIOLET)
 		game.draw_rect(deck, Color.WHITE if game.controls.contrast else VIOLET, false, 2)
 		game.draw_line(Vector2(px + 52, game.FLOOR - 4), Vector2(px + 78, game.FLOOR - 4), VIOLET, 4)
-		label("CRANE  /  JUMP ON", Vector2(px - 25, 416), 134, VIOLET)
-		if crane.exit_deck: label("JUMP OFF  >  LAND HERE", Vector2(px + CRANE_EXIT, game.FLOOR - 147), 174, CYAN)
+		game.markers.chevron(deck.get_center(), Vector2.UP, VIOLET)
+		if crane.exit_deck:
+			game.draw_line(Vector2(px + CRANE_EXIT, game.FLOOR - 129), Vector2(px + CRANE_EXIT_END, game.FLOOR - 129), CYAN, 4)
 	for fork in forks:
 		var px: float = fork.x - camera
 		if px < -1180 or px > 1380: continue
 		var y: float = game.FLOOR - RAIL_HEIGHT
 		game.draw_line(Vector2(px + RAIL_START, y), Vector2(px + RAIL_END, y), PINK, 4)
-		label("LIVE RAIL  /  PHASE CELL", Vector2(px + RAIL_START - 21, y - 19), 168, PINK)
-		label("JUMP LATE  /  JUMP OFF FAST", Vector2(px + 226, y + 46), 200, PINK)
+		var bolt := Vector2(px + (RAIL_START + RAIL_END) / 2, y - 22)
+		game.draw_polyline(PackedVector2Array([bolt + Vector2(4, -11), bolt + Vector2(-5, 1), bolt + Vector2(5, 1), bolt + Vector2(-4, 12)]), Color.WHITE if game.controls.contrast else PINK, 4)
 		if fork.timer > 0 and not fork.scored:
 			game.draw_rect(Rect2(px + RAIL_START, y + 18, (RAIL_END - RAIL_START) * fork.timer / RAIL_TIME, 4), PINK)

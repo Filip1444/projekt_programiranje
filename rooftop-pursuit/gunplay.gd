@@ -5,6 +5,7 @@ const FIRE_INTERVAL := 0.32
 const RELOAD_TIME := 1.5
 
 var game: Node2D
+var fx: RefCounted
 var ammo := MAGAZINE_SIZE
 var reload_timer := 0.0
 var health := 3
@@ -22,7 +23,9 @@ var encounter_seeded := false
 var next_target_id := 0
 var attack_spacing := 0.0
 
-func _init(owner_game: Node2D) -> void: game = owner_game
+func _init(owner_game: Node2D) -> void:
+	game = owner_game
+	fx = preload("res://combat_fx.gd").new(game)
 
 func reset() -> void:
 	ammo = MAGAZINE_SIZE
@@ -37,6 +40,7 @@ func reset() -> void:
 	shots.clear()
 	hostile_shots.clear()
 	explosions.clear()
+	fx.cues.clear()
 	encounter_seeded = false
 	next_target_id = 0
 	attack_spacing = 0
@@ -149,6 +153,7 @@ func damage() -> bool:
 
 func update(dt: float, body: Rect2, phasing: bool) -> void:
 	if game.state != "running" or dt < 0: return
+	fx.update(dt)
 	if reload_timer > 0:
 		reload_timer = maxf(0, reload_timer - dt)
 		if reload_timer == 0: ammo = MAGAZINE_SIZE
@@ -180,6 +185,7 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 			target.warning = 1.4 if kind in ["heavy", "sniper"] else 0.8
 			target.aim = game.FLOOR - 9 if kind == "lane_drone" else game.y - 38
 			if kind == "sniper" or kind == "shield_support": target.aim = float(target.y)
+			if kind == "shield" or kind == "shield_support": fx.add("offline", Vector2(target.x - 26, target.y))
 		elif target.warning > 0:
 			target.warning = maxf(0, target.warning - dt)
 			if target.warning == 0:
@@ -188,7 +194,7 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 				else:
 					var shot_speed := 920.0 if kind == "sniper" else 580.0
 					var attack_label := "SNIPER LINE  //  SLIDE" if kind == "sniper" else ("LOW PULSE  //  JUMP" if kind == "lane_drone" else "DRONE SHOT  //  JUMP OR SLIDE")
-					hostile_shots.append({"x": target.x - 24, "y": target.aim, "speed": shot_speed, "label": attack_label})
+					hostile_shots.append({"x": target.x - 24, "y": target.aim, "speed": shot_speed, "label": attack_label, "kind": kind})
 					attack_spacing = 0.55
 		if not phasing and target_rect(target).intersects(body):
 			game.take_hit("ENEMY COLLISION", 0, 0.18)
@@ -207,14 +213,17 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 		for target in ordered:
 			if target.get("dead", false): continue
 			if target.id in shot.hits: continue
-			if sweep.intersects(target_rect(target)):
-				if operation_course != null and operation_course.hit_shot(shot, sweep, target_rect(target).position.x): break
+			var bounds := target_rect(target)
+			if sweep.intersects(bounds):
+				if operation_course != null and operation_course.hit_shot(shot, sweep, bounds.position.x): break
 				shot.hits.append(target.id)
 				var piercing := has_upgrade("piercing")
+				var contact := Vector2(maxf(previous, bounds.position.x), shot.y)
 				if (target.get("kind", "scout") == "shield" and target.warning <= 0) or not protecting_support(target).is_empty():
 					shot.spent = true
-					game.burst(Vector2(target.x - 28, target.y), 5, Color("3ef4f2"))
+					fx.add("blocked", contact)
 					break
+				fx.add("impact", contact)
 				target.hp = int(target.get("hp", 3 if target.get("kind", "scout") == "heavy" else 1)) - 1
 				if target.hp <= 0: destroy_target(target)
 				if not piercing:
@@ -234,6 +243,7 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 		if not phasing and sweep.intersects(body):
 			shot.hit = true
 			shot.spent = true
+			fx.add("impact", Vector2(minf(previous, body.end.x), shot.y), 1.0)
 			game.take_hit(shot.get("label", "DRONE SHOT  //  JUMP OR SLIDE"), 0, 0.18)
 		elif not shot.get("passed", false) and shot.x + 8 < body.position.x:
 			shot.passed = true
@@ -263,7 +273,7 @@ func draw(camera: float) -> void:
 			game.draw_rect(Rect2(pos - Vector2(36, 28), Vector2(72, 58)), tint, false, 3)
 		elif kind == "shield":
 			tint = Color("3ef4f2")
-			game.draw_arc(pos, 33, PI * 0.55, PI * 1.45, 18, Color(tint, 0.25) if target.warning > 0 else tint, 4)
+			fx.shield(pos, target.warning <= 0)
 		elif kind == "scout":
 			game.draw_line(pos + Vector2(-35, 0), pos + Vector2(35, 0), tint, 3)
 		if kind == "sniper":
@@ -287,36 +297,23 @@ func draw(camera: float) -> void:
 				for ally in targets:
 					if protecting_support(ally) != target: continue
 					var ally_pos := Vector2(ally.x - camera, ally.y)
-					game.draw_line(pos, ally_pos, Color(tint, 0.46), 2)
-					game.draw_arc(ally_pos, 32, PI * 0.5, PI * 1.5, 12, tint, 3)
+					game.draw_line(pos, ally_pos, Color(tint, 0.62), 2)
+					fx.shield(ally_pos, true)
 		else:
 			game.art.character(game, pos + Vector2(0, 42), game.clock, false, false, true)
-		var label := kind.to_upper().replace("_", " ") + (" %d/3" % int(target.get("hp", 3)) if kind == "heavy" else "")
-		game.text_at(label, pos + Vector2(-30, -36), 13, tint)
+		if kind == "heavy":
+			game.markers.pips(pos - Vector2(0, 40), int(target.get("hp", 3)), 3, tint)
 		if target.warning > 0 and not (kind == "lane_drone" and attack_lane_blocked(target)):
-			var telegraph := "EXPOSED" if kind == "shield" else "FIRING"
-			if kind == "sniper" or kind == "lane_drone":
-				for segment in range(340, int(pos.x - 28), 21):
-					game.draw_rect(Rect2(segment, target.aim, 11, 2), tint)
-				telegraph = "SIGHTLINE / SLIDE" if kind == "sniper" else "LOW LANE / JUMP"
-			else:
-				game.draw_line(Vector2(340, target.aim), Vector2(pos.x - 30, target.aim), Color(1, 0.3, 0.55, 0.4), 1)
-				if kind == "shield_support": telegraph = "SHIELD OFFLINE"
-			game.text_at(telegraph, pos + Vector2(-25, -54), 14, Color("ffbe51"))
+			fx.windup(kind, pos.x - 30, target.aim, target.warning)
 	for shot in shots:
 		game.draw_texture_rect(game.art.animations.shot[posmod(int(game.clock * 18), 3)], Rect2(shot.x - camera - 14, shot.y - 6, 30, 12), false)
 	for shot in hostile_shots:
-		game.draw_line(Vector2(shot.x - camera - 12, shot.y), Vector2(shot.x - camera + 12, shot.y), Color("ff4fa3"), 5)
+		fx.projectile(Vector2(shot.x - camera, shot.y), shot.get("kind", "scout"))
 	for explosion in explosions:
 		var frame: Texture2D = game.art.animations.explosion[mini(5, int(explosion.time * 12.5))]
 		game.draw_texture_rect(frame, Rect2(explosion.pos - Vector2(camera + 36, 36), Vector2(72, 72)), false)
+	fx.draw(camera)
 	# The armed run, crouch and airborne poses already contain their weapon.
 	if muzzle > 0: game.draw_circle(Vector2(365, gun_y()), 4, Color("ffdf8a"))
 	if hurt_timer > 0:
 		game.draw_arc(Vector2(340, game.y - 32), 38, PI * 0.5, PI * 1.5, 12, Color("ffbe51"), 2)
-	var status := "RELOAD %.1fs" % reload_timer if reload_timer > 0 else "AMMO %d / %d" % [ammo, MAGAZINE_SIZE]
-	game.hud_text(status, Vector2(40, 143), 18, Color("ffbe51") if reload_timer > 0 else Color("3ef4f2"))
-	for i in MAGAZINE_SIZE:
-		game.draw_rect(Rect2(40 + i * 18, 152, 12, 6), Color("3ef4f2") if i < ammo else Color("284864"))
-	if reload_timer > 0:
-		game.draw_rect(Rect2(40, 164, 102 * (1 - reload_timer / RELOAD_TIME), 3), Color("ffbe51"))

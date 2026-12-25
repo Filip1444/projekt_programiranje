@@ -41,6 +41,8 @@ func run() -> void:
 	g.gunplay.targets.append(target(g, "shield", 0))
 	shoot(g)
 	check(g.gunplay.kills == 0 and g.gunplay.targets.size() == 1 and g.gunplay.shots.is_empty(), "closed shield absorbs ordinary shot")
+	var fx: Variant = g.gunplay.get("fx")
+	check(fx != null and fx.cues.any(func(cue): return cue.kind == "blocked"), "shield deflection has its own contact cue")
 	g.gunplay.targets.clear()
 	g.gunplay.targets.append(target(g, "shield", 0.5))
 	shoot(g)
@@ -50,12 +52,17 @@ func run() -> void:
 	shoot(g)
 	shoot(g)
 	check(g.gunplay.kills == 0 and g.gunplay.targets.size() == 1, "heavy survives two ordinary hits")
+	check(fx != null and fx.cues.any(func(cue): return cue.kind == "impact"), "armor damage produces an impact cue before destruction")
 	shoot(g)
 	check(g.gunplay.kills == 1, "third hit destroys heavy")
 	clear_arena(g)
 	g.gunplay.targets.append(target(g, "heavy"))
 	g.gunplay.update(0.01, Rect2(), true)
 	check(g.gunplay.targets[0].warning >= 1.2, "heavy provides a slower firing telegraph")
+	clear_arena(g)
+	g.gunplay.targets.append(target(g, "shield"))
+	g.gunplay.update(0.01, Rect2(), true)
+	check(fx != null and fx.cues.any(func(cue): return cue.kind == "offline"), "shield charging transition produces an offline cue")
 	clear_arena(g)
 	g.grounded = false
 	g.gunplay.targets.append(target(g, "scout", 0.5))
@@ -179,10 +186,18 @@ func run() -> void:
 	check(g.gunplay.hostile_shots.is_empty(), "unspent hostile shots retire after passing behind runner")
 	if "--capture" in OS.get_cmdline_user_args():
 		clear_arena(g)
-		for kind in ["scout", "shield", "heavy"]:
-			var drone := target(g, kind, 0.6 if kind == "shield" else -1.0)
-			drone.x += g.gunplay.targets.size() * 210
-			g.gunplay.targets.append(drone)
+		g.routes.clear()
+		g.notice_time = 0.0
+		g.gunplay.targets.assign([
+			target(g, "shield", 0.0),
+			target(g, "shield", 0.6),
+			target(g, "lane_drone", 0.55),
+		])
+		g.gunplay.targets[1].x += 215
+		g.gunplay.targets[2].x += 430
+		g.gunplay.targets[2].aim = g.FLOOR - 9
+		g.gunplay.fx.add("blocked", Vector2(g.x + 168, g.FLOOR - 38))
+		g.gunplay.fx.add("offline", Vector2(g.x + 393, g.FLOOR - 38))
 		g.queue_redraw()
 		await process_frame
 		await process_frame

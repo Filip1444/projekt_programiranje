@@ -22,7 +22,7 @@ To fetch the same selection again, run `powershell.exe -NoProfile -ExecutionPoli
 
 # Archived runners and Warden
 
-Signal, the original Warped City courier, is the only playable runner. The removed Rift, Nova and Ion assets are retained as an unused source archive in `vendor/ansimuz-runners/`, with original licenses, sources and hashes. The game does not load them. `scripts/import-ansimuz-runners.py` is an archival import utility.
+Signal, the original Warped City courier, is the sole playable runner. Nova previously used Ansimuz's CC0 Warped Caves explorer sprites and a rooftop race unlock. Nova, Rift and Ion are archived characters. `vendor/ansimuz-runners/` keeps the source links, licenses and hashes. `scripts/import-ansimuz-runners.py` is the archival import utility.
 
 The unused CraftPix pack and its original attribution remain under `vendor/cyberpunk-characters/` for provenance; the game no longer loads those models.
 

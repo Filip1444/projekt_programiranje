@@ -45,7 +45,7 @@ func setup() -> void:
 	game.gunplay.add_target("lane_drone", 2505.0, game.FLOOR - 38.0, 0.0, true)
 	game.gunplay.add_target("shield_support", 2700.0, game.FLOOR - 38.0, 0.25, true)
 	game.phase_charges = 1
-	game.announce("FREIGHTLINE  //  SHOOT THE CARGO LATCH OR JUMP THE COUPLER", 4)
+	game.radio.receive("switch", "Shoot the cargo latch to bridge the gap,\nor jump the coupler to board.")
 
 func update(dt: float, body: Rect2, phasing: bool) -> void:
 	elapsed += dt
@@ -55,7 +55,7 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 		boss_active = true
 		game.gunplay.targets.clear()
 		game.gunplay.hostile_shots.clear()
-		game.announce("ARMORED ENGINE  //  FIRE WHEN THE CORE OPENS", 4)
+		game.radio.receive("switch", "Hold your fire until the engine's core\nopens. That's your shot.")
 		return
 	if health <= 0: return
 	var previous := cycle
@@ -83,7 +83,6 @@ func hit_shot(shot: Dictionary, sweep: Rect2, before_x: float = INF) -> bool:
 		cargo_dropped = true
 		game.gaps.erase(CARGO_GAP)
 		game.award_style("CARGO BRIDGE", 175)
-		game.announce("CARGO DOWN  //  LOWER PATH OPEN", 3)
 		game.burst(cargo_latch().get_center(), 14, AMBER)
 		shot.spent = true
 		return true
@@ -100,8 +99,8 @@ func hit_shot(shot: Dictionary, sweep: Rect2, before_x: float = INF) -> bool:
 
 func objective_text() -> String:
 	if boss_active:
-		return "ARMORED ENGINE %d / %d  /  %s" % [health, ARMOR, "CORE OPEN — SHOOT" if cycle >= SHIELD_OPEN else "WATCH THE ATTACK LANE"]
-	return "BOARD THE ENGINE  /  %d m TO GO" % int(maxf(0, BOARDING_X - game.x) / 10.0)
+		return "FIRE" if cycle >= SHIELD_OPEN else "SHIELDED"
+	return "BOARD ENGINE   %d m" % int(maxf(0, BOARDING_X - game.x) / 10.0)
 
 func draw_deck(camera: float) -> void:
 	game.draw_rect(Rect2(0, game.FLOOR + 100, 1280, 5), Color("626980"))
@@ -145,7 +144,7 @@ func draw(camera: float) -> void:
 				game.draw_rect(Rect2(cargo_x + stripe, game.FLOOR - 172, 5, 48), Color("4a5478"))
 			game.art.sprite(game, "control-box-3", latch)
 			game.draw_rect(latch, AMBER, false, 2)
-			game.text_at("SHOOT LATCH", latch.position - Vector2(20, 12), 15, AMBER)
+			game.markers.target(latch.get_center())
 	var p := Vector2(front_x - camera, game.FLOOR)
 	if p.x > 1450: return
 	var engine_profile := PackedVector2Array([
@@ -172,7 +171,6 @@ func draw(camera: float) -> void:
 	game.draw_rect(Rect2(p + Vector2(-64, -109), Vector2(21, 12)), AMBER)
 	game.draw_rect(Rect2(p + Vector2(-64, -106), Vector2(13, 3)), Color("ffedcc"))
 	game.draw_rect(Rect2(p + Vector2(189, -54), Vector2(14, 8)), Color("f37c6c"))
-	game.text_at("ARMORED ENGINE", p + Vector2(5, -167), 19, AMBER)
 	if not boss_active: return
 	var core := core_rect()
 	core.position.x -= camera
@@ -185,8 +183,8 @@ func draw(camera: float) -> void:
 		var aim_y: float = game.FLOOR - (38.0 if high else 9.0)
 		for segment in range(172, int(core.position.x), 24):
 			game.draw_rect(Rect2(segment, aim_y, 15, 2), AMBER)
-		game.text_at("PULSE  /  " + ("SLIDE" if high else "JUMP"), Vector2(375, aim_y - 15), 17, AMBER)
+		game.text_at("SLIDE" if high else "JUMP", Vector2(375, aim_y - 15), 17, AMBER)
 	elif health <= 3 and cycle >= 2.9 and cycle < 3.7:
 		game.draw_rect(Rect2(p.x - 720, game.FLOOR - 112, 650, 79), Color(1.0, 0.3, 0.35, 0.12))
 		game.draw_line(Vector2(p.x - 720, game.FLOOR - 33), Vector2(p.x - 70, game.FLOOR - 33), AMBER, 2)
-		game.text_at("SWEEP  /  SLIDE", Vector2(378, game.FLOOR - 88), 17, AMBER)
+		game.text_at("SLIDE", Vector2(378, game.FLOOR - 88), 17, AMBER)

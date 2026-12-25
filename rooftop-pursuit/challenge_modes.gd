@@ -18,6 +18,10 @@ var daily_date := ""
 var daily_active := false
 var previous_difficulty := 1
 var daily_medal := 0
+var splits: Array = []
+var reference_splits: Array = []
+var previous_x := 100.0
+var previous_time := 0.0
 var contract_operation := "blackout"
 var pending_contract := ""
 var contract_id := ""
@@ -48,6 +52,10 @@ func start_daily(date: String = "") -> void:
 	daily_date = date
 	daily_active = true
 	daily_medal = 0
+	splits = []
+	reference_splits = record_for(date).get("splits", []).duplicate()
+	previous_x = 100.0
+	previous_time = 0.0
 	game.combat_mode = false
 	game.difficulty = DAILY_DIFFICULTY
 	game.reset(daily_seed(daily_date))
@@ -62,22 +70,48 @@ func exit_run() -> void:
 func record_for(date: String) -> Dictionary:
 	return game.progress.daily_history.get(date, {"score": 0, "medal": 0, "distance": 0.0, "clears": 0})
 
+func medal_for(score: int) -> int:
+	return 3 if score >= GOLD_SCORE else (2 if score >= SILVER_SCORE else 1)
+
+func medal_score(record: Dictionary) -> int:
+	# The best score from a finished route. Older saves kept only the overall best,
+	# which belongs to a failed run when it would have earned a different medal.
+	var saved := int(record.get("medal_score", 0))
+	if saved > 0 or int(record.medal) == 0: return saved
+	return int(record.score) if medal_for(int(record.score)) == int(record.medal) else 0
+
 func update_daily() -> void:
+	if not daily_active or game.state != "running": return
+	while splits.size() < 3 and game.x >= 100.0 + (splits.size() + 1) * 3000.0:
+		var crossing := 100.0 + (splits.size() + 1) * 3000.0
+		var weight := clampf((crossing - previous_x) / maxf(0.001, game.x - previous_x), 0.0, 1.0)
+		splits.append(lerpf(previous_time, game.clock, weight))
+		if splits.size() < 3: game.announce("%d m / %.2f s" % [splits.size() * 300, splits.back()])
+	previous_x = game.x
+	previous_time = game.clock
 	if daily_active and game.state == "running" and game.x >= DAILY_FINISH_X:
 		finish_daily(true, "ROUTE CLEARED", "")
 
 func finish_daily(cleared: bool, title: String, detail: String) -> void:
 	if not daily_active or game.state == "daily_result": return
 	var score := int(game.progress.score)
-	daily_medal = (3 if score >= GOLD_SCORE else (2 if score >= SILVER_SCORE else 1)) if cleared else 0
+	daily_medal = medal_for(score) if cleared else 0
 	var record := record_for(daily_date)
+	var best_time: float = record.get("best_time", 0.0)
+	var best_splits: Array = record.get("splits", []).duplicate()
+	if cleared and splits.size() == 3 and float(splits[2]) > 0 and (best_time == 0 or float(splits[2]) < best_time):
+		best_time = splits[2]
+		best_splits = splits.duplicate()
 	game.progress.daily_history[daily_date] = {
+		"best_time": best_time,
+		"splits": best_splits,
 		"score": maxi(int(record.score), score),
 		"medal": maxi(int(record.medal), daily_medal),
+		"medal_score": maxi(medal_score(record), score) if cleared else medal_score(record),
 		"distance": maxf(float(record.distance), minf(900.0, (game.x - 100.0) / 10.0)),
 		"clears": int(record.clears) + int(cleared)
 	}
-	game.ghost.finish()
+	game.ghost.finish(float(splits[2]) if cleared and splits.size() == 3 else -1.0)
 	game.message = title + "|" + detail
 	game.state = "daily_result"
 	game.play_sound("pickup" if cleared else "lose")

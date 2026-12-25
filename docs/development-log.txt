@@ -1,0 +1,32 @@
+﻿4. prosinca 2026. – Pregled projekta i razrada ideja
+- Pregledani su postojeći načini igre, sustav napredovanja, dnevni izazov (Daily Run) i sustav prikaza prethodnog pokušaja (Route Ghost).
+- Razmotreno je dodavanje novog načina igre, proširenje nadogradnji i poboljšanje povratnih informacija pri ponovnim pokušajima.
+- Odabrano je poboljšanje ponovnih pokušaja kako bi postojeće rute imale jasnije ciljeve.
+- Sačuvane su postojeće izmjene projekta koje još nisu bile zabilježene u Gitu.
+
+7. prosinca 2026. – Implementacija mjerenja vremena
+- Dodano je mjerenje vremena dnevnog izazova koje ne uključuje pauze.
+- Implementirano je bilježenje prolaznih vremena na 300, 600 i 900 metara.
+- Omogućeno je ponovno pokretanje pokušaja uz brisanje trenutačnih prolaznih vremena.
+- Dodani su automatizirani testovi za prolazak kroz kontrolne točke i mjerenje vremena tijekom pauze.
+
+11. prosinca 2026. – Osobni rekordi i spremanje podataka
+- Dodano je spremanje najbržeg uspješnog završetka za svaki datum dnevnog izazova.
+- Implementirana je usporedba prolaznih vremena s osobnim rekordom koji je vrijedio na početku pokušaja.
+- Osigurano je da sporiji i neuspješni pokušaji ne zamjenjuju postojeći rekord.
+- Medalje za bodove ostale su odvojene od vremenskih rekorda.
+- Osigurana je kompatibilnost sa starijim spremljenim igrama i zanemarivanje neispravnih vremenskih podataka.
+
+15. prosinca 2026. – Poboljšanje sustava Route Ghost
+- Dodan je prikaz prednosti ili zaostatka u metrima u odnosu na snimljeni pokušaj.
+- Dodane su oznake izjednačenja, isključenog prikaza i završetka snimke.
+- Provjereno je zadržavanje prethodnog rekorda za usporedbu prilikom ponovnog pokušaja.
+- Prošireni su automatizirani testovi za učitavanje spremljenih podataka, ponovne pokušaje i usporedbu sa snimljenim pokušajem.
+- Uočeno je da sustav snimki trenutačno odabire pokušaj s najvećom prijeđenom udaljenošću umjesto najbržeg završetka.
+
+18. prosinca 2026. – Završno testiranje i ispravci
+- Uspješno je prošao svih 31 skup automatiziranih testova iz scripts/test-game.ps1.
+- Snimljen je i vizualno pregledan zaslon rezultata dnevnog izazova.
+- Uklonjeno je prikazivanje teksta sučelja igre iza zaslona rezultata.
+- Nakon ispravka ponovno su pokrenuti testovi dnevnog izazova i izrađena je nova snimka zaslona.
+- Dokumentirane su implementirane funkcionalnosti, rezultati testiranja i preostali zadaci.

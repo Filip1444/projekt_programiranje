@@ -1,14 +1,7 @@
 extends RefCounted
 
-const ROSTER = preload("res://character_roster.gd")
-var character_id := "original"
-
-func select_character(id: String) -> bool:
-	var roster = ROSTER.new()
-	if not roster.select_character(id): return false
-	character_id = id
-	return true
-
+# Three rewards per run: enough to cover the last few hundred routes.
+const MAX_REWARDED := 600
 const STYLES := [
 	{"name": "CYAN SIGNAL", "color": Color("3ef4f2"), "need": 0},
 	{"name": "HOT CIRCUIT", "color": Color("ff4fa3"), "need": 1},
@@ -129,8 +122,18 @@ func update_challenges(stats: Dictionary) -> Array[String]:
 			if not rewarded_challenges.has(reward_key):
 				rewarded_challenges[reward_key] = true
 				completed_total += 1
+			else:
+				# Keep routes that are still being replayed at the recent end.
+				rewarded_challenges.erase(reward_key)
+				rewarded_challenges[reward_key] = true
+			_trim_rewards()
 			completed.append(challenge.name)
 	return completed
+
+func _trim_rewards() -> void:
+	var excess := rewarded_challenges.size() - MAX_REWARDED
+	if excess <= 0: return
+	for key in rewarded_challenges.keys().slice(0, excess): rewarded_challenges.erase(key)
 
 func select_style(index: int) -> bool:
 	if not is_style_unlocked(index): return false
@@ -164,10 +167,9 @@ func color() -> Color:
 	return STYLES[selected_style].color
 
 func restore(config: ConfigFile) -> void:
-	character_id = "original"
-	select_character(str(config.get_value("profile", "character_id", "original")))
 	completed_total = int(config.get_value("cosmetics", "challenges", 0))
 	rewarded_challenges = config.get_value("cosmetics", "rewarded_challenges", {}).duplicate()
+	_trim_rewards()
 	mastery = config.get_value("cosmetics", "mastery", {}).duplicate()
 	best_builds = config.get_value("records", "best_builds", {}).duplicate(true)
 	selected_style = 0
@@ -185,8 +187,11 @@ func _restore_challenge_modes(config: ConfigFile) -> void:
 			var entry: Variant = saved_daily[date]
 			if not date is String or not entry is Dictionary: continue
 			daily_history[date] = {
+				"best_time": _operation_time(entry.get("best_time", 0.0)),
+				"splits": _daily_splits(entry),
 				"score": _operation_count(entry.get("score", 0)),
 				"medal": mini(3, _operation_count(entry.get("medal", 0))),
+				"medal_score": _operation_count(entry.get("medal_score", 0)),
 				"distance": minf(900.0, _operation_time(entry.get("distance", 0))),
 				"clears": _operation_count(entry.get("clears", 0))
 			}
@@ -243,6 +248,17 @@ func _restore_operation(saved: Variant) -> void:
 			"retries": _operation_count(checkpoint.get("retries", 0))
 		}
 
+func _daily_splits(entry: Dictionary) -> Array:
+	var values: Variant = entry.get("splits", [])
+	if not values is Array or values.size() != 3: return []
+	var previous := 0.0
+	for value in values:
+		var time := _operation_time(value)
+		if time <= previous: return []
+		previous = time
+	if not is_equal_approx(previous, _operation_time(entry.get("best_time", 0.0))): return []
+	return values.duplicate()
+
 func _operation_count(value: Variant) -> int:
 	return maxi(0, value) if value is int else 0
 
@@ -254,7 +270,10 @@ func _operation_time(value: Variant) -> float:
 func save_to(config: ConfigFile) -> void:
 	config.set_value("daily", "history", daily_history.duplicate(true))
 	config.set_value("operation", "contract_rewards", contract_rewards.duplicate())
-	config.set_value("profile", "character_id", character_id)
+	# Keep the original runner ID for compatibility with older save files.
+	config.set_value("profile", "character_id", "original")
+	if config.has_section_key("profile", "nova_unlocked"):
+		config.erase_section_key("profile", "nova_unlocked")
 	config.set_value("cosmetics", "challenges", completed_total)
 	config.set_value("cosmetics", "rewarded_challenges", rewarded_challenges)
 	config.set_value("cosmetics", "style", selected_style)

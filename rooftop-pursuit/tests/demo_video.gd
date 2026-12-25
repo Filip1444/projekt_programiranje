@@ -93,6 +93,7 @@ func prepare_course(mode: int) -> void:
 	game.obstacles.clear()
 	game.gaps.clear()
 	game.routes.clear()
+	game.first_branch = true
 	game.pickups.clear()
 	game.course_cursor = 1e9
 	game.course_random.seed = 90112026

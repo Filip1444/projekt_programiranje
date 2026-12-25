@@ -22,6 +22,9 @@ func run() -> void:
 	if modes != null:
 		check_opening(game)
 		check_daily(game, modes)
+		check_timing(game, modes)
+		check_medal_score(game, modes)
+		check_daily_ghost(game, modes)
 		check_contract(game, modes)
 	game.queue_free()
 	await process_frame
@@ -80,6 +83,88 @@ func check_daily(game, modes) -> void:
 	game.progress.daily_history.clear()
 	game.progress.restore(save)
 	check(modes.record_for("2026-12-07").medal == 3, "daily medal history survives a config round trip")
+
+func check_timing(game, modes) -> void:
+	modes.start_daily("2026-12-18")
+	game.x = 6100.0
+	game.clock = 20.0
+	modes.update_daily()
+	check(modes.splits == [10.0, 20.0], "crossing multiple gates interpolates each cumulative split")
+	game.state = "paused"
+	game.simulate(1.0, false)
+	check(game.clock == 20.0, "pausing excludes elapsed time from daily timing")
+	game.state = "running"
+	game.x = 9100.0
+	game.clock = 30.0
+	modes.update_daily()
+	check(modes.record_for("2026-12-18").best_time == 30.0, "completed route records exact finish time")
+	game.restart_run()
+	check(modes.splits.is_empty() and modes.reference_splits == [10.0, 20.0, 30.0], "retry clears splits and keeps the previous PB for comparison")
+	game.x = 9100.0
+	game.clock = 40.0
+	modes.update_daily()
+	check(modes.record_for("2026-12-18").best_time == 30.0, "slower completion preserves the fastest finish")
+	game.restart_run()
+	game.x = 3100.0
+	game.clock = 5.0
+	modes.update_daily()
+	game.end_run("LOST", "Timing test")
+	check(modes.record_for("2026-12-18").best_time == 30.0, "failed attempt cannot replace a finish record")
+	var config := ConfigFile.new()
+	game.progress.save_to(config)
+	game.progress.restore(config)
+	check(modes.record_for("2026-12-18").splits == [10.0, 20.0, 30.0], "PB splits survive save and restore")
+	config.set_value("daily", "history", {"legacy": {"score": 100}, "bad": {"best_time": 30.0, "splits": [10.0, NAN, 30.0]}})
+	game.progress.restore(config)
+	check(modes.record_for("legacy").best_time == 0.0 and modes.record_for("bad").splits.is_empty(), "legacy and corrupt timing fields restore safely")
+
+func check_medal_score(game, modes) -> void:
+	modes.start_daily("2026-12-20")
+	game.progress.score = 1000
+	game.x = modes.DAILY_FINISH_X + 1
+	modes.update_daily()
+	modes.start_daily("2026-12-20")
+	game.progress.score = 5000
+	game.end_run("LOST BELOW", "Medal test")
+	var record: Dictionary = modes.record_for("2026-12-20")
+	check(record.medal == 1 and record.score == 5000 and modes.medal_score(record) == 1000, "a failed run raises the best score without attaching it to the medal")
+	var config := ConfigFile.new()
+	game.progress.save_to(config)
+	game.progress.restore(config)
+	check(modes.medal_score(modes.record_for("2026-12-20")) == 1000, "the medal score survives a config round trip")
+	check(modes.medal_score({"score": 5000, "medal": 1}) == 0 and modes.medal_score({"score": 4500, "medal": 3}) == 4500, "older records show a score only when it matches the medal")
+
+func record_ghost_attempt(game, modes, duration: float, end_x: float, cleared: bool, sliding: bool = false) -> void:
+	modes.start_daily("2026-12-22")
+	game.ghost.capture()
+	game.clock = duration
+	game.x = end_x
+	game.slide = sliding
+	game.ghost.capture()
+	if cleared: modes.update_daily()
+	else: game.end_run("LOST", "Daily ghost test")
+	game.restart_run()
+
+func check_daily_ghost(game, modes) -> void:
+	record_ghost_attempt(game, modes, 50.0, 9500.0, false)
+	check(game.ghost.playback.back().time == 50.0, "daily uses best distance before any successful finish")
+	record_ghost_attempt(game, modes, 30.0, 9200.0, true)
+	check(game.ghost.playback.back().time == 30.0, "first completed Daily replaces a farther failed ghost")
+	record_ghost_attempt(game, modes, 40.0, 9300.0, true)
+	check(game.ghost.playback.back().time == 30.0, "slower Daily cannot replace the ghost by travelling farther")
+	record_ghost_attempt(game, modes, 29.8, 9100.0, true)
+	check(game.ghost.playback.back().time == 30.0, "daily ghost compares interpolated finish times rather than last frame times")
+	record_ghost_attempt(game, modes, 29.0, 9100.0, true)
+	check(game.ghost.playback.back().time == 29.0, "faster Daily replaces the ghost despite shorter recorded distance")
+	record_ghost_attempt(game, modes, 20.0, 9500.0, false)
+	check(game.ghost.playback.back().time == 29.0, "failed Daily preserves the fastest completed ghost")
+	record_ghost_attempt(game, modes, 29.0, 9100.0, true, true)
+	check(not game.ghost.playback.back().slide, "equal finish time keeps the existing ghost")
+	check(modes.record_for("2026-12-22").best_time == 29.0, "ghost selection agrees with the Daily time record")
+	modes.start_daily("2026-12-23")
+	check(game.ghost.playback.is_empty(), "another Daily date has no unrelated ghost")
+	modes.start_daily("2026-12-22")
+	check(game.ghost.playback.back().time == 29.0, "returning to a Daily date restores its fastest ghost")
 
 func check_contract(game, modes) -> void:
 	modes.open_contracts(0, "blackout")

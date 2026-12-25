@@ -23,6 +23,7 @@ func run() -> void:
 		test_drills(game)
 		test_panel(game)
 		test_fork(game)
+		test_rail_notice(game)
 		test_seed(game)
 		if DisplayServer.get_name() != "headless": await capture(game)
 	game.queue_free()
@@ -84,6 +85,24 @@ func test_seed(game) -> void:
 	game.x = 48000.0
 	game.simulate(STEP, false)
 	check(game.parkour.panels.size() + game.parkour.cranes.size() + game.parkour.forks.size() < 7, "parkour objects retire behind the runner")
+
+func test_rail_notice(game) -> void:
+	for held in [0, 1]:
+		game.start_run(1)
+		game.parkour.clear()
+		game.parkour.add_fork(1000.0)
+		var fork: Dictionary = game.parkour.forks[0]
+		fork.touched = true
+		fork.timer = 0.1
+		game.phase_charges = held
+		game.x = 1650.0
+		game.y = 250.0
+		game.vy = -300.0
+		game.grounded = false
+		game.notice = ""
+		game.parkour.update(0.016, 1645.0)
+		check(fork.scored and game.phase_charges == 1 and (game.notice == "PHASE +1") == (held == 0),
+			"rail exit announces Phase only when a cell is granted (%d held)" % held)
 
 func test_fork(game) -> void:
 	for lane in ["ground", "upper", "rail", "missed rail"]:

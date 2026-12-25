@@ -1,8 +1,8 @@
 extends RefCounted
 
-const ACTIONS := ["jump", "slide", "fire", "reload", "phase", "pause", "menu"]
-const KEYS := [[KEY_SPACE, KEY_W, KEY_UP], [KEY_S, KEY_DOWN], [KEY_F, -MOUSE_BUTTON_LEFT], [KEY_R], [KEY_E, KEY_SHIFT], [KEY_ESCAPE], [KEY_M]]
-const PAD := [[JOY_BUTTON_A], [JOY_BUTTON_B, JOY_BUTTON_DPAD_DOWN], [-1 - JOY_AXIS_TRIGGER_RIGHT], [JOY_BUTTON_X], [JOY_BUTTON_Y], [JOY_BUTTON_START], []]
+const ACTIONS := ["jump", "slide", "fire", "reload", "phase", "pause", "menu", "grapple"]
+const KEYS := [[KEY_SPACE, KEY_W, KEY_UP], [KEY_S, KEY_DOWN], [KEY_F, -MOUSE_BUTTON_LEFT], [KEY_R], [KEY_E, KEY_SHIFT], [KEY_ESCAPE], [KEY_M], [KEY_Q, -MOUSE_BUTTON_RIGHT]]
+const PAD := [[JOY_BUTTON_A], [JOY_BUTTON_B, JOY_BUTTON_DPAD_DOWN], [-1 - JOY_AXIS_TRIGGER_RIGHT], [JOY_BUTTON_X], [JOY_BUTTON_Y], [JOY_BUTTON_START], [], [-1 - JOY_AXIS_TRIGGER_LEFT]]
 const PAD_NAMES := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_START: "Start", JOY_BUTTON_DPAD_DOWN: "D-pad Down"}
 var bindings := {}
 var device := "key"
@@ -39,7 +39,17 @@ func restore(config: ConfigFile) -> void:
 			for action in ACTIONS:
 				var entry: Variant = saved.get(action, {})
 				var codes: Variant = entry.get(family, bindings[action][family]) if entry is Dictionary else null
-				if not codes is Array or codes.size() > 3 or (codes.is_empty() and (family == "key" or action != "menu")):
+				# Older profiles may already use Q, right mouse or LT for another action.
+				if action == "grapple" and entry is Dictionary and not entry.has(family):
+					codes = bindings[action][family].filter(func(code: int) -> bool: return not used.has(code))
+					if codes.is_empty():
+						var alternatives := [KEY_G, KEY_C, KEY_V, KEY_T, KEY_H, KEY_Z, KEY_X, KEY_B] if family == "key" else [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_STICK]
+						for code in alternatives:
+							if not used.has(code):
+								codes.append(code)
+								break
+				var optional: bool = action == "grapple" or (family == "pad" and action == "menu")
+				if not codes is Array or codes.size() > 3 or (codes.is_empty() and not optional):
 					valid = false
 					break
 				for code in codes:

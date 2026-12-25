@@ -12,6 +12,7 @@ var navigation: Array[Button] = []
 var rendered_state := ""
 var navigation_hint: Label
 var volume_sliders := {}
+const STATE := preload("res://game_state.gd")
 const ACTION = preload("res://menu_action.gd")
 const BODY: Font = preload("res://assets/vendor/rajdhani/Rajdhani-SemiBold.ttf")
 const HEADING: Font = preload("res://assets/vendor/rajdhani/Rajdhani-Bold.ttf")
@@ -178,24 +179,21 @@ func home(parent: Control) -> void:
 	logo.size = Vector2(610, 130)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(logo)
-	label_at(parent, "NO SIGNAL. NO RULES. JUST RUN.", Vector2(39, 181), 17, Color("8298af"))
 	var run := button_at(parent, "RUN", Vector2(14, 225), Vector2(470, 62), func(): game.state = "difficulty_select"; refresh(), true)
 	run.add_theme_font_size_override("font_size", 34)
-	label_at(parent, "CHOOSE YOUR PURSUIT", Vector2(305, 248), 15, Color("8298af"))
 	var quick := button_at(parent, "QUICK RUN  /  " + game.DIFFICULTIES[game.difficulty].name, Vector2(14, 284), Vector2(470, 44), game.start_run.bind(game.difficulty))
 	quick.add_theme_font_size_override("font_size", 26)
-	var combat := button_at(parent, "COMBAT  /  ARM UP", Vector2(14, 335), Vector2(470, 48), game.start_combat)
+	var combat := button_at(parent, "COMBAT", Vector2(14, 335), Vector2(470, 48), game.start_combat)
 	combat.add_theme_font_size_override("font_size", 26)
 	var operation := button_at(parent, "OPERATION MAP", Vector2(14, 391), Vector2(470, 48), game.show_operation_menu)
 	operation.add_theme_font_size_override("font_size", 26)
 	operation.tooltip_text = "Launch Blackout or board the armored engine in Freightline Rush."
 	rule_at(parent, Vector2(40, 450), 440)
-	button_at(parent, "PRACTICE  /  MOVEMENT DRILLS", Vector2(14, 461), Vector2(470, 36), game.show_practice_menu)
+	button_at(parent, "PRACTICE", Vector2(14, 461), Vector2(470, 36), game.show_practice_menu)
 	button_at(parent, "CHALLENGES + STYLE", Vector2(14, 502), Vector2(470, 36), open_profile)
 	var first_delivery := button_at(parent, "FIRST DELIVERY", Vector2(14, 543), Vector2(223, 35), game.start_practice.bind("courier"))
 	first_delivery.tooltip_text = "Learn the runner’s moves on your first courier job."
 	button_at(parent, "DAILY RUN", Vector2(246, 543), Vector2(238, 35), game.challenge_modes.open_daily)
-	button_at(parent, "SETTINGS", Vector2(14, 585), Vector2(470, 36), open_settings)
 	var hero := TextureRect.new()
 	hero.texture = hero_frame()
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -207,14 +205,14 @@ func home(parent: Control) -> void:
 	parent.add_child(hero)
 	hero_view = hero
 	rule_at(parent, Vector2(700, 389), 365, Color("3ef4f2"))
-	var mode_notes := ["EASY / ROOM TO LEARN AND RECOVER", "NORMAL / CLEAN MOVES, CLOSER PURSUIT", "HUNTED / TIGHT PURSUIT + WARNED GUNFIRE"]
-	label_at(parent, mode_notes[game.difficulty], Vector2(700, 368), 14, Color("91a8c6"))
+	label_at(parent, "SIGNAL", Vector2(700, 368), 18, Color("91a8c6"))
 	label_at(parent, "PERSONAL RECORDS", Vector2(700, 405), 15, Color("8298af"))
 	label_at(parent, game.DIFFICULTIES[game.difficulty].name + " / PURSUIT", Vector2(700, 438), 18, Color("3ef4f2"))
 	label_at(parent, "%s m   /   %s PTS" % [int(game.best_for(game.difficulty)), game.score_best_for(game.difficulty)], Vector2(700, 466), 25)
-	label_at(parent, "COMBAT / ARMED RUN", Vector2(700, 514), 18, Color("ffbe51"))
+	label_at(parent, "COMBAT", Vector2(700, 514), 18, Color("ffbe51"))
 	label_at(parent, "%s m   /   %s PTS" % [int(game.best_by_difficulty.get("combat", 0)), int(game.progress.best_scores.get("combat", 0))], Vector2(700, 542), 25)
-	label_at(parent, "NEXT PERSONAL GOAL  /  %d m" % game.next_milestone(), Vector2(700, 585), 17, Color("3ef4f2"))
+	label_at(parent, "NEXT PERSONAL GOAL  /  %d m" % game.next_milestone(), Vector2(700, 575), 17, Color("3ef4f2"))
+	button_at(parent, "SETTINGS", Vector2(14, 585), Vector2(470, 36), open_settings)
 
 func link_navigation() -> void:
 	var enabled: Array[Button] = []
@@ -280,10 +278,12 @@ func controls_screen(panel: Control) -> void:
 	label_at(panel, "CONTROLLER", Vector2(665, 174), 17, Color("3ef4f2"))
 	for index in input.ACTIONS.size():
 		var action: String = input.ACTIONS[index]
-		var y: int = 202 + 42 * index
+		var y: int = 198 + 41 * index
 		label_at(panel, action.to_upper(), Vector2(40, y + 8), 18)
 		for family in ["key", "pad"]:
-			button_at(panel, input.caption(action, family), Vector2(230 if family == "key" else 635, y), Vector2(365, 40), begin_binding.bind(action, family))
+			var binding := button_at(panel, input.caption(action, family), Vector2(230 if family == "key" else 635, y), Vector2(365, 40), begin_binding.bind(action, family))
+			# Captions change after a rebind and can repeat, so focus follows this instead.
+			binding.set_meta("focus_id", "binding:%s:%s" % [action, family])
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
 	button_at(panel, "RESTORE DEFAULT BINDINGS", Vector2(228, 535), Vector2(366, 44), func(): input.defaults(); input.status = "Default bindings restored"; game.save_progress(); refresh())
 	button_at(panel, "VIBRATION: " + ["OFF", "LOW", "MEDIUM", "HIGH"][input.vibration], Vector2(635, 535), Vector2(365, 44), func(): input.vibration = (input.vibration + 1) % 4; input.rumble(0.12); game.save_progress(); refresh())
@@ -399,6 +399,7 @@ func credits_screen(panel: Control) -> void:
 	credits.add_theme_color_override("default_color", Color("d3e1f6"))
 	credits.text = "[color=#3ef4f2][b]WARPED CITY — LUIS ZUNO / ANSIMUZ[/b][/color]\nCyberpunk characters, city layers, tiles, props and drone. Artwork: public domain / CC0.\nSource: https://opengameart.org/content/warped-city\n\n[color=#3ef4f2][b]MUSIC — PASCAL BELISLE / THETOADZ[/b][/color]\nTrack: sci_fi_platformer02, supplied in Warped City. Used with the author's permission for projects giving appropriate credit.\nhttps://www.patreon.com/thetoadz / https://www.soundcloud.com/thetoadz\n\n[color=#3ef4f2][b]KENNEY[/b][/color]\nFootsteps, impacts, interface sounds and music jingles. Creative Commons Zero (CC0).\nSource: https://kenney.nl/assets\n\n[color=#3ef4f2][b]RAJDHANI — INDIAN TYPE FOUNDRY[/b][/color]\nUI typeface. SIL Open Font License 1.1. Font license included with the game.\nSource: https://github.com/google/fonts/tree/main/ofl/rajdhani\n\n[color=#3ef4f2][b]GODOT ENGINE[/b][/color]\nCopyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. MIT license.\nEngine license and third-party notices: https://godotengine.org/license/\n\n[color=#91a8c6]Original asset licenses are preserved in assets/vendor/. Character frames are cropped and scaled; environment tiles are composed and tinted for this game.[/color]"
 	credits.text += "\n\n[color=#3ef4f2][b]WARDEN MECH — LUIS ZUNO / ANSIMUZ[/b][/color]\nMech Unit and Explosion, Sideview Sci-Fi Patreon Collection. CC0 / public domain.\nMirrored, scaled and animated with overdrive lighting for Breakline.\nhttps://opengameart.org/content/sideview-sci-fi-patreon-collection"
+	credits.text += "\n\n[color=#3ef4f2][b]WARPED PORTRAITS — LUIS ZUNO / ANSIMUZ[/b][/color]\nRadio portraits for Dispatch and Switch. Public domain.\nhttps://ansimuz.itch.io/warped-character-portraits"
 	panel.add_child(credits)
 	button_at(panel, "BACK TO SETTINGS", Vector2(14, 535), Vector2(250, 44), go_back, true)
 
@@ -456,12 +457,30 @@ func practice_select_screen(panel: Control) -> void:
 	var ids := ["jump", "slide", "upper", "billboard", "panel", "crane"]
 	for index in ids.size():
 		var id: String = ids[index]
-		var pos := Vector2(40 + (index % 3) * 340, 202 + floori(index / 3.0) * 164)
+		var pos := Vector2(40 + (index % 3) * 340, 190 + floori(index / 3.0) * 143)
 		rule_at(panel, pos - Vector2(0, 15), 300, Color("3ef4f2"))
 		label_at(panel, game.practice.NAMES[id], pos, 25)
 		paragraph_at(panel, game.practice.HINTS[id], pos + Vector2(0, 35), 290, 17)
-		button_at(panel, "START DRILL", pos + Vector2(-26, 89), Vector2(320, 42), game.start_practice.bind(id), index == 0)
+		button_at(panel, "START DRILL", pos + Vector2(-26, 77), Vector2(320, 36), game.start_practice.bind(id), index == 0)
+	rule_at(panel, Vector2(40, 461), 980, Color("ffbe51"))
+	label_at(panel, game.practice.NAMES.grapple, Vector2(40, 476), 25, Color("ffbe51"))
+	paragraph_at(panel, game.practice.HINTS.grapple, Vector2(260, 474), 440, 18)
+	button_at(panel, "START DRILL", Vector2(694, 472), Vector2(320, 42), game.start_practice.bind("grapple"))
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(170, 44), game.show_menu)
+
+func radio_debrief(panel: Control, pos: Vector2) -> void:
+	if not game.radio.debrief: return
+	var portrait := TextureRect.new()
+	portrait.texture = game.radio.portrait
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.position = pos
+	portrait.size = Vector2(68, 68)
+	panel.add_child(portrait)
+	label_at(panel, game.radio.speaker, pos + Vector2(82, 0), 16, game.radio.accent)
+	paragraph_at(panel, game.radio.message, pos + Vector2(82, 24), 335, 19, Color("e4eeff"))
 
 func opening_result_screen(panel: Control) -> void:
 	var result: bool = game.state == "practice_result"
@@ -472,6 +491,7 @@ func opening_result_screen(panel: Control) -> void:
 	paragraph_at(panel, "Jump the gap. Slide the beam. Run the wall. Phase the scanner.", Vector2(620, 300), 410, 20)
 	if not result: button_at(panel, "RESUME DELIVERY", Vector2(14, 240), Vector2(440, 58), game.resume_run, true)
 	if success:
+		radio_debrief(panel, Vector2(620, 352))
 		button_at(panel, "START A RUN", Vector2(14, 240), Vector2(440, 58), game.start_run.bind(game.practice.previous_difficulty), true)
 	button_at(panel, "REPLAY DELIVERY" if success else "RETRY DELIVERY", Vector2(14, 310 if not result or success else 240), Vector2(440, 58), game.restart_run, result and not success)
 	button_at(panel, "MAIN MENU", Vector2(14, 395), Vector2(440, 52), game.show_menu)
@@ -505,6 +525,14 @@ func daily_screen(panel: Control) -> void:
 	else:
 		label_at(panel, "BRONZE  Finish   /   SILVER  %d   /   GOLD  %d" % [modes.SILVER_SCORE, modes.GOLD_SCORE], Vector2(40, 247), 21, Color("ffbe51"))
 	var record: Dictionary = modes.record_for(date)
+	var best_time: float = record.get("best_time", 0.0)
+	label_at(panel, "TIME %.2f s / PB %s" % [game.clock if result or paused else 0.0, "%.2f s" % best_time if best_time > 0 else "--"], Vector2(40, 329), 19, Color("72caff"))
+	var shown_splits: Array = modes.splits if result or paused else record.get("splits", [])
+	for index in shown_splits.size():
+		var delta := ""
+		if (result or paused) and modes.reference_splits.size() > index:
+			delta = " / %+.2f s" % (float(shown_splits[index]) - float(modes.reference_splits[index]))
+		label_at(panel, "%d m / %.2f s%s" % [(index + 1) * 300, shown_splits[index], delta], Vector2(620, 508 + index * 26), 18, Color("72caff"))
 	label_at(panel, "BEST  /  %d PTS  /  %d m" % [record.score, int(record.distance)], Vector2(40, 296), 20, Color("72caff"))
 	var start_title: String = "RETRY SAME DATE" if result else ("RESUME DAILY" if paused else "RUN TODAY’S COURSE")
 	var start_action: Callable = game.restart_run if result else (game.resume_run if paused else modes.start_daily.bind(date))
@@ -520,7 +548,9 @@ func daily_screen(panel: Control) -> void:
 	for day in entries:
 		var entry: Dictionary = modes.record_for(day)
 		if int(entry.medal) == 0: continue
-		label_at(panel, "%s    %s    %d PTS" % [day, modes.MEDALS[entry.medal], entry.score], Vector2(620, 299 + row * 31), 19)
+		var medal_score: int = modes.medal_score(entry)
+		var points := "    %d PTS" % medal_score if medal_score > 0 else ""
+		label_at(panel, "%s    %s%s" % [day, modes.MEDALS[entry.medal], points], Vector2(620, 299 + row * 31), 19)
 		row += 1
 		if row == 6: break
 	if row == 0: label_at(panel, "Finish a daily route to earn your first medal.", Vector2(620, 299), 18, Color("91a8c6"))
@@ -546,20 +576,20 @@ func medal_text() -> String:
 
 func operation_map_screen(panel: Control) -> void:
 	label_at(panel, "OPERATIONS", Vector2(36, 60), 48)
-	label_at(panel, "BLACKOUT  /  Sabotage the city network and defeat the Warden.", Vector2(40, 129), 22, Color("91a8c6"))
+	label_at(panel, "BLACKOUT", Vector2(40, 129), 22, Color("91a8c6"))
 	var names := ["SIGNAL WARD", "THE FOUNDRY", "SKYBRIDGE", "THE WARDEN"]
-	var details := ["Link three uplinks. Choose upper rooftops or shoot through street barricades.", "Shoot three power units to shut down crushers and laser gates.", "Collect two bridge keys on high routes and destroy two sentries.", "An armored mech with two phases. Jump shockwaves; slide cannon fire; stay low for ceiling pulses."]
+	var details := ["LINK 3 UPLINKS", "DESTROY 3 POWER UNITS", "COLLECT 2 BRIDGE KEYS\nDESTROY 2 SENTRIES", "DEFEAT THE WARDEN"]
 	for index in 4:
 		var pos := Vector2(40 + index * 260, 191)
 		var unlocked: bool = index <= int(game.progress.operation.unlocked) and (index == 0 or game.progress.operation.checkpoints.has(str(index)))
 		rule_at(panel, pos - Vector2(0, 20), 230, Color("72caff") if unlocked else Color("344355"))
 		label_at(panel, "%02d / %s" % [index + 1, names[index]], pos, 23, Color("e4eeff") if unlocked else Color("627084"))
-		paragraph_at(panel, details[index], pos + Vector2(0, 48), 225, 18)
+		label_at(panel, details[index], pos + Vector2(0, 48), 17, Color("91a8c6"))
 		var title := "BEGIN OPERATION" if index == 0 else ("FIGHT WARDEN" if index == 3 else "REPLAY DISTRICT")
 		var action := button_at(panel, title if unlocked else "LOCKED", pos + Vector2(-26, 136), Vector2(250, 43), game.start_operation.bind(index), index == 0)
 		action.add_theme_font_size_override("font_size", 18)
 		action.disabled = not unlocked
-	var medals := label_at(panel, "MEDALS / " + medal_text(), Vector2(40, 381), 17, Color("ffbe51"))
+	var medals := label_at(panel, medal_text(), Vector2(40, 381), 17, Color("ffbe51"))
 	medals.mouse_filter = Control.MOUSE_FILTER_PASS
 	medals.tooltip_text = "Bronze: defeat the Warden. Silver: full run with up to 3 hits. Gold: full run without taking a hit. Silver and Gold require no retries."
 	var best_time: float = game.progress.operation.best_time
@@ -569,7 +599,7 @@ func operation_map_screen(panel: Control) -> void:
 		button_at(panel, "BLACKOUT CONTRACTS", Vector2(502, 379), Vector2(250, 32), modes.open_contracts.bind(0, "blackout"))
 	rule_at(panel, Vector2(40, 428), 1010, Color("a86b5c"))
 	label_at(panel, "FREIGHTLINE RUSH", Vector2(40, 440), 30, Color("ffbe51"))
-	paragraph_at(panel, "Cross freight cars. Drop cargo to bridge the first coupler. Break the armored engine.", Vector2(40, 480), 580, 18)
+	label_at(panel, "DROP CARGO TO BRIDGE THE COUPLER\nDESTROY THE ENGINE", Vector2(40, 480), 17, Color("91a8c6"))
 	var freight_best: float = game.progress.freightline.best_time
 	if freight_best > 0: label_at(panel, "BEST CLEAR / %.1f s" % freight_best, Vector2(40, 530), 17, Color("72caff"))
 	button_at(panel, "BEGIN FREIGHTLINE", Vector2(620, 459), Vector2(400, 48), game.start_operation.bind(0, "freightline"))
@@ -597,8 +627,10 @@ func operation_run_screen(panel: Control) -> void:
 	label_at(panel, "%d STYLE POINTS" % int(game.progress.score), Vector2(620, 332), 24)
 	paragraph_at(panel, "BUILD / " + game.director.build_text(), Vector2(620, 385), 430, 18)
 	if game.campaign.operation_id == "blackout":
-		label_at(panel, "MEDALS / " + medal_text(), Vector2(620, 472), 18, Color("ffbe51"))
+		label_at(panel, medal_text(), Vector2(620, 472), 18, Color("ffbe51"))
 		paragraph_at(panel, "WARDEN BLUE unlocked. Equip it in Challenges + Style." if game.progress.is_style_unlocked(8) else "Defeat the Warden to unlock WARDEN BLUE in Challenges + Style.", Vector2(620, 510), 430, 17)
+	elif game.campaign.victory_recorded:
+		radio_debrief(panel, Vector2(620, 436))
 	var modes = game.get("challenge_modes")
 	if modes != null:
 		var status: String = modes.contract_status()
@@ -608,13 +640,16 @@ func operation_run_screen(panel: Control) -> void:
 	button_at(panel, "OPERATION MAP", Vector2(14, 380), Vector2(440, 52), game.show_operation_menu)
 	button_at(panel, "MAIN MENU", Vector2(14, 445), Vector2(440, 52), game.show_menu)
 
+func focus_id(button: Button) -> String:
+	return button.get_meta("focus_id", button.text.split(":")[0].split(" / ")[0].strip_edges())
+
 func refresh() -> void:
 	# Keep the active setting/style focused when its label changes after a toggle.
 	var focused_action := ""
 	if rendered_state == game.state:
 		for button in navigation:
 			if is_instance_valid(button) and button.has_focus():
-				focused_action = button.text.split(":")[0].split(" / ")[0].strip_edges()
+				focused_action = focus_id(button)
 	rendered_state = game.state
 	if is_instance_valid(screen):
 		remove_child(screen)
@@ -624,7 +659,7 @@ func refresh() -> void:
 	navigation.clear()
 	volume_sliders.clear()
 	hero_view = null
-	if game.state in ["running", "ready"]: return
+	if game.state in STATE.ACTIVE: return
 	screen = Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(screen)
@@ -636,8 +671,6 @@ func refresh() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	screen.add_child(panel)
-	label_at(panel, "AFTER DARK   /   RUNNER NETWORK", Vector2(40, 15), 15, Color("3ef4f2"))
-	label_at(screen, "BREAKLINE  /  NIGHT VELOCITY", Vector2(104, 681), 13, Color("8298af"))
 	navigation_hint = label_at(screen, "", Vector2(766, 681), 13, Color("8298af"))
 	update_device_hint()
 	if game.state == "menu":
@@ -679,7 +712,7 @@ func refresh() -> void:
 	link_navigation()
 	if not focused_action.is_empty():
 		for button in navigation:
-			if not button.disabled and button.text.split(":")[0].split(" / ")[0].strip_edges() == focused_action:
+			if not button.disabled and focus_id(button) == focused_action:
 				first_button = button
 				break
 	if first_button: first_button.grab_focus()

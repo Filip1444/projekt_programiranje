@@ -94,7 +94,6 @@ func complete(item: Dictionary) -> void:
 	item.done = true
 	completed += 1
 	game.play_sound("pickup")
-	game.announce("%s %d / %d  //  %s" % ["UPLINK" if stage == 0 else ("POWER CUT" if stage == 1 else "BRIDGE SECURED"), completed, objectives.size(), "REACH EXTRACTION" if ready() else "KEEP MOVING"], 4)
 
 func active_hazard(item: Dictionary) -> bool:
 	if item.dead: return false
@@ -162,16 +161,16 @@ func update(dt: float, body: Rect2, phasing: bool, previous_centre: Vector2) -> 
 			game.take_hit("BARRICADE  //  SHOOT OR JUMP" if item.kind == "barricade" else "MACHINERY  //  SLIDE UNDER OR TAKE HIGH ROUTE", 0, 0.2)
 
 func objective_text() -> String:
-	if ready(): return "ALL OBJECTIVES SECURED  /  EXTRACT AT 1,200 m"
-	if stage == 0: return "LINK UPLINKS %d / 3  /  HIGH OR STREET ROUTE" % completed
-	if stage == 1: return "SHOOT POWER UNITS %d / 3  /  SHUT DOWN MACHINERY" % completed
+	if ready(): return "EXTRACT AT 1,200 m"
+	if stage == 0: return "UPLINKS  %d / 3" % completed
+	if stage == 1: return "SHOOT POWER UNITS  %d / 3" % completed
 	var keys := 0
 	var sentries := 0
 	for item in objectives:
 		if item.done:
 			if item.kind == "key": keys += 1
 			else: sentries += 1
-	return "HIGH KEYS %d / 2  /  SHOOT SENTRIES %d / 2" % [keys, sentries]
+	return "KEYS %d/2    SENTRIES %d/2" % [keys, sentries]
 
 func draw(camera: float) -> void:
 	for item in hazards:
@@ -185,7 +184,7 @@ func draw(camera: float) -> void:
 			game.art.sprite(game, "control-box-3", rect)
 			game.draw_rect(rect, Color("ffbe51"), false, 3)
 			game.draw_line(rect.position, rect.end, Color("ffbe51"), 4)
-			game.text_at("SHOOT / VAULT", rect.position - Vector2(30, 18), 12, Color("ffbe51"))
+			game.markers.target(rect.get_center())
 		else:
 			if item.kind == "laser" and not disabled:
 				var switch_rect := shot_rect(item)
@@ -193,7 +192,7 @@ func draw(camera: float) -> void:
 				game.art.sprite(game, "control-box-3", switch_rect)
 				game.draw_rect(switch_rect, Color("ffbe51"), false, 2)
 				game.draw_line(switch_rect.get_center() + Vector2(18, 12), rect.position + Vector2(0, rect.size.y - 5), Color("a86b5c"), 2)
-				game.text_at("SHOOT SWITCH", switch_rect.position - Vector2(25, 10), 12, Color("ffbe51"))
+				game.markers.target(switch_rect.get_center())
 			game.art.sprite(game, "control-box-1", Rect2(rect.position.x - 14, rect.position.y - 40, rect.size.x + 28, 36))
 			game.draw_rect(Rect2(rect.position.x - 10, rect.position.y - 14, rect.size.x + 20, 14), Color("405471"))
 			game.draw_rect(Rect2(rect.position.x - 10, game.FLOOR - 7, rect.size.x + 20, 7), color)
@@ -201,7 +200,7 @@ func draw(camera: float) -> void:
 				game.draw_rect(rect, Color(color, 0.28))
 				for x_offset in range(4, int(rect.size.x), 12): game.draw_line(rect.position + Vector2(x_offset, 0), rect.position + Vector2(x_offset, rect.size.y), color, 3)
 			else: game.draw_rect(rect, Color(color, 0.25), false, 1)
-			game.text_at("OFFLINE" if disabled else ("CRUSHER / SLIDE" if item.kind == "crusher" else "LASER / SLIDE"), rect.position - Vector2(45, 24), 12, color)
+			if not disabled: game.markers.chevron(Vector2(rect.get_center().x, rect.end.y - 7), Vector2.DOWN, color)
 	for item in objectives:
 		if item.done or item.x < camera - 100 or item.x > camera + 1400: continue
 		if item.kind in ["power", "sentry"]:
@@ -209,8 +208,8 @@ func draw(camera: float) -> void:
 			rect.position.x -= camera
 			game.art.sprite(game, "control-box-1" if item.kind == "power" else "control-box-3", rect)
 			game.draw_rect(rect, Color("ffbe51"), false, 3)
-			game.draw_circle(rect.get_center(), 13, Color("ff4fa3"))
-			game.text_at(("POWER" if item.kind == "power" else "SENTRY") + " %d/2" % int(item.hp), rect.position - Vector2(18, 24), 13, Color("ffbe51"))
+			game.markers.target(rect.get_center())
+			game.markers.pips(Vector2(rect.get_center().x, rect.position.y - 11), int(item.hp), 2, Color("ffbe51"))
 		else:
 			var positions: Array[Vector2] = [objective_pos(item)]
 			if item.kind == "uplink": positions.append(objective_pos(item, true))
@@ -218,5 +217,11 @@ func draw(camera: float) -> void:
 				var point := position - Vector2(camera, 0)
 				game.draw_circle(point, 25, Color(0.25, 0.7, 1, 0.18))
 				game.draw_arc(point, 17, 0, TAU, 24, Color("72caff"), 3)
-				game.draw_line(point - Vector2(10, 0), point + Vector2(10, 0), Color("ecf6ff"), 3)
-				game.text_at("UPLINK" if item.kind == "uplink" else "BRIDGE KEY", point - Vector2(28, 34), 12, Color("72caff"))
+				var white := Color("ecf6ff")
+				if item.kind == "uplink":
+					game.markers.chevron(point - Vector2(0, 7), Vector2.UP, white)
+					game.draw_line(point - Vector2(0, 5), point + Vector2(0, 9), white, 3)
+				else:
+					game.draw_arc(point + Vector2(-5, 0), 5, 0, TAU, 12, white, 3)
+					game.draw_line(point, point + Vector2(10, 0), white, 3)
+					game.draw_line(point + Vector2(8, 0), point + Vector2(8, 5), white, 3)

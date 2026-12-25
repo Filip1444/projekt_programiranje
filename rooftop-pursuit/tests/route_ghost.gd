@@ -40,6 +40,18 @@ func run() -> void:
 	ghost.reset(42, "normal")
 	check(ghost.playback.size() == 3, "exact route retry loads finished attempt")
 	var pose: Dictionary = ghost.pose_at(0.05)
+	g.clock = 0.05
+	g.x = 170.0
+	check(ghost.pace_text() == "GHOST / 2.0 m AHEAD", "pace reports lead in world metres")
+	g.x = 130.0
+	check(ghost.pace_text() == "GHOST / 2.0 m BEHIND", "pace distinguishes a deficit")
+	g.x = 150.0
+	check(ghost.pace_text() == "GHOST / LEVEL", "equal positions show level pace")
+	ghost.enabled = false
+	check(ghost.pace_text() == "GHOST / OFF", "disabled ghost hides pace comparison")
+	ghost.enabled = true
+	g.clock = 0.3
+	check(ghost.pace_text() == "GHOST / FINISHED", "pace stops at the recorded lifetime")
 	check(is_equal_approx(pose.get("x", -1), 150.0) and is_equal_approx(pose.get("y", -1), 490.0), "replay interpolates world positions using run time")
 	check(ghost.pose_at(0.2).get("slide", false) and not ghost.pose_at(0.1).get("grounded", true), "replay retains slide and airborne pose")
 	check(ghost.pose_at(-0.01).is_empty() and ghost.pose_at(0.21).is_empty(), "ghost hides outside recorded lifetime")

@@ -57,6 +57,16 @@ func run() -> void:
 	check(root.gui_get_focus_owner().text == "BACK", "keyboard navigation skips locked trail colors")
 	await key(KEY_ENTER)
 	check(game.state == "menu", "keyboard Back returns from profile")
+	game.menu.open_settings()
+	game.state = "controls"
+	game.menu.refresh()
+	for button in game.menu.navigation:
+		if button.has_meta("focus_id") and button.get_meta("focus_id") == "binding:phase:key": button.grab_focus()
+	await key(KEY_ENTER)
+	check(game.controls.capture_action == "phase", "Enter starts capturing the focused binding")
+	await key(KEY_K)
+	check(game.controls.caption("phase", "key") == "K" and root.gui_get_focus_owner().get_meta("focus_id", "") == "binding:phase:key", "a changed binding keeps keyboard focus")
+	game.controls.defaults()
 	game.queue_free()
 	await process_frame
 	await process_frame

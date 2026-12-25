@@ -7,7 +7,6 @@ const WALL_ROUTE := 1850.0
 const PHASE_CELL := 3150.0
 const PHASE_GATE := 3670.0
 const CHASE_GAP := Vector2(4460, 4590)
-const STEPS := ["CROSS THE GAP", "SLIDE UNDER THE BEAM", "RUN THE WALL", "PHASE THROUGH THE SCANNER", "OUTRUN THE TRACE DRONE"]
 var game
 var slid_under_beam := false
 var pursuit_active := false
@@ -24,19 +23,21 @@ func setup() -> void:
 		{"x": PHASE_GATE, "kind": "beam", "hit": false, "passed": false}
 	])
 	game.pickups.assign([{"pos": Vector2(PHASE_CELL, game.FLOOR - 32), "taken": false}])
+	game.radio.receive("dispatch", "Courier, take my packet to the relay.\nI'll guide you across the rooftops.")
 
 func hint(step: int) -> String:
 	var jump: String = game.controls.caption("jump")
 	match step:
-		0: return "Hold %s near the roof edge to jump across." % jump
+		0: return "Hold %s at the roof edge." % jump
 		1:
 			var button: String = game.controls.caption("slide")
 			return "Tap %s before the beam. Tap again to stand." % button if game.controls.toggle_slide else "Hold %s until you pass the beam." % button
-		2: return "Jump at the wall. Keep holding %s to run up it." % jump
+		2: return "Hold %s to run up the wall." % jump
 		3:
-			if game.phase_collected == 0: return "Pick up the cyan Phase cell on the lower roof."
-			return "Press %s as the scanner approaches. Run straight through it." % game.controls.caption("phase")
-		_: return "The scanner alerted a drone. Hold %s across the last gap, then run to the relay." % jump
+			if game.phase_collected == 0: return "Collect the cyan Phase cell below."
+			if game.phase_timer > 0: return "Run through the scanner."
+			return "Press %s at the scanner." % game.controls.caption("phase")
+		_: return "Hold %s across the final gap." % jump if game.last_gap_reward < CHASE_GAP.y else "Reach the relay."
 
 func update(dt: float) -> void:
 	if game.y > 850:
@@ -58,7 +59,6 @@ func update(dt: float) -> void:
 				game.practice.completed = 4
 				pursuit_active = true
 				game.lead = 170.0
-				game.announce("TRACE DRONE APPROACHING  /  MAKE THE DROP", 4)
 				game.play_sound("phase")
 			elif game.x > PHASE_GATE + 110: game.practice.fail("PHASE REQUIRED AT THE SCANNER")
 		4:
@@ -69,23 +69,10 @@ func update(dt: float) -> void:
 			if game.x < FINISH_X: return
 			game.practice.success = true
 			game.state = "practice_result"
-			game.message = "PACKET DELIVERED|Signal received. The other rooftops are open."
+			game.message = "PACKET DELIVERED|Rooftop relay online."
+			game.radio.receive("dispatch", "Packet received. Welcome to Breakline, courier.", true)
 			game.play_sound("pickup")
 			game.menu.refresh()
 
 func draw(camera: float) -> void:
-	var step: int = game.practice.completed
-	var phase_marker := PHASE_CELL if game.phase_collected == 0 else PHASE_GATE
-	var chase_marker: float = CHASE_GAP.x if game.last_gap_reward < CHASE_GAP.y else FINISH_X
-	var spots := [650.0, SLIDE_BEAM, WALL_ROUTE + 90, phase_marker, chase_marker]
-	var marker: float = spots[step] - camera
-	if marker < 40 or marker > 1240: return
-	var ink := Color("0b192c")
-	var cyan := Color("72effe")
-	var title: String = "PICK UP THE PHASE CELL" if step == 3 and game.phase_collected == 0 else STEPS[step]
-	if step == 4 and chase_marker == FINISH_X: title = "PACKET DROP POINT"
-	var left := clampf(marker - 110, 30, 1030)
-	game.draw_rect(Rect2(left, 290, 220, 29), ink)
-	game.draw_line(Vector2(left, 319), Vector2(left + 220, 319), cyan, 2)
-	game.text_at(title, Vector2(left + 8, 309), 14, cyan)
-	game.draw_line(Vector2(marker, 320), Vector2(marker, game.FLOOR - 8), Color(cyan, 0.6), 2)
+	if pursuit_active: game.markers.finish(FINISH_X - camera, Color("72effe"), true)

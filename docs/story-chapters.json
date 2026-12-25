@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "chapters": [
+    {
+      "id": "delivery",
+      "title": "First Delivery",
+      "source_gameplay": "courier_opening",
+      "next_id": "sky_crossing",
+      "objective": "Cross the gap, slide under the beam, run the wall, Phase through the scanner and escape the Trace drone to deliver the packet.",
+      "radio": {
+        "speaker_id": "dispatch",
+        "line": "Courier, take my packet to the rooftop relay."
+      }
+    },
+    {
+      "id": "sky_crossing",
+      "title": "Sky Crossing",
+      "source_gameplay": "authored_grapple",
+      "next_id": "ward",
+      "objective": "Complete the grapple lesson, release on cue at the second anchor and land on the upper deck.",
+      "radio": {
+        "speaker_id": "dispatch",
+        "line": "The next roof is beyond jumping range. Use the anchor above you."
+      }
+    },
+    {
+      "id": "ward",
+      "title": "Signal Ward",
+      "source_gameplay": "operation_course",
+      "operation_id": "blackout",
+      "stage": 0,
+      "next_id": "foundry",
+      "objective": "Link all three uplinks and reach extraction.",
+      "radio": {
+        "speaker_id": "dispatch",
+        "line": "Link those three uplinks. We need access to the ward's network."
+      }
+    },
+    {
+      "id": "foundry",
+      "title": "The Foundry",
+      "source_gameplay": "operation_course",
+      "operation_id": "blackout",
+      "stage": 1,
+      "next_id": "freightline",
+      "objective": "Destroy three power units, pass the industrial machinery and reach extraction.",
+      "radio": {
+        "speaker_id": "dispatch",
+        "line": "Take down the power units to disable the connected machinery."
+      }
+    },
+    {
+      "id": "freightline",
+      "title": "Freightline Rush",
+      "source_gameplay": "freightline",
+      "operation_id": "freightline",
+      "stage": 0,
+      "next_id": "skybridge",
+      "objective": "Board the armored transport and destroy its engine during exposed cooldowns.",
+      "radio": {
+        "speaker_id": "switch",
+        "line": "The shipment is heading for Skybridge. Board the transport and stop it."
+      }
+    },
+    {
+      "id": "skybridge",
+      "title": "Skybridge",
+      "source_gameplay": "operation_course",
+      "operation_id": "blackout",
+      "stage": 2,
+      "next_id": "warden",
+      "objective": "Collect both bridge keys, destroy two sentries and reach extraction.",
+      "radio": {
+        "speaker_id": "switch",
+        "line": "Secure the bridge keys and clear the sentries. Warden is waiting ahead."
+      }
+    },
+    {
+      "id": "warden",
+      "title": "Warden",
+      "source_gameplay": "warden",
+      "operation_id": "blackout",
+      "stage": 3,
+      "next_id": null,
+      "objective": "Defeat both phases of the Warden MK-IV and reach the story debrief.",
+      "radio": {
+        "speaker_id": "dispatch",
+        "line": "The core is exposed between attacks. Bring Warden down."
+      }
+    }
+  ]
+}

@@ -118,13 +118,10 @@ func character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bo
 		return
 	draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
 
-# Keep the original ID for profile compatibility; removed models cannot render.
-func draw_roster_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool, idle: bool, action: String, phasing: bool, id: String) -> bool:
-	if id != "original": return false
-	draw_original_character(g, pos, time, sliding, airborne, hurt, idle, action, phasing)
-	return true
-
 func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool, airborne: bool, hurt: bool = false, idle: bool = false, action: String = "", phasing: bool = false, progress: float = -1.0, animate_action: bool = true, camera_offset: Vector2 = Vector2.ZERO) -> void:
+	var tint := Color(0.3, 1, 1, 0.45) if phasing else Color.WHITE
+	if not hurt and not idle and draw_signal_parkour(g, pos, action, progress, animate_action, tint):
+		return
 	var pose := "run"
 	if airborne: pose = "jump"
 	if sliding: pose = "crouch"
@@ -133,9 +130,6 @@ func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool
 	if not hurt and not idle:
 		match action:
 			"wallrun": pose = "climb"
-			"vault": pose = "jump"
-			"kick": pose = "back-jump"
-			"roll": pose = "crouch"
 			"armed": pose = "run-shoot"
 			"armed_air": pose = "shoot"
 	var frames: Array = animations[pose]
@@ -143,23 +137,47 @@ func draw_original_character(g: Node2D, pos: Vector2, time: float, sliding: bool
 	if progress >= 0.0 and pose in ["climb", "jump", "back-jump", "run-shoot"]:
 		frame_index = mini(frames.size() - 1, floori(progress * frames.size())) if animate_action else frames.size() / 2
 	var frame: Texture2D = frames[frame_index]
-	var height := 28.0 if sliding or action == "roll" else (60.0 if action == "land" else 65.0)
+	var height := 28.0 if sliding else (60.0 if action == "land" else 65.0)
 	if progress >= 0.0 and animate_action and action == "land": height = lerpf(57.0, 65.0, progress)
 	var width := height * frame.get_width() / frame.get_height()
-	if sliding or action == "roll": width = 48
-	var tint := Color(0.3, 1, 1, 0.45) if phasing else Color.WHITE
+	if sliding: width = 48
 	if progress >= 0.0 and animate_action and not hurt:
 		var pivot := pos.round() - Vector2(0, height / 2)
-		var rotation := 0.0
 		match action:
-			"roll":
-				rotation = TAU * smoothstep(0.0, 1.0, progress)
-				pivot.y -= maxf(0.0, (absf(sin(rotation)) * width + absf(cos(rotation)) * height - height) / 2.0)
-			"vault": rotation = 0.24 * sin(progress * PI)
-			"kick": pivot.x += 6.0 * sin(progress * PI)
 			"armed", "armed_air": pivot.x -= 5.0 * (1.0 - smoothstep(0.0, 0.6, progress))
-		g.draw_set_transform(pivot + camera_offset, rotation)
+		g.draw_set_transform(pivot + camera_offset)
 		g.draw_texture_rect(frame, Rect2(-width / 2, -height / 2, width, height), false, tint)
 		g.draw_set_transform(camera_offset)
 	else:
 		g.draw_texture_rect(frame, Rect2(pos.x - width / 2, pos.y - height, width, height), false, tint)
+
+func draw_signal_parkour(g: Node2D, pos: Vector2, action: String, progress: float, animate_action: bool, tint: Color) -> bool:
+	var atlas := preload("res://assets/characters/signal/parkour.png")
+	var row: int
+	var frame: int
+	var elapsed := clampf(progress, 0.0, 1.0)
+	match action:
+		"vault":
+			row = 0
+			frame = 0 if elapsed < 0.35 else (1 if elapsed < 0.64 else (2 if elapsed < 0.85 else 3))
+			if not animate_action: frame = 1
+		"roll":
+			row = 1
+			frame = mini(5, floori(elapsed * 6.0)) if animate_action else 0
+		"kick":
+			row = 2
+			frame = 0 if elapsed < 0.14 else (1 if elapsed < 0.47 else (2 if elapsed < 0.76 else 3))
+			if not animate_action: frame = 1
+		"rise", "apex", "fall":
+			row = 3
+			frame = 0 if action == "rise" else (1 if action == "apex" else 2)
+		_:
+			return false
+	# All cells share one native sprite-space anchor. This preserves body
+	# proportions as hands, shoulders and boots become the contact point.
+	var cell := Vector2(80, 72)
+	var scale_factor := 1.28
+	var source := Rect2(Vector2(frame, row) * cell, cell)
+	var target := Rect2(pos.round() - Vector2(40, 55) * scale_factor, cell * scale_factor)
+	g.draw_texture_rect_region(atlas, target, source, tint)
+	return true
