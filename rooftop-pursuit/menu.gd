@@ -450,6 +450,8 @@ func refresh() -> void:
 		story_screens.menu_screen(panel)
 	elif game.state == "story_reset":
 		story_screens.reset_screen(panel)
+	elif game.state == "black_file":
+		story_screens.file_screen(panel)
 	elif game.state == "story_scene":
 		story_screens.scene_screen(panel)
 	elif game.state == "story_end":
@@ -470,7 +472,7 @@ func refresh() -> void:
 		upgrade_screen(panel)
 	else:
 		run_screen(panel)
-	if game.state not in ["menu", "difficulty_select", "settings", "credits", "controls", "accessibility", "upgrade_select", "story_scene", "story_reset", "story_end"]:
+	if game.state not in ["menu", "difficulty_select", "settings", "credits", "controls", "accessibility", "upgrade_select", "story_scene", "story_reset", "story_end", "black_file"]:
 		var settings_x := 14 if game.state in ["paused", "dead"] else 870
 		button_at(panel, "SETTINGS", Vector2(settings_x, 535), Vector2(170, 35), open_settings)
 	link_navigation()

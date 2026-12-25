@@ -6,9 +6,7 @@ const FALL := 1.6
 func configure() -> void:
 	name = "TIE DOWN THE SPAN"
 	brief = "Swing across and let go on RELEASE. Each clean landing ties one cable."
-	advice = "Let go on RELEASE and land on the deck. A miss only means another anchor."
 	done_words = "The bridge holds."
-	label = "CABLES"
 	goal = 5
 	rows = [
 		[2150, [[0, "barrel"], [800, "anchor"], [1620, "netting"]]],
@@ -21,7 +19,7 @@ func step(dt: float, _body: Rect2) -> void:
 		if point.x < from: continue
 		if point.scored and not point.has("tied"):
 			point["tied"] = 0.0
-			one_more("CABLE TIED")
+			one_more()
 			if game.motion_enabled: game.shake = 4
 		if point.has("tied"): point.tied += dt
 

@@ -1,58 +1,63 @@
 extends RefCounted
-## The grapple's timing cue, for the other moves: a bar fills on the way in, then
-## the box lights up for exactly as long as pressing jump would work.
+## The only instruction in the game: the key itself, over the runner, the first time it is
+## needed. Pressing it once makes it go away for good. Everything else is learned by looking.
 
-const LEAD_IN := 420.0
 const DARK := Color("0d192e")
-## Where a full jump works, measured from the edge or the wall. tests/set_pieces.gd checks these.
-const GAP := Vector2(-100, 0)
-const WALL := Vector2(-116, -18)
+const AHEAD := 430.0
 
 var game: Node2D
+var learned := {}
 
 func _init(owner_game: Node2D) -> void: game = owner_game
 
-## Every timed move the player may need help with: [from x, to x, words, key].
-func windows() -> Array:
-	var level = game.district_course
-	var found: Array = level.pieces.cues()
-	if game.entangle_ready():
-		for obstacle in game.obstacles:
-			if obstacle.get("sealed", false): found.append([obstacle.x - 560, obstacle.x - 30, "", "phase"])
-	if not level.teaching_jump(): return found
-	for route in game.routes: found.append([route.start + 90 + WALL.x, route.start + 90 + WALL.y, "HOLD"])
+## A player who got this far has used the key before.
+func known(action: String) -> bool:
+	if learned.has(action): return true
+	if not game.story.active: return game.story.furthest > 0 or game.progress.best_scores.values().max() > 0
+	return game.story.furthest > game.story.index or action in ["jump", "slide"] and game.story.index > 0
+
+func watch() -> void:
+	if game.slide: learned["slide"] = true
+	if game.jump_can_cut and not game.grounded: learned["jump"] = true
+	if game.entangled_time > 0: learned["phase"] = true
+	if game.grapple.active: learned["grapple"] = true
+	if game.combat_mode and game.gunplay.ammo < game.gunplay.MAGAZINE_SIZE: learned["fire"] = true
+
+## The key for the next thing in the way, or "".
+func needed() -> String:
+	var best := AHEAD
+	var action := ""
+	for obstacle in game.obstacles:
+		var ahead: float = obstacle.x - game.x
+		if obstacle.hit or ahead < 0 or ahead >= best: continue
+		best = ahead
+		action = "phase" if obstacle.get("sealed", false) else ("slide" if obstacle.kind == "beam" else "jump")
 	for gap in game.gaps:
-		if gap.y - gap.x <= 200: found.append([gap.x + GAP.x, gap.x + GAP.y, "HOLD"])
-	return found
-
-## The window coming up next, or [].
-func next() -> Array:
-	var best := []
-	for window in windows():
-		if game.x < window[0] - LEAD_IN or game.x > window[1]: continue
-		if best.is_empty() or window[0] < best[0]: best = window
-	# One thing at a time: whatever stands in between comes first.
-	if not best.is_empty():
-		for obstacle in game.obstacles:
-			if obstacle.x + 60 > game.x and obstacle.x < best[1]: return []
-	return best
-
-func ready(window: Array) -> bool: return not window.is_empty() and game.x >= window[0] and game.x <= window[1]
+		if gap.x > game.x and gap.x - game.x < best:
+			best = gap.x - game.x
+			action = "jump"
+	for point in game.grapple.anchors:
+		if not point.used and point.x > game.x and point.x - game.x <= best + 145:
+			best = point.x - game.x - 145
+			action = "grapple"
+	if game.combat_mode and not known("fire"):
+		for target in game.gunplay.targets:
+			if target.x > game.x and target.x - game.x < minf(best, AHEAD): action = "fire"
+	if action == "phase" and not game.entangle_ready(): return ""
+	return "" if action.is_empty() or known(action) else action
 
 func draw() -> void:
-	if game.state != "running" or not game.grounded or game.grapple.active: return
-	var window := next()
-	if window.is_empty(): return
-	var now := ready(window)
-	var tint: Color = Color.WHITE if game.controls.contrast else (Color("3ef4f2") if now else Color("ffbe51"))
-	var words := ("%s  %s" % [window[2], game.controls.caption("jump" if window.size() < 4 else window[3])]).strip_edges()
-	if not now: words = "WAIT"
-	var size := roundi(19 * game.controls.hud_size)
-	var width: float = game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 30
-	var pos := Vector2(game.view_x - width / 2, minf(game.y, game.FLOOR) - 150)
-	game.draw_rect(Rect2(pos, Vector2(width, 34)), tint if now else DARK)
-	game.draw_rect(Rect2(pos, Vector2(width, 34)), tint, false, 2)
-	game.text_at(words, pos + Vector2(15, 24), size, DARK if now else tint)
-	var part: float = (window[1] - game.x) / (window[1] - window[0]) if now else 1 - (window[0] - game.x) / LEAD_IN
-	game.draw_rect(Rect2(pos + Vector2(0, 37), Vector2(width, 5)), DARK)
-	game.draw_rect(Rect2(pos + Vector2(0, 37), Vector2(width * clampf(part, 0, 1), 5)), tint)
+	if game.state != "running" or game.grapple.active: return
+	var action := needed()
+	if action.is_empty(): return
+	var words: String = game.controls.caption(action).get_slice(" / ", 0)
+	var size := roundi(20 * game.controls.hud_size)
+	var width: float = maxf(36, game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 24)
+	var press := 3.0 if game.motion_enabled and fmod(game.clock, 0.7) < 0.2 else 0.0
+	var at := Vector2(roundf(game.view_x - width / 2), roundf(minf(game.y, game.FLOOR) - 128))
+	game.draw_rect(Rect2(at + Vector2(0, 5), Vector2(width, 34)), DARK)
+	game.draw_rect(Rect2(at + Vector2(2, 7), Vector2(width - 4, 30)), Color("7f92ad"))
+	game.draw_rect(Rect2(at + Vector2(0, press), Vector2(width, 34)), DARK)
+	game.draw_rect(Rect2(at + Vector2(2, 2 + press), Vector2(width - 4, 30)), Color("f2f6ff"))
+	var long: float = game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	game.text_at(words, at + Vector2((width - long) / 2, 24 + press), size, DARK)

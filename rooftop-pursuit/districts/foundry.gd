@@ -32,7 +32,7 @@ const CHAPTER := {
 		["cinder", "Hold the packet? Nah nah nah, I'll pop it down right here where I can see it!"]
 	],
 	"calls": [
-		{"x": 130, "who": "cinder", "line": "Slide under the crushers! They only\never look down when they're grumpy!"},
+		{"x": 130, "who": "cinder", "line": "Morning, crushers! Don't mind them,\nthey're only grumpy when they're awake!"},
 		{"x": 4500, "who": "cinder", "line": "Scrap walls! One round each!\nGo on, don't be shy!"},
 		{"x": 9300, "who": "cinder", "line": "That belt's tonight's batch! Grab\nwhat you can reach, go go GO!"},
 		{"x": 17900, "who": "unknown", "mood": "panicked", "line": "...slowed the next cr-crusher down\ndon't thank me. don't st— stop"},
@@ -110,15 +110,13 @@ func configure() -> void:
 	snare_skin = "slag"
 	extra_sprites = ["scrap", "rubble", "tank", "melt", "flame", "steam", "overhead", "column"]
 	collect_name = "RECORDS"
-	collect_words = "RECORD SAVED"
 	stumble_words = "THE FOUNDRY STOPPED YOU"
 	armed = true
-	boss_stumble = ["CRUCIBLE BURNED YOU", "Jump the fire, slide under the steam, shoot what it needs."]
+	boss_stumble = "CRUCIBLE BURNED YOU"
 	ledge_post = Color("241614")
 	backdrop_fill = Color("140a09")
 	late_tint = Color("d99a86")
 	roof_edge = Color("5a3324")
-	boss_watch = "Listen to the furnace. Fire runs low, steam runs high."
 	hints = [
 		[100, 1250, "slide"], [1260, 1640, "Press {jump} to vault the ingots."], [1700, 2100, "Hold {jump} at the edge for a long jump."],
 		[3000, 3700, "Jump onto the bellows. It throws you high."], [4950, 6250, "Too tall to jump. Shoot the wall with {fire}."],
@@ -211,7 +209,6 @@ func update_boss(dt: float, body: Rect2) -> void:
 				set_mode("walk")
 		"tank", "open":
 			if mode_time >= CHANCE:
-				game.announce("IT PULLED THE TANK BACK" if mode == "tank" else "THE DOOR CLOSED", 2)
 				_new_round(0.9)
 		"stagger":
 			want = AHEAD + 35
@@ -243,7 +240,6 @@ func _break_tank() -> void:
 	tank_fall = 0
 	tank_x = at.x
 	core = CORE_HITS
-	game.announce("BELLY CRACKED  /  SHOOT THE FIRE" if cracked() else "TANK BROKEN  /  %d TO GO" % (armor - 2), 3)
 	set_mode("stagger")
 
 func _hit_core() -> void:
@@ -256,10 +252,8 @@ func _hit_core() -> void:
 	core = CORE_HITS
 	break_armor(at)
 	if armor > 0:
-		game.announce("DIRECT HIT  /  ONE MORE", 3)
 		set_mode("stagger")
 		return
-	game.announce("CRUCIBLE IS OUT", 3)
 	set_mode("down")
 
 func boss_hint() -> String:

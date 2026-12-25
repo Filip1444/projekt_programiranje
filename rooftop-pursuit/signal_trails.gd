@@ -101,7 +101,6 @@ func update(previous_pos: Vector2) -> void:
 			completed += 1
 			streak += 1
 			game.award_style("SIGNAL TRAIL", 150)
-			game.announce("SIGNAL TRAIL COMPLETE  //  STREAK %d" % streak)
 	for group in groups.values():
 		if not group.resolved and group.end < game.x - 30:
 			group.resolved = true

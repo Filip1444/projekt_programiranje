@@ -243,12 +243,9 @@ func configure() -> void:
 		for layer in ["far", "mid", "near", "roof"]: sprites[id + "_" + layer] = load(from + layer + ".png")
 		for name in PLACES[id].sprites: sprites[name] = load(from + name + ".png")
 	collect_name = "LIGHTS"
-	collect_words = "LIGHTS ON"
 	stumble_words = "LOST IN THE DARK"
 	boss_armor = 6 + SECOND
-	lessons = 1
-	boss_watch = "You have seen this one before."
-	boss_stumble = ["THE H.E.X.A AVERAGED YOU OUT", "Answer each side in turn. When it predicts you, do the other thing."]
+	boss_stumble = "THE H.E.X.A AVERAGED YOU OUT"
 	ledge_post = Color("1a1e3c")
 	backdrop_fill = Color("04050d")
 	late_tint = Color.WHITE
@@ -302,7 +299,6 @@ func become(id: String, quiet: bool = false) -> void:
 	if quiet: return
 	shift = SHIFT
 	game.play_sound("phase")
-	game.announce(NAMES[id], 3)
 	game.burst(Vector2(game.x, game.y - 32), 10, COLORS[id])
 
 func update_extra(dt: float, _body: Rect2) -> void:
@@ -406,7 +402,6 @@ func _recall(id: String) -> void:
 	for thing in place.obstacles: add_obstacle(from + thing[0], thing[1])
 	if place.has("tower"): towers[-1]["sprite"] = place.tower
 	recall = {"id": id, "from": from, "to": pieces.list[-1].to}
-	game.announce("IT REMEMBERS  /  " + place.name, 3)
 	game.play_sound("drone_down")
 	set_mode("recall")
 
@@ -540,26 +535,26 @@ func update_boss(dt: float, body: Rect2) -> void:
 				set_mode("hang")
 		"lure":
 			if game.x > trap.x + TOWER.x + 34:
-				if trap.hit: _again("THEY WENT AROUND YOU")
+				if trap.hit: _again()
 				else:
 					trap["broken"] = true
 					_break_side(Vector2(trap.x + 30, game.FLOOR - 90))
 		"hook":
 			hook.y = HOOK_Y - HOOK_DROP * pow(1.0 - clampf(mode_time / 0.6, 0, 1), 2)
 			if hook.scored: _break_side(Vector2(world_x(at.x) - 100, at.y - 110))
-			elif game.x > hook.x + GRAPPLE.DECK_END + 40: _again("IT TOOK THE HOOK BACK")
+			elif game.x > hook.x + GRAPPLE.DECK_END + 40: _again()
 		"deep":
 			if mode_time >= DEEP:
 				flash = 0.4
 				if game.entangled_time > 0: _break_side(Vector2(world_x(at.x) + 94, at.y - 122))
 				else:
 					hurt("THE DEEP SCAN READ YOU")
-					_again("IT READ YOU")
+					_again()
 		"tank", "ribs", "hand":
-			if mode_time >= CHANCE: _again({"tank": "IT PULLED THE TANK BACK", "ribs": "THE RIBS CLOSED", "hand": "IT PULLED ITS HAND FREE"}[mode])
+			if mode_time >= CHANCE: _again()
 		"row":
 			if game.x > row[-1].x + 130:
-				if row.any(func(o: Dictionary) -> bool: return o.hit): _again("IT KEPT THE FILE")
+				if row.any(func(o: Dictionary) -> bool: return o.hit): _again()
 				else: _break_side(Vector2(world_x(at.x) + 88, at.y + 126))
 		"hurt":
 			if mode_time >= HURT:
@@ -612,7 +607,6 @@ func _update_change(dt: float) -> void:
 		hand = at
 		# Losing from here on starts at the second phase.
 		game.story.reach_checkpoint(boss_section() + 1, delivered)
-		game.announce("CHECKPOINT  /  THE H.E.X.A, SECOND FORM", 3)
 		game.play_sound("drone_down")
 		game.controls.rumble(0.3)
 		if game.motion_enabled: game.shake = 12
@@ -642,22 +636,18 @@ func _hold_still() -> void:
 	game.slide = false
 	game.trails.clear()
 
-func _again(words: String) -> void:
-	game.announce(words, 3)
+func _again() -> void:
 	_round(1.1)
 
 func _break_side(where: Vector2) -> void:
-	var beaten: String = BROKEN[side()]
 	break_armor(where)
 	flash = 0.12
 	for bar in bars: REDACTION.tear(bar)
-	game.announce("%s'S SIDE IS GONE" % beaten, 3)
 	set_mode("hurt")
 
 func _break_hand() -> void:
 	break_armor(hand_rect().get_center())
 	flash = 0.12
-	game.announce("IT LOSES A HAND" if armor > 1 else "IT HAS NO HANDS LEFT", 3)
 	set_mode("hurt")
 
 func shot_at(sweep: Rect2) -> bool:
@@ -704,13 +694,11 @@ func _guessed() -> void:
 	if armor == 1 and not surprised:
 		surprised = true
 		flash = 0.12
-		game.announce("ONCE MORE", 2)
 		game.play_sound("drone_down")
 		_guess()
 		return
 	break_armor(Vector2(world_x(at.x), at.y))
 	if armor > 0:
-		game.announce("IT DID NOT EXPECT THAT", 3)
 		set_mode("hurt")
 		return
 	game.obstacles.clear()
@@ -896,7 +884,7 @@ func _draw_place(camera: float) -> void:
 			var part := minf(wide, 1280 - from)
 			game.draw_texture_rect_region(texture, Rect2(x, 0, part, 540), Rect2(from / 2, 0, part / 2, 270))
 			if part < wide: game.draw_texture_rect_region(texture, Rect2(x + part, 0, wide - part, 540), Rect2(0, 0, (wide - part) / 2, 270))
-		if dissolve < 1 and dissolve - turn < 0.14: game.draw_rect(Rect2(x, 76, wide, 464), Color(PALE if column % 3 else DANGER, 0.5))
+		if dissolve < 1 and dissolve - turn < 0.14: game.draw_rect(Rect2(x, 0, wide, 540), Color(PALE if column % 3 else DANGER, 0.5))
 	# It is not a place. It is H.E.X.A, thinking of one.
 	var sway: float = sin(game.clock * 0.9) * 10 if game.motion_enabled else 0.0
 	draw_cell(SECOND_SHEET, CELL, MOVES.open[0], 1, Vector2(930, 300 + sway), Color(0.55, 0.4, 0.75, 0.3 * dissolve), 1.5)
@@ -977,9 +965,6 @@ func armor_bar() -> Array: return ["FORM 2 / 2", armor, SECOND] if second else [
 func draw_status() -> void:
 	if ending(): return
 	super.draw_status()
-	if armed: return
-	game.hud_text("RUNNING", Vector2(925, 24), 14, game.hud.MUTED)
-	game.hud_text(NAMES[shape], Vector2(925, 54), 17, COLORS[shape])
 
 # --- Drawing: HEXA ---------------------------------------------------------
 
@@ -1143,15 +1128,17 @@ func _draw_lure(camera: float) -> void:
 		game.draw_texture_rect_region(sprites.tiles, Rect2((pos - Vector2(16, 16)).round(), Vector2(32, 32)), Rect2(i % 4 * 32, 0, 32, 32))
 	if trap.x > game.x: game.markers.target(Vector2(trap.x - camera + TOWER.x / 2, game.FLOOR - TOWER.y - 26))
 
+## The closing lines turn mint once Entanglement would outlast them.
+func deep_line() -> Color: return game.MINT if DEEP - mode_time < game.ENTANGLED and game.entangle_ready() else danger(0.9)
+
 func _draw_deep() -> void:
 	var t := clampf(mode_time / DEEP, 0, 1)
 	var reach := (298.0 - 76) * t
-	game.draw_rect(Rect2(0, 76, 1280, reach), danger(0.05 + 0.10 * t))
+	game.draw_rect(Rect2(0, 0, 1280, reach + 76), danger(0.05 + 0.10 * t))
 	game.draw_rect(Rect2(0, game.FLOOR - reach, 1280, reach), danger(0.05 + 0.10 * t))
 	for y in [76 + reach, game.FLOOR - reach]:
-		game.draw_line(Vector2(0, y), Vector2(1280, y), danger(0.9), 4)
+		game.draw_line(Vector2(0, y), Vector2(1280, y), deep_line(), 4)
 		game.draw_line(Vector2(0, y), Vector2(1280, y), Color(1, 0.92, 0.95, 0.9), 1)
-	game.text_at("DEEP SCAN  %.1f" % maxf(0, DEEP - mode_time), Vector2(556, 150), 26, Color.WHITE if game.controls.contrast else (game.MINT if DEEP - mode_time < game.ENTANGLED and game.entangle_ready() else Color("ffb3c6")))
 
 func _draw_tank(camera: float) -> void:
 	var out := minf(1, minf(mode_time, CHANCE - mode_time) / 0.25)
@@ -1184,11 +1171,6 @@ func _draw_guess() -> void:
 			game.draw_rect(area, danger(0.95), false, 3)
 		elif mode == "guess": game.draw_rect(area, Color(mint, 0.75), false, 2)
 		if mode != "guess": continue
-		var move := "JUMP" if lane == "high" else "SLIDE"
-		var words := ("PREDICTED: " if real else "") + move
-		var y: float = area.get_center().y + 8
-		var ink := Color("ffe0e8") if real else mint
-		if spelled_out(): game.text_at(words, Vector2(440, y), 22, Color.WHITE if game.controls.contrast else ink)
 		if not real: game.markers.chevron(Vector2(424, area.get_center().y + (-4 if lane == "high" else 4)), Vector2.UP if lane == "high" else Vector2.DOWN, mint)
 	if mode == "answer": _strip(6, attack, lerpf(to, 0, clampf(mode_time / 0.07, 0.3, 1)), to, clampf((STRIKE + RECOVER - mode_time) / RECOVER, 0, 1))
 
@@ -1214,7 +1196,7 @@ func _draw_ending(camera: float) -> void:
 	var dark := 0.0
 	if mode == "again": dark = 1.0 - absf(mode_time / AGAIN * 2 - 1)
 	if mode == "out": dark = ceilf(clampf((mode_time - CLOSE * 0.5) / 0.8, 0, 1) * 5) / 5 * 0.9
-	if dark > 0: game.draw_rect(Rect2(-20, 76, 1320, 660), Color(0.008, 0.01, 0.03, dark))
+	if dark > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, dark))
 	var shown := clampf((game.x - scene_x) / 345.0 / 0.6, 0, 1) if mode == "door" else clampf(1 - mode_time / 0.4, 0, 1)
 	if shown > 0:
 		var words := "You don't have to run."

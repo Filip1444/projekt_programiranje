@@ -45,15 +45,10 @@ var tower_sprite := "transformer"
 var snare_skin := "net"
 var extra_sprites: Array = []
 var collect_name := "PARCELS"
-var collect_words := "PARCEL DELIVERED"
 var stumble_words := "THE PATROL CAUGHT YOU"
 var armed := false
 var boss_armor := 5
-var boss_stumble := ["CAUGHT", "Watch the warnings."]
-## How often each boss move is spelled out before the player has to read it alone.
-var lessons := 2
-## Shown once a move has been taught.
-var boss_watch := "Watch how it moves."
+var boss_stumble := "CAUGHT"
 ## A boss that says nothing about what to do: no hints, no words on its lanes, no arrows.
 var quiet_boss := false
 var ledge_post := Color("241a33")
@@ -69,7 +64,6 @@ var late_tint := Color("8d86bd")
 var pieces: RefCounted
 var life: RefCounted
 ## How often each boss move has been spelled out. Kept when the fight is retried.
-var taught := {}
 var section := 0
 var strikes := STRIKES
 var hurt_time := 0.0
@@ -186,6 +180,7 @@ func begin_last() -> void:
 	game.story.reach_checkpoint(LAST, delivered)
 	game.play_sound("pickup")
 	last.start()
+	game.hud.title("", last.name)
 
 func objective_done() -> void:
 	last = null
@@ -247,7 +242,6 @@ func take_hit() -> bool:
 ## Use this for every hit made by a district or boss.
 func hurt(words: String) -> void:
 	# The move that landed is explained once more.
-	if in_boss() and not lesson().is_empty(): taught[lesson()] = lessons - 2
 	game.take_hit(words, 0, STUMBLE)
 
 func update(dt: float) -> void:
@@ -255,7 +249,7 @@ func update(dt: float) -> void:
 	mode_time += dt
 	if game.y > 850:
 		if fell(): return
-		fail("MISSED THE ROOF", "Jump at the marked edge. Hold %s for a longer jump." % game.controls.caption("jump"))
+		fail("MISSED THE ROOF")
 		return
 	if game.grounded and is_equal_approx(game.y, game.FLOOR - PAD.y): bounce()
 	var body: Rect2 = BODY.rect(game.x, game.y, game.slide)
@@ -268,7 +262,6 @@ func update(dt: float) -> void:
 			door.done = true
 			delivered += 1
 			game.play_sound("pickup")
-			game.announce("%s  %d / %d" % [collect_words, delivered, door_total()], 2)
 	while not snares.is_empty() and game.x > snares[0] - SNARE_AHEAD: drop_snare(snares.pop_front())
 	for obstacle in game.obstacles:
 		if obstacle.has("fall"): obstacle.fall = maxf(0, obstacle.fall - dt)
@@ -280,11 +273,11 @@ func update(dt: float) -> void:
 	if game.state == "running" and last != null: last.update(dt, body)
 	elif game.state == "running" and in_boss(): update_boss(dt, body)
 	if game.state == "running" and strikes <= 0:
-		if last != null: fail("STOPPED ON THE LAST STRETCH", last.advice)
-		elif in_boss(): fail(boss_stumble[0], boss_stumble[1])
-		else: fail(stumble_words, "Three stumbles in one section. Watch the arrows on each obstacle.")
+		if last != null: fail("STOPPED ON THE LAST STRETCH")
+		elif in_boss(): fail(boss_stumble)
+		else: fail(stumble_words)
 
-func fail(reason: String, advice: String) -> void: game.story.failed(reason, advice)
+func fail(reason: String) -> void: game.story.failed(reason)
 func win() -> void:
 	if last_done: game.story.complete()
 	elif last == null: begin_last()
@@ -304,7 +297,7 @@ func _reach(next: int) -> void:
 	section = next
 	strikes = STRIKES
 	game.story.reach_checkpoint(next, delivered)
-	game.announce("CHECKPOINT  /  " + title(), 3)
+	name_section()
 	game.play_sound("pickup")
 	if in_boss(): begin_boss()
 
@@ -317,22 +310,8 @@ func drop_snare(at_x: float) -> void:
 
 ## mode_time restarts at zero with every mode.
 func set_mode(next: String) -> void:
-	var before := lesson()
 	mode = next
 	mode_time = 0
-	if not before.is_empty() and lesson() != before: taught[before] = taught.get(before, 0) + 1
-
-const CHANCES := ["charge", "offer", "drop", "tank", "open", "deep", "scan", "stamp", "redact", "order", "pull", "lure", "hook", "row", "ribs", "guess", "answer", "hand"]
-
-## Name of the boss move the player is dealing with right now, or "".
-func lesson() -> String:
-	var attack: Variant = get("attack")
-	if mode in ["warn", "strike"] or (mode == "walk" and attack in ["slag", "mine"]): return str(attack)
-	if mode == "answer": return "guess"
-	return mode if mode in CHANCES else ""
-
-## Whether that move still gets words. Its lights and arrows always stay.
-func spelled_out() -> bool: return not (quiet_boss and in_boss()) and (lesson().is_empty() or taught.get(lesson(), 0) < lessons)
 
 ## One piece of armor breaks: sound, shake, sparks and one stumble back.
 func break_armor(at: Vector2) -> void:
@@ -356,7 +335,6 @@ func draw_lane(lane: String, camera: float, from_x: float, to_x: float, charge: 
 	var color: Color = Color.WHITE if game.controls.contrast else Color(DANGER, 0.45 + 0.4 * clampf(charge, 0, 1))
 	game.draw_rect(area, Color(DANGER, 0.10))
 	for i in range(int(area.position.x) + 10, int(area.end.x), 24): game.draw_line(Vector2(i, y), Vector2(i + 12, y), color, 3)
-	if spelled_out(): game.text_at("SLIDE" if lane == "high" else "JUMP", Vector2(game.view_x + 60, area.position.y - 8), 22, Color.WHITE if game.controls.contrast else Color("ffb3c6"))
 
 ## Draws one cell of a boss sheet, centred on a screen position.
 func draw_cell(sheet: Texture2D, cell: Vector2, row: int, frame: int, pos: Vector2, tint: Color = Color.WHITE, size: float = 1.0) -> void:
@@ -372,21 +350,15 @@ func with_keys(words: String) -> String:
 func slide_words() -> String:
 	return with_keys("Tap {slide}, then tap again to stand." if game.controls.toggle_slide else "Hold {slide} to slide under.")
 
+## Only the pause menu shows this.
 func hint() -> String:
 	if last != null: return "" if last.over else with_keys(last.hint())
 	if in_boss() and quiet_boss: return ""
-	if in_boss(): return with_keys(boss_hint()) if spelled_out() else boss_watch
+	if in_boss(): return with_keys(boss_hint())
 	if not pieces.hint().is_empty(): return with_keys(pieces.hint())
 	for zone in hints:
 		if game.x >= zone[0] and game.x <= zone[1]: return slide_words() if zone[2] == "slide" else with_keys(zone[2])
 	return with_keys(section_hints[section])
-
-## True while the hint on screen is about a jump, so its timing is shown too.
-func teaching_jump() -> bool:
-	if in_boss() or last != null: return false
-	for zone in hints:
-		if game.x >= zone[0] and game.x <= zone[1]: return "{jump}" in zone[2]
-	return false
 
 # --- Drawing -------------------------------------------------------------
 
@@ -443,6 +415,7 @@ func draw_props(camera: float) -> void:
 	draw_extra(camera)
 	if last != null: last.draw_behind(camera)
 	pieces.draw(camera)
+	pieces.draw_strips(camera)
 
 func draw_obstacle(obstacle: Dictionary, ox: float) -> void:
 	if obstacle.get("covered", false): return  # In REDACTOR's folder.
@@ -466,20 +439,20 @@ func draw_obstacle(obstacle: Dictionary, ox: float) -> void:
 ## Label, pieces left and pieces in all.
 func armor_bar() -> Array: return ["ARMOR", armor, boss_armor]
 
+## Whether the boss's health is worth showing now.
+func shows_health() -> bool: return in_boss() and mode != "away"
+
 func draw_status() -> void:
-	if armed:
-		var gun = game.gunplay
-		game.hud_text("RELOAD" if gun.reload_timer > 0 else "AMMO", Vector2(915, 24), 14, AMBER if gun.reload_timer > 0 else game.hud.MUTED)
-		for i in gun.MAGAZINE_SIZE: game.draw_rect(Rect2(915 + i * 16, 36, 10, 18), game.MINT if i < gun.ammo else game.hud.DIM)
-	game.hud_text("STUMBLES LEFT", Vector2(1040, 24), 14, game.hud.MUTED)
-	for i in STRIKES: game.draw_rect(Rect2(1040 + i * 31, 36, 26, 18), (game.MINT if strikes > 1 else Color("ff876b")) if i < strikes else game.hud.DIM)
+	game.hud.draw_body(strikes, STRIKES)
 	if last != null:
-		game.hud_text(last.label, Vector2(1160, 24), 14, game.hud.MUTED)
-		game.hud_text(last.counter(), Vector2(1160, 56), 22, AMBER)
-	elif not in_boss():
-		game.hud_text(collect_name, Vector2(1175, 24), 14, game.hud.MUTED)
-		game.hud_text("%d / %d" % [delivered, door_total()], Vector2(1175, 56), 22, AMBER)
-	else:
+		if not last.over: game.hud.draw_objective(null, last.counter(), last.progress())
+	elif not in_boss(): game.hud.draw_objective(sprites.parcel, "%d / %d" % [delivered, door_total()], delivered / float(maxi(1, door_total())))
+	elif shows_health():
 		var bar := armor_bar()
-		game.hud_text(bar[0], Vector2(1175, 24), 14, game.hud.MUTED)
-		for i in int(bar[2]): game.draw_rect(Rect2(1175 + i * 80.0 / bar[2], 36, 80.0 / bar[2] - 4, 18), DANGER if i < bar[1] else game.hud.DIM)
+		var boss: Dictionary = game.story.chapter().boss
+		game.hud.draw_health(boss.name, boss.color, int(bar[2]))
+
+## The name of the section, as it is reached or started.
+func name_section() -> void:
+	if last != null: return
+	game.hud.title("DISTRICT %d  /  %s" % [game.story.index + 1, game.story.chapter().title] if section == 0 else "", title())

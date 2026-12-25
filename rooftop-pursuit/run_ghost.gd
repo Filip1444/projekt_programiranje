@@ -82,7 +82,7 @@ func pace_text() -> String:
 	if pose.is_empty(): return "GHOST / FINISHED" if not playback.is_empty() and game.clock > float(playback.back().time) else "GHOST / READY ON RETRY"
 	var metres := (float(game.x) - float(pose.x)) / 10.0
 	if absf(metres) < 0.05: return "GHOST / LEVEL"
-	return "GHOST / %.1f m %s" % [absf(metres), "AHEAD" if metres > 0 else "BEHIND"]
+	return "GHOST / %s" % ("AHEAD" if metres > 0 else "BEHIND")
 
 func draw(camera: float) -> void:
 	if not enabled or game.level.active or game.state not in STATE.LIVE_RUN: return

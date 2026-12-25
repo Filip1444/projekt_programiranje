@@ -3,7 +3,9 @@ extends RefCounted
 ## One size for every obstacle, so nothing on the outside tells what is inside.
 
 const FOLDER := preload("res://assets/districts/archive/folder.png")
-const STAMP := preload("res://assets/districts/archive/redacted.png")
+const STAMPS := [
+	preload("res://assets/districts/archive/redacted.png"), preload("res://assets/districts/archive/confidential.png"),
+	preload("res://assets/districts/archive/censored.png"), preload("res://assets/districts/archive/encrypted.png")]
 ## It drops when its obstacle is this close, after at least 1.2 s in full view.
 const COVER := 430.0
 const FALL := 0.14
@@ -13,10 +15,17 @@ const FADE := 0.35
 
 static func middle(obstacle: Dictionary) -> float: return obstacle.x + (24.0 if obstacle.kind == "crate" else 47.0)
 
-## {from, to, obstacle, age}: age below zero means the folder has not dropped yet.
+## The word depends only on the place and the folder before it, never on what is inside,
+## and two in a row always differ.
+static var last_word := 0
+static func _word(at_x: float) -> int:
+	last_word = (last_word + 1 + posmod(hash(int(at_x)), STAMPS.size() - 1)) % STAMPS.size()
+	return last_word
+
+## {from, to, obstacle, age, word}: age below zero means the folder has not dropped yet.
 static func add(bars: Array[Dictionary], obstacle: Dictionary) -> void:
 	var half := FOLDER.get_width() / 2.0
-	bars.append({"from": middle(obstacle) - half, "to": middle(obstacle) + half, "obstacle": obstacle, "age": -1.0})
+	bars.append({"from": middle(obstacle) - half, "to": middle(obstacle) + half, "obstacle": obstacle, "age": -1.0, "word": _word(obstacle.x)})
 
 static func update(game: Node2D, bars: Array[Dictionary], dt: float) -> void:
 	for bar in bars:
@@ -49,5 +58,6 @@ static func draw(game: Node2D, bars: Array[Dictionary], camera: float) -> void:
 		game.draw_texture(FOLDER, at, tint)
 		if bar.age < STAMPED - 0.06: continue
 		var press := 1.0 + 0.5 * clampf((STAMPED - bar.age) / 0.06, 0, 1)
-		var word := STAMP.get_size() * press
-		game.draw_texture_rect(STAMP, Rect2((at + Vector2(size.x / 2, 104) - word / 2).round(), word), false, tint)
+		var stamp: Texture2D = STAMPS[bar.word]
+		var word := stamp.get_size() * press
+		game.draw_texture_rect(stamp, Rect2((at + Vector2(size.x / 2, 104) - word / 2).round(), word), false, tint)

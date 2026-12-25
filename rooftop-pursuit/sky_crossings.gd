@@ -70,25 +70,6 @@ func draw(camera: float) -> void:
 		for i in 3:
 			var tip := left + Vector2(24 + i * 18, 8)
 			game.draw_polyline(PackedVector2Array([tip + Vector2(-6, -4), tip, tip + Vector2(-6, 4)]), tint, 3)
-		if not attached and (point.used or px < game.view_x + GRAPPLE.MIN_APPROACH or px > 950): continue
-		var cue := "HOLD  %s" % game.controls.caption("grapple")
-		if attached: cue = "RELEASE" if ready else "HOLD"
-		var size := roundi(19 * game.controls.hud_size)
-		var width: float = game.font.get_string_size(cue, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 30
-		var pos := Vector2(px - width * 0.5, point.y + 32)
-		if attached:
-			pos = Vector2(510, 264)
-		elif pos.x + width > 1270:
-			continue
-		game.draw_rect(Rect2(pos, Vector2(width, 34)), tint if ready else DARK)
-		game.draw_rect(Rect2(pos, Vector2(width, 34)), tint, false, 2)
-		game.text_at(cue, pos + Vector2(15, 24), size, DARK if ready else tint)
-		if attached:
-			var progress := remap(game.grapple.angle, -0.65, GRAPPLE.RELEASE_ANGLE, 0.0, 1.0)
-			if ready:
-				progress = remap(game.grapple.angle, GRAPPLE.RELEASE_ANGLE, GRAPPLE.AUTO_RELEASE_ANGLE, 1.0, 0.0)
-			game.draw_rect(Rect2(pos + Vector2(0, 37), Vector2(width, 5)), DARK)
-			game.draw_rect(Rect2(pos + Vector2(0, 37), Vector2(width * clampf(progress, 0, 1), 5)), tint)
 
 func draw_anchor(pivot: Vector2, tint: Color, attached: bool) -> void:
 	# Suspended pulley with a striped industrial housing.
@@ -110,6 +91,13 @@ func draw_cable(camera: float) -> void:
 	var grip: Vector2 = Vector2(game.x - camera, game.y) + game.runner_art.SWING_HANDS[game.runner_art.pose(game, "", 0.0)[1]]
 	var tint := CYAN if game.grapple.can_release else GOLD
 	if game.controls.contrast: tint = Color.WHITE
+	# The ring fills while you hold on. When it lights up, let go before it empties.
+	var part := remap(game.grapple.angle, -0.65, GRAPPLE.RELEASE_ANGLE, 0.0, 1.0)
+	if game.grapple.can_release:
+		part = remap(game.grapple.angle, GRAPPLE.RELEASE_ANGLE, GRAPPLE.AUTO_RELEASE_ANGLE, 1.0, 0.0)
+		game.draw_circle(grip, 34, Color(tint, 0.3))
+	game.draw_arc(grip, 40, 0, TAU, 40, Color(DARK, 0.85), 12)
+	game.draw_arc(grip, 40, -PI / 2, -PI / 2 + TAU * clampf(part, 0, 1), 40, tint, 7)
 	game.draw_line(pivot, grip, DARK, 7)
 	game.draw_line(pivot, grip, tint, 3)
 	game.draw_circle(pivot, 5, Color.WHITE)

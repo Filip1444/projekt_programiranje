@@ -24,7 +24,6 @@ var replaying := false
 ## The runner this chapter has just unlocked for Run, shown in its closing scene.
 var joined := ""
 var title := ""
-var detail := ""
 var plating := false
 var called: Array[int] = []
 ## Section reached inside the current chapter, and the parcels delivered so far.
@@ -153,6 +152,7 @@ func launch() -> void:
 	game.clear_mode()
 	game.begin_level()
 	plating = has_perk("plating")
+	game.district_course.name_section()
 	game.radio.clear()
 	# From a checkpoint, the calls already behind the runner stay quiet.
 	for at in level.calls.size():
@@ -189,10 +189,9 @@ func complete() -> void:
 	game.save_progress()
 	play_scene("after")
 
-func failed(reason: String, advice: String) -> void:
+func failed(reason: String) -> void:
 	if not active or game.state == "story_result": return
 	title = reason.trim_suffix(".")
-	detail = advice
 	game.grapple.cancel()
 	game.state = "story_result"
 	game.play_sound("lose")
@@ -201,7 +200,6 @@ func failed(reason: String, advice: String) -> void:
 func absorb_hit() -> bool:
 	if not active or not plating: return false
 	plating = false
-	game.announce("PLATING ABSORBED THE HIT", 3)
 	game.play_sound("land")
 	return true
 

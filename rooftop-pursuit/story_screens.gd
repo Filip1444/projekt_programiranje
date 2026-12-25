@@ -10,6 +10,8 @@ const WIDTH := 960.0
 const MUTED := Color("91a8c6")
 const BRIGHT := Color("e4eeff")
 const CYAN := Color("3ef4f2")
+const AMBER := Color("ffbe51")
+const FILE := preload("res://objectives/archive.gd")
 var menu
 var game
 var living: Array[AtlasTexture] = []
@@ -68,14 +70,29 @@ func menu_screen(panel: Control) -> void:
 		picture(panel, ART.portrait(level.runner), Rect2(pos + Vector2(0, 10), Vector2(60, 60)), false, Color.WHITE if open else Color("1c2740"))
 		menu.label_at(panel, "DISTRICT %d" % (at + 1), pos + Vector2(72, 12), 15, MUTED if open else Color("627084"))
 		menu.label_at(panel, ART.NAMES[level.runner] if open else "?", pos + Vector2(72, 34), 22, ART.COLORS[level.runner] if open else Color("627084"))
-		if level.has("kept") and story.black_file: menu.label_at(panel, "BLACK FILE 7 / 7", pos + Vector2(152, 12), 15, Color("ffbe51"))
 		var button: Button = menu.button_at(panel, level.title if open else "LOCKED", pos + Vector2(-26, 78), Vector2(262, 42), story.play_chapter.bind(at))
 		button.disabled = not open
 		button.set_meta("focus_id", "chapter:%d" % at)
+		if level.has("kept") and story.black_file:
+			var file: Button = menu.button_at(panel, "BLACK FILE 7 / 7", pos + Vector2(124, 6), Vector2(148, 28), func(): game.state = "black_file"; menu.refresh())
+			file.add_theme_font_size_override("font_size", 15)
+			file.add_theme_color_override("font_color", AMBER)
+			file.tooltip_text = "Read the seven names again."
 		button.tooltip_text = level.objective if open else "Clear %s first." % CHAPTERS.LIST[maxi(0, at - 1)].title
 	if story.started():
 		menu.button_at(panel, "START OVER", Vector2(214, 535), Vector2(220, 42), func(): game.state = "story_reset"; menu.refresh())
 	menu.button_at(panel, "BACK", Vector2(14, 535), Vector2(170, 42), game.show_menu)
+
+## Everybody Vesper kept.
+func file_screen(panel: Control) -> void:
+	menu.label_at(panel, "THE BLACK FILE", Vector2(36, 42), 48)
+	for at in FILE.NAMES.size():
+		var who: String = FILE.NAMES[at][0]
+		var y := 128 + at * 55
+		menu.rule_at(panel, Vector2(40, y), 760)
+		menu.label_at(panel, who, Vector2(40, y + 11), 26, AMBER)
+		menu.label_at(panel, FILE.WHO[who], Vector2(210, y + 14), 21, BRIGHT)
+	menu.button_at(panel, "BACK", Vector2(14, 535), Vector2(170, 42), game.story.open_menu, true)
 
 func reset_screen(panel: Control) -> void:
 	menu.label_at(panel, "START THE STORY OVER?", Vector2(36, 80), 48)
@@ -125,7 +142,7 @@ func run_screen(panel: Control) -> void:
 	var paused: bool = game.state == "paused"
 	var level: Dictionary = story.chapter()
 	menu.label_at(panel, "RUN PAUSED" if paused else story.title, Vector2(36, 69), 46)
-	menu.paragraph_at(panel, story.hint() if paused else story.detail, Vector2(40, 139), 1000, 21)
+	if paused: menu.paragraph_at(panel, story.hint(), Vector2(40, 139), 1000, 21)
 	if paused: menu.button_at(panel, "RESUME", Vector2(14, 225), Vector2(440, 58), game.resume_run, true)
 	menu.button_at(panel, "RETRY FROM CHECKPOINT" if story.checkpoint > 0 else "RETRY DISTRICT", Vector2(14, 286 if paused else 225), Vector2(440, 58), story.retry, not paused)
 	menu.button_at(panel, "STORY MENU", Vector2(14, 350 if paused else 300), Vector2(440, 52), story.open_menu)

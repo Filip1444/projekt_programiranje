@@ -51,32 +51,25 @@ func windup(kind: String, end_x: float, y: float, remaining: float) -> void:
 	if last <= start_x: return
 	var late := remaining <= 0.22
 	var tint := attack_color(kind)
-	var caption_text := ""
 	match kind:
 		"sniper":
-			caption_text = "SLIDE"
 			game.draw_line(Vector2(start_x, y), Vector2(end_x, y), Color(tint, 0.63), 2)
 			for mark in range(start_x + 12, last, 54):
 				game.draw_rect(Rect2(mark, y - 5, 2, 10), tint)
 		"lane_drone":
-			caption_text = "JUMP"
 			for mark in range(start_x, last - 8, 35):
 				game.draw_polyline(PackedVector2Array([Vector2(mark, y + 3), Vector2(mark + 4, y - 2), Vector2(mark + 8, y + 3)]), tint, 2)
 		"heavy":
-			caption_text = ""
 			var spread := clampf(remaining * 5.0, 2.0, 7.0)
 			for offset in [-spread, spread]:
 				game.draw_line(Vector2(start_x, y + offset), Vector2(end_x, y + offset), Color(tint, 0.66), 2)
 		"shield", "shield_support":
-			caption_text = "SHIELD OPEN" if kind == "shield" else "SHIELD OFFLINE"
 			for mark in range(start_x, last - 10, 32):
 				game.draw_rect(Rect2(mark, y, 10, 2), Color(tint, 0.62))
 		_:
 			for mark in range(start_x, last - 9, 20):
 				game.draw_rect(Rect2(mark, y, 9, 2), Color(tint, 0.8))
 	if late: game.draw_rect(Rect2(end_x - 4, y - 4, 8, 8), tint)
-	if not caption_text.is_empty():
-		game.text_at(caption_text, Vector2(maxf(start_x + 12, end_x - 114), y - (26 if kind == "lane_drone" else 16)), 15, Color.WHITE if game.controls.contrast else tint)
 
 func attack_color(kind: String) -> Color:
 	match kind:

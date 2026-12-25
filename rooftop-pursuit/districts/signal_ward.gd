@@ -109,15 +109,13 @@ func configure() -> void:
 	tower_sprite = ""
 	snare_skin = ""
 	collect_name = "NAMES"
-	collect_words = "NAME RECOVERED"
 	stumble_words = "THE WARD READ YOU"
 	boss_armor = ROUNDS.size()
-	boss_stumble = ["REGISTERED", "Copies in the air: slide. Copies on the roof: jump. Entangle just before the deep scan closes."]
+	boss_stumble = "REGISTERED"
 	ledge_post = Color("2f2d47")
 	backdrop_fill = Color("0f0e1a")
 	late_tint = Color("a99fd0")
 	roof_edge = Color("6f6a94")
-	boss_watch = "What did it see you do?"
 	hints = [
 		[100, 1010, "slide"], [1050, 1500, "Press {jump} to vault the kiosk."], [2350, 2920, "slide"], [2930, 3450, "slide"],
 		[4500, 5200, "Jump onto the canopy. It throws you high."], [5950, 6550, "slide"],
@@ -219,11 +217,9 @@ func update_boss(dt: float, body: Rect2) -> void:
 func _blank_row() -> void:
 	break_armor(boss_at() + Vector2(-14, -70))
 	if armor > 0:
-		game.announce("BLANK ROW  /  %d TO GO" % armor, 3)
 		set_mode("glitch")
 	else:
 		copies.clear()
-		game.announce("REGISTRAR IS DOWN", 3)
 		set_mode("down")
 
 ## The nearest copy still ahead of the runner, or {}.
@@ -264,14 +260,14 @@ func _draw_beam(beam: Dictionary, camera: float) -> void:
 	if x > 1270:
 		# Still outside: the edge of the screen lights up and says where to go.
 		var pulse: float = 0.6 + 0.4 * sin(game.clock * 14) if game.motion_enabled else 1.0
-		for band in 3: game.draw_rect(Rect2(1280 - 10 * (band + 1), 76, 10 * (band + 1), foot - 76), danger(0.16 * pulse))
-		game.draw_rect(Rect2(1276, 76, 4, foot - 76), danger(0.9 * pulse))
+		for band in 3: game.draw_rect(Rect2(1280 - 10 * (band + 1), 0, 10 * (band + 1), foot), danger(0.16 * pulse))
+		game.draw_rect(Rect2(1276, 0, 4, foot), danger(0.9 * pulse))
 		game.markers.chevron(Vector2(1256, game.FLOOR - 14), Vector2.DOWN, AMBER)
 		return
 	if x < -40: return
 	var fade := 0.4 if beam.hit or ahead < -60 else 1.0
-	for band in [[34.0, 0.10], [BEAM_WIDTH, 0.24], [8.0, 0.42]]: game.draw_rect(Rect2(x - band[0] / 2, 76, band[0], foot - 76), danger(band[1] * fade))
-	game.draw_rect(Rect2(x - 1, 76, 2, foot - 76), Color(1, 0.92, 0.95, 0.95 * fade))
+	for band in [[34.0, 0.10], [BEAM_WIDTH, 0.24], [8.0, 0.42]]: game.draw_rect(Rect2(x - band[0] / 2, 0, band[0], foot), danger(band[1] * fade))
+	game.draw_rect(Rect2(x - 1, 0, 2, foot), Color(1, 0.92, 0.95, 0.95 * fade))
 	var roll: float = fposmod(game.clock * 90, 36) if game.motion_enabled else 0.0
 	for y in range(80 + int(roll), int(foot) - 4, 36): game.draw_rect(Rect2(x - 10, y, 20, 2), Color(1, 0.75, 0.84, 0.8 * fade))
 	# The lens at the foot shows exactly how low the beam reaches.
@@ -313,24 +309,25 @@ func _draw_scan(lens: Vector2) -> void:
 	for corner in [[frame.position, 1, 1], [Vector2(frame.end.x, frame.position.y), -1, 1], [Vector2(frame.position.x, frame.end.y), 1, -1], [frame.end, -1, -1]]:
 		game.draw_line(corner[0], corner[0] + Vector2(20 * corner[1], 0), color, 4)
 		game.draw_line(corner[0], corner[0] + Vector2(0, 20 * corner[2]), color, 4)
-	var words := "SCANNING" if copies_wanted() == 1 else "SCANNING %d / %d" % [seen.size() + 1, copies_wanted()]
-	game.text_at(words, Vector2(292, 384), 22, Color.WHITE if game.controls.contrast else Color("ffb3c6"))
+	# One box for each pose it wants.
+	for pip in copies_wanted(): game.draw_rect(Rect2(292 + pip * 20, 376, 14, 14), color, pip < seen.size(), -1.0 if pip < seen.size() else 2.0)
 
 func _draw_deep(lens: Vector2) -> void:
 	# Lines close in from the top and the roof; when they meet, everything is read.
 	var t := clampf(mode_time / DEEP, 0, 1)
 	var middle := 298.0
 	var reach := (middle - 76) * t
-	game.draw_rect(Rect2(0, 76, 1280, reach), danger(0.06 + 0.12 * t))
+	game.draw_rect(Rect2(0, 0, 1280, reach + 76), danger(0.06 + 0.12 * t))
 	game.draw_rect(Rect2(0, game.FLOOR - reach, 1280, reach), danger(0.06 + 0.12 * t))
+	# The closing lines turn mint once Entanglement would outlast them.
+	var edge: Color = game.MINT if DEEP - mode_time < game.ENTANGLED and game.entangle_ready() else danger(0.9)
 	for side in [76 + reach, game.FLOOR - reach]:
-		game.draw_line(Vector2(0, side), Vector2(1280, side), danger(0.9), 4)
+		game.draw_line(Vector2(0, side), Vector2(1280, side), edge, 4)
 		game.draw_line(Vector2(0, side), Vector2(1280, side), Color(1, 0.92, 0.95, 0.9), 1)
 	for row in range(1, 9):
 		var off := reach * row / 9
 		for y in [76 + off, game.FLOOR - off]: game.draw_line(Vector2(0, y), Vector2(1280, y), danger(0.10 + 0.16 * t), 1)
 	for ring in 3: game.draw_arc(lens, 30 + ring * 16 + 20 * t, 0, TAU, 6, danger(0.7 - ring * 0.2), 3)
-	game.text_at("DEEP SCAN  %.1f" % maxf(0, DEEP - mode_time), Vector2(556, 150), 26, Color.WHITE if game.controls.contrast else (game.MINT if DEEP - mode_time < game.ENTANGLED and game.entangle_ready() else Color("ffb3c6")))
 
 func _sprite(move: String, frame_time: float, pos: Vector2, tint: Color = Color.WHITE) -> void:
 	draw_cell(REGISTRAR_SHEET, CELL, MOVES[move][0], int(frame_time) % MOVES[move][1], pos, tint)
@@ -365,4 +362,4 @@ func draw_boss(camera: float) -> void:
 	if flash > 0:
 		var power := clampf(flash / FLASH, 0, 1)
 		if mode in ["scan", "stamp"]: game.draw_rect(Rect2(280, 412, 120, game.FLOOR - 412), Color(1, 0.94, 0.97, 0.75 * power))
-		else: game.draw_rect(Rect2(0, 76, 1280, game.FLOOR - 76), Color(PALE if blank_flash else Color("ff9ab4"), (0.45 if game.motion_enabled else 0.25) * power))
+		else: game.draw_rect(Rect2(0, 0, 1280, game.FLOOR), Color(PALE if blank_flash else Color("ff9ab4"), (0.45 if game.motion_enabled else 0.25) * power))

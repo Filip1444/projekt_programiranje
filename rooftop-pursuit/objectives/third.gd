@@ -27,9 +27,7 @@ var game: Node2D
 var name := ""
 ## What to do, on the card at the start.
 var brief := ""
-var advice := "Watch the arrows on each obstacle."
 var done_words := "DONE"
-var label := ""
 var goal := 1
 ## [length, [[x in the row, kind, ...], ...]] with the kinds of a district's course.
 var rows: Array = []
@@ -109,8 +107,7 @@ func _complete() -> void:
 	level.towers = level.towers.filter(func(tower: Dictionary) -> bool: return tower.x < edge)
 	level.snares.clear()
 	level.pieces.list = level.pieces.list.filter(func(piece: Dictionary) -> bool: return piece.from < edge)
-	if leave_time() <= 0: game.announce(done_words, 3)
-	else: game.notice_time = 0
+	game.notice_time = 0
 	game.play_sound("drone_down")
 
 func fell() -> bool:
@@ -128,10 +125,9 @@ func fell() -> bool:
 	game.grounded = true
 	return true
 
-func one_more(words: String) -> void:
+func one_more() -> void:
 	count += 1
 	game.play_sound("pickup")
-	if count < goal: game.announce("%s  %d / %d" % [words, count, goal], 2)
 
 # --- Shared drawing ------------------------------------------------------
 
@@ -143,7 +139,6 @@ func draw_card() -> void:
 	if over and leave_time() > 0:
 		_card("DISTRICT CLEAR", game.story.chapter().title, done_words, clampf((over_time - 0.45) / 0.2, 0, 1), over_time)
 		if veil() > 0: game.draw_rect(Rect2(0, 0, 1280, 720), Color(0.01, 0.012, 0.03, veil()))
-	elif clock <= CARD: _card("OBJECTIVE 3", name, level.with_keys(brief), clampf(clock / 0.2, 0, 1) * clampf((CARD - clock) / 0.4, 0, 1), clock)
 
 func _card(small: String, big: String, below: String, shown: float, age: float) -> void:
 	if shown <= 0: return
@@ -173,14 +168,13 @@ func draw_rail(camera: float) -> void:
 		if x >= start: game.draw_texture(beam, Vector2(roundf(x), RAIL))
 		x += 96
 
-## A bar under the status strip. It turns red past `alarm`.
-func draw_gauge(words: String, part: float, color: Color, alarm: bool) -> void:
+## A bar where a boss has its health. It turns red past `alarm`.
+func draw_gauge(part: float, color: Color, alarm: bool) -> void:
 	if clock < CARD: return
-	var area := Rect2(460, 158, 360, 14)
+	var area := Rect2(400, 32, 480, 14)
 	var face := tint(DANGER if alarm else color)
 	if alarm and game.motion_enabled and int(game.clock * 6) % 2: face = Color("ffd0dc")
-	_centered(words, 150, 15, face)
 	game.draw_rect(area.grow(3), DARK)
 	game.draw_rect(area, Color("263651"))
 	game.draw_rect(Rect2(area.position, Vector2(area.size.x * clampf(part, 0, 1), area.size.y)), face)
-	for notch in range(1, 10): game.draw_rect(Rect2(area.position.x + notch * 36, area.position.y, 2, area.size.y), DARK)
+	for notch in range(1, 10): game.draw_rect(Rect2(area.position.x + notch * 48, area.position.y, 2, area.size.y), DARK)

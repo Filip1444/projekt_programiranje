@@ -34,9 +34,7 @@ var turns := 0
 func configure() -> void:
 	name = "THE BLACK FILE"
 	brief = "Read each name before it goes. Jump for the upper letter, stay down for the lower."
-	advice = "Remember the name. Jump for the upper letter, or stay on the ground for the lower one."
 	done_words = "Every name is back."
-	label = "NAMES"
 
 func begin() -> void:
 	# The names saved on the way down, or the ones Vesper read in the packet.
@@ -50,6 +48,8 @@ func begin() -> void:
 
 func word() -> String: return NAMES[mini(count, NAMES.size() - 1)][0]
 func holes() -> Array: return NAMES[mini(count, NAMES.size() - 1)][1]
+## The name counts from the moment it is whole, while its story is on the screen.
+func counter() -> String: return "%d / %d" % [mini(goal, count + int(phase == "whole")), goal]
 func progress() -> float: return clampf((count + float(hole) / holes().size()) / goal, 0, 1) if not over else 1.0
 
 func _phase(next: String) -> void:
@@ -97,7 +97,6 @@ func _take(upper: bool) -> void:
 	game.play_sound("pickup")
 	if hole < holes().size(): _offer(NEXT)
 	else:
-		game.announce("%s IS BACK  %d / %d" % [word(), count + 1, goal], 2)
 		_phase("whole")
 
 func hint() -> String:
@@ -112,7 +111,7 @@ func draw_back(camera: float) -> void:
 	if over: out *= clampf(1 - (over_time - 1.2) / 0.8, 0, 1)
 	for column in 32:
 		if out < 1 and out <= posmod(column * 13, 32) / 32.0: continue
-		game.draw_rect(Rect2(column * 40, 76, 40, 464), Color("111015"))
+		game.draw_rect(Rect2(column * 40, 0, 40, 540), Color("111015"))
 	if out < 1: return
 	for layer in [[0.12, 620.0, Color("1d1b1e"), Color("2b282a"), 0.0], [0.34, 860.0, Color("2a2724"), Color("3f3a33"), 40.0]]:
 		var gap: float = layer[1]

@@ -55,7 +55,7 @@ func rules() -> void:
 	game.x = 10150
 	game.obstacles.clear()
 	until(func() -> bool: return level.packet_x == INF, false, 60)
-	check(level.packet_x == INF and game.notice == "PACKET RECOVERED", "the packet is won back at the end of the freight")
+	check(level.packet_x == INF, "the packet is won back at the end of the freight")
 
 	# Every covered obstacle is in full view for 1.2 s, and the arrow comes in time.
 	enter(2)
@@ -63,6 +63,7 @@ func rules() -> void:
 	var least := INF
 	var covered := 0
 	var frames := 0
+	var words: Array[int] = []
 	while game.x < 32900 and frames < 4000:
 		frames += 1
 		level.strikes = 3
@@ -77,9 +78,23 @@ func rules() -> void:
 			elif bar.age >= 0 and not bar.has("counted"):
 				bar["counted"] = true
 				covered += 1
+				words.append(bar.word)
 				least = minf(least, shown[obstacle.x])
 				if bar.from > obstacle.x or bar.to < obstacle.x + wide: check(false, "a folder covers its whole obstacle")
 	check(covered == 11 and least >= 1.18, "%d covered obstacles, each shown for at least %.2f s" % [covered, least])
+	var used := {}
+	for word in words: used[word] = true
+	check(used.size() == 4 and range(1, words.size()).all(func(i: int) -> bool: return words[i] != words[i - 1]), "all four stamps turn up and never twice in a row: %s" % [words])
+	var alike := true
+	for at_x in range(20000, 33000, 90):
+		var low: Array[Dictionary] = []
+		var high: Array[Dictionary] = []
+		level.REDACTION.last_word = 0
+		level.REDACTION.add(low, {"x": float(at_x), "kind": "crate"})
+		level.REDACTION.last_word = 0
+		level.REDACTION.add(high, {"x": float(at_x), "kind": "beam"})
+		alike = alike and low[0].word == high[0].word
+	check(alike, "the word never tells what is inside")
 	check(level.REMEMBER / 345.0 > 0.7, "Dispatch's arrow leaves time to act")
 
 	# Shears and roller: one safe answer each.

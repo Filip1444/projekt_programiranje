@@ -437,21 +437,40 @@ def folder():
     a.outline(); a.save("folder"); return a
 
 
-def redacted():
-    """The word that lands on it a moment later."""
+def stamped(name, size, turn, style, seed):
+    """A word that lands on the folder a moment later. All share one ink; the frame and tilt differ."""
     from PIL import ImageDraw, ImageFont
-    font = ImageFont.truetype(str(ASSETS / "vendor/rajdhani/Rajdhani-Bold.ttf"), 38); w, h = 172, 44; rng = random.Random(4)
+    font = ImageFont.truetype(str(ASSETS / "vendor/rajdhani/Rajdhani-Bold.ttf"), size); w, h = 172, 44; rng = random.Random(seed)
     word = Image.new("L", (w, h)); d = ImageDraw.Draw(word); d.fontmode = "1"
-    d.rectangle((0, 0, w - 1, h - 1), outline=255, width=3); d.rectangle((5, 5, w - 6, h - 6), outline=255, width=1); d.text((w / 2, h / 2 + 1), "REDACTED", font=font, fill=255, anchor="mm")
-    word = word.rotate(11, Image.NEAREST, expand=True); a = Art(*word.size); ink = word.load()
+    if style == "solid":  # The letters are left out of a block of ink.
+        d.rectangle((0, 0, w - 1, h - 1), outline=255, width=2); d.rectangle((4, 4, w - 5, h - 5), fill=255)
+    elif style == "rails":  # Two heavy lines, open at the ends.
+        for y in (0, h - 5): d.rectangle((0, y, w - 1, y + 4), fill=255)
+        for y in (7, h - 8): d.rectangle((0, y, w - 1, y), fill=255)
+    elif style == "bits":  # The frame is a row of ones and noughts.
+        d.rectangle((5, 5, w - 6, h - 6), outline=255, width=1)
+        for x in range(0, w, 6):
+            for y in (0, h - 3): d.rectangle((x, y, x + (3 if rng.random() < .5 else 1), y + 2), fill=255)
+        for y in range(6, h - 6, 6):
+            for x in (0, w - 3): d.rectangle((x, y, x + 2, y + (3 if rng.random() < .5 else 1)), fill=255)
+    else:
+        d.rectangle((0, 0, w - 1, h - 1), outline=255, width=3); d.rectangle((5, 5, w - 6, h - 6), outline=255, width=1)
+    d.text((w / 2, h / 2 + 1), name.upper(), font=font, fill=0 if style == "solid" else 255, anchor="mm")
+    word = word.rotate(turn, Image.NEAREST, expand=True); a = Art(*word.size); ink = word.load()
     for y in range(a.h):
         for x in range(a.w):
             if ink[x, y] and rng.random() > .05: a.dot(x, y, ALARM[2] if (x * 3 + y * 5) % 23 else ALARM[1])
-    a.save("redacted"); return a
+    a.save(name); return a
+
+
+def redacted(): return stamped("redacted", 38, 11, "frame", 4)
+def confidential(): return stamped("confidential", 30, -8, "rails", 5)
+def censored(): return stamped("censored", 38, 7, "solid", 6)
+def encrypted(): return stamped("encrypted", 35, -11, "bits", 7)
 
 
 def main():
-    for draw in (far, mid, near, roof, car, boxes, trolley, lamp, stamp, shelf, signal, tube, cabinet, papers, parcel, rail, roller, folder, redacted): draw()
+    for draw in (far, mid, near, roof, car, boxes, trolley, lamp, stamp, shelf, signal, tube, cabinet, papers, parcel, rail, roller, folder, redacted, confidential, censored, encrypted): draw()
     door(False); door(True); signal(True)
 
 

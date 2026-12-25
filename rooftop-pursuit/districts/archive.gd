@@ -129,15 +129,13 @@ func configure() -> void:
 	snare_skin = "stamp"
 	extra_sprites = ["car", "packet", "rail", "roller"]
 	collect_name = "FILES"
-	collect_words = "FILE SAVED"
 	stumble_words = "FILED AND FORGOTTEN"
 	boss_armor = 4
-	boss_stumble = ["REDACTED", "It shows every row once before it files it."]
+	boss_stumble = "REDACTED"
 	ledge_post = Color("1b2f27")
 	backdrop_fill = Color("030706")
 	roof_edge = Color("3a5b4c")
 	late_tint = Color("8fae9c")
-	lessons = 0
 	quiet_boss = true
 	hints = [
 		[100, 940, "slide"], [950, 1640, "Hold {jump} to clear the gap between two cars."], [1800, 2150, "Press {jump} to vault the boxes."],
@@ -158,7 +156,6 @@ func place(item: Array) -> bool:
 func update_extra(dt: float, _body: Rect2) -> void:
 	if game.x >= packet_x - 20:
 		packet_x = INF
-		game.announce("PACKET RECOVERED", 3)
 		game.play_sound("pickup")
 		game.burst(Vector2(game.x + 30, game.FLOOR - 30), 18, PAPER)
 	while not strips.is_empty() and game.x > strips[0].x - 1200:
@@ -235,7 +232,6 @@ func _steal() -> void:
 	if want <= stolen: return
 	for k in range(stolen, want): flights.append({"file": k, "age": -0.12 * (k - stolen)})
 	stolen = want
-	game.announce("IT REDACTED YOUR FILES  /  %d OF %d" % [stolen, delivered], 3)
 	game.play_sound("drone_down")
 
 func _place_for(name: String) -> Vector2:
@@ -276,17 +272,14 @@ func update_boss(dt: float, body: Rect2) -> void:
 
 func _again() -> void:
 	# A row that caught the runner stays on file. The same one comes back.
-	game.announce("IT KEPT THE FILE", 3)
 	_plan(0.8)
 
 func _jam() -> void:
 	break_armor(Vector2(game.x - 340 + at.x - 40, at.y + 40))
 	for bar in bars: REDACTION.tear(bar)
 	if armor > 0:
-		game.announce("PAPER JAM  /  %d TO GO" % armor, 3)
 		set_mode("jam")
 		return
-	game.announce("REDACTOR IS DOWN", 3)
 	set_mode("down")
 
 # --- Drawing -------------------------------------------------------------
@@ -426,9 +419,9 @@ func _draw_flights(pos: Vector2) -> void:
 func draw_status() -> void:
 	super()
 	if not in_boss() or delivered <= 0: return
-	game.hud_text("YOUR FILES", Vector2(880, 24), 14, game.hud.MUTED)
+	game.hud.plate(delivered * 20 + 46, true, PAPER)
 	for k in delivered:
-		var sheet := Rect2(880 + k * 20, 35, 15, 20)
+		var sheet := Rect2(1252 - (delivered - k) * 20 + 5, 670, 15, 20)
 		game.draw_rect(sheet, INK if k < stolen else PAPER)
 		game.draw_rect(sheet, DANGER if k < stolen else PAPER, false, 1)
 		if k >= stolen: for line in 3: game.draw_rect(Rect2(sheet.position + Vector2(3, 4 + line * 5), Vector2(9, 2)), Color("6d6245"))

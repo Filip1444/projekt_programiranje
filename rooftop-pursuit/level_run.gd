@@ -26,7 +26,7 @@ func setup() -> void:
 	game.district_course.setup(game.story.checkpoint, game.story.parcels)
 	finish_x = game.district_course.sections[-1]
 
-func fail(reason: String) -> void: game.story.failed(reason, hint())
+func fail(reason: String) -> void: game.story.failed(reason)
 
 func update(dt: float) -> void:
 	if active and game.state == "running": game.district_course.update(dt)

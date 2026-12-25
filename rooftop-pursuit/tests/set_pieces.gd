@@ -2,6 +2,9 @@ extends SceneTree
 ## Set pieces, timing cues and boss prompts. Run with "-- --shots" (and a window) for screenshots.
 
 const STEP := 1.0 / 60
+## Where a full jump works, measured from the edge or the wall.
+const GAP := Vector2(-100, 0)
+const WALL := Vector2(-116, -18)
 var failures := 0
 var game
 var level
@@ -99,12 +102,12 @@ func windows() -> void:
 		enter(0)
 		var gap: Vector2 = game.gaps[0]
 		game.obstacles.clear()
-		check(jump_from(lerpf(gap.x + game.cues.GAP.x, gap.x + game.cues.GAP.y - 6, part), gap.x - 300, gap.y + 90, func() -> bool: return game.y <= game.FLOOR), "gap cue, %d%% through the window" % (part * 100))
+		check(jump_from(lerpf(gap.x + GAP.x, gap.x + GAP.y - 6, part), gap.x - 300, gap.y + 90, func() -> bool: return game.y <= game.FLOOR), "gap cue, %d%% through the window" % (part * 100))
 		enter(0)
 		var route: Dictionary = game.routes[0]
 		game.obstacles.clear()
 		game.gaps.clear()
-		check(jump_from(lerpf(route.start + 90 + game.cues.WALL.x, route.start + 90 + game.cues.WALL.y - 6, part), route.start - 200, route.start + 330, func() -> bool: return route.wallrun and game.y < game.FLOOR - 100), "wall cue, %d%% through the window" % (part * 100))
+		check(jump_from(lerpf(route.start + 90 + WALL.x, route.start + 90 + WALL.y - 6, part), route.start - 200, route.start + 330, func() -> bool: return route.wallrun and game.y < game.FLOOR - 100), "wall cue, %d%% through the window" % (part * 100))
 		enter(3)
 		var lift: Dictionary = level.pieces.list[0]
 		var slip: Dictionary = lift.parts[0]
@@ -127,16 +130,28 @@ func windows() -> void:
 						pressed = true
 					game.simulate(STEP, false, true, true)
 				check(game.state == "running" and game.y < game.FLOOR + 110, "%s cue, %d%% through the window" % [piece.kind, part * 100])
+	keys()
+
+## A key shows up the first time it is needed, and never again once pressed.
+func keys() -> void:
+	game.story.furthest = 0
+	game.cues.learned.clear()
 	enter(0)
-	game.x = game.gaps[0].x - 300
-	check(not game.cues.next().is_empty() and not game.cues.ready(game.cues.next()), "the cue waits before the window")
-	game.x = game.gaps[0].x - 50
-	check(game.cues.ready(game.cues.next()), "and lights up inside it")
-	game.obstacles.append({"x": game.x + 20, "kind": "crate", "skin": "stall", "hit": false, "passed": false})
-	check(game.cues.next().is_empty(), "an obstacle in between comes first")
-	enter(0, 2)
-	game.x = 26600
-	check(game.cues.next().is_empty(), "practised moves get no cue")
+	game.story.furthest = 0
+	game.obstacles.clear()
+	game.gaps.clear()
+	game.x = 500
+	check(game.cues.needed() == "", "an empty roof asks for nothing")
+	game.obstacles.append({"x": 700.0, "kind": "crate", "skin": "stall", "hit": false, "passed": false})
+	check(game.cues.needed() == "jump", "the first stall shows the jump key")
+	game.obstacles[0].kind = "beam"
+	check(game.cues.needed() == "slide", "the first sign shows the slide key")
+	game.simulate(STEP, false, false, true)
+	for frame in 3: game.simulate(STEP, true)
+	check(game.cues.learned.has("slide") and game.cues.needed() == "", "sliding once is enough")
+	game.cues.learned.clear()
+	game.story.furthest = 1
+	check(game.cues.needed() == "", "a player who has finished the district sees no keys at all")
 
 ## Whatever the screen says, doing it at once must be right.
 func honest() -> void:
@@ -241,36 +256,6 @@ func _next_thing() -> String:
 	return found
 
 func prompts() -> void:
-	enter(0, 3)
-	check(level.lessons == 3, "the first boss explains the most")
-	for turn in 4:
-		level.attack = "low"
-		level.set_mode("warn")
-		var told: bool = level.spelled_out()
-		check(told == (turn < 3) and (level.hint() == level.boss_watch) == (turn == 3), "TRACE's claw, time %d: %s" % [turn + 1, "explained" if told else "on your own"])
-		level.set_mode("strike")
-		level.set_mode("hover")
-	level.set_mode("warn")
-	level.set_mode("strike")
-	level.hurt("TEST")
-	level.set_mode("hover")
-	level.set_mode("warn")
-	check(level.spelled_out(), "being hit brings the explanation back")
-	level.set_mode("strike")
-	level.set_mode("hover")
-	level.set_mode("warn")
-	check(not level.spelled_out(), "once")
-	level.set_mode("hover")
-	game.story.retry()
-	level.attack = "low"
-	level.set_mode("warn")
-	check(not level.spelled_out(), "a retry does not start the lesson over")
-	var last := 9
-	for slot in 7:
-		enter(slot, 3)
-		if level.quiet_boss: continue
-		check(level.lessons <= last, "%s explains no more than the boss before" % game.story.chapter().title)
-		last = level.lessons
 	# REDACTOR says nothing at all, not even after a hit.
 	enter(4, 3)
 	for move in ["warn", "strike", "stamp", "redact", "jam", "hang"]:
@@ -280,7 +265,7 @@ func prompts() -> void:
 			level.strikes = 3
 			level.mode = move
 			level.hurt("TEST")
-			check(level.hint() == "" and not level.spelled_out(), "REDACTOR's %s, %s: no instructions" % [move, lane])
+			check(level.hint() == "", "REDACTOR's %s, %s: no instructions" % [move, lane])
 
 func openings() -> void:
 	var seen := {}
@@ -314,7 +299,6 @@ func shots() -> void:
 		await shot(want[0])
 	for turn in [0, 3]:
 		enter(0, 3)
-		level.taught["low"] = turn
 		level.attack = "low"
 		level.distance = level.REST
 		level.height = 62

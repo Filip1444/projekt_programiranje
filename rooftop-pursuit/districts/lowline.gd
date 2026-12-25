@@ -28,7 +28,7 @@ const CHAPTER := {
 		["dispatch", "That is also why it can't predict you. Visor down, stay on the roofs, and be gone before dark. Please."]
 	],
 	"calls": [
-		{"x": 130, "who": "dispatch", "line": "A parcel over a door means somebody is\nwaiting. Drop it as you pass."},
+		{"x": 130, "who": "dispatch", "line": "A parcel over a door means somebody is\nwaiting. Some of them for years."},
 		{"x": 6350, "who": "vesper", "line": "Aw, there's old Mirela! Six years stuck\nin that block and she always waves"},
 		{"x": 11120, "who": "dispatch", "line": "Permit line. Every gate asks who you\nare. Don't be there to answer."},
 		{"x": 16150, "who": "dispatch", "mood": "panicked", "line": "Down. Get DOWN! That's no patrol,\nthey don't make patrols that b—"},
@@ -100,9 +100,7 @@ func configure() -> void:
 	extra_sprites = ["watertank", "swell", "wash", "foam", "bore", "spray", "loose", "market_back", "market_front", "market_shutter"]
 	high_skins = ["laundry", "sign", "scanner"]
 	climb_skins = ["stall", "turnstile", "aircon"]
-	boss_stumble = ["TRACE CAUGHT YOU", "Dodge the claws, then lead its charge into the marked trap."]
-	lessons = 3
-	boss_watch = "Watch its claws."
+	boss_stumble = "TRACE CAUGHT YOU"
 	hints = [
 		[100, 760, "Press {jump} to vault the stall."], [900, 1420, "slide"], [1500, 2100, "Hold {jump} at the roof edge for a long jump."],
 		[3000, 3700, "Jump onto the awning. It throws you high."], [4950, 5700, "Hold {jump} to run up the wall."],
@@ -184,17 +182,14 @@ func update_boss(dt: float, body: Rect2) -> void:
 
 func _dodge() -> void:
 	# Hitting your own trap saves TRACE. The same trap comes round again.
-	game.announce("IT GOT PAST THE TRAP", 3)
 	set_mode("dodge")
 
 func _crash() -> void:
 	break_armor(Vector2(game.x - distance + 50, game.FLOOR - height))
 	trap["broken"] = true
 	if armor > 0:
-		game.announce("DIRECT HIT  /  %d TO GO" % armor, 3)
 		set_mode("crash")
 		return
-	game.announce("TRACE IS DOWN", 3)
 	set_mode("down")
 	down_x = game.x + 1250
 
@@ -202,23 +197,22 @@ func _crash() -> void:
 func incoming() -> Dictionary:
 	var edge: float = game.x + 1280 - game.view_x
 	var found := {}
-	var things: Array = game.obstacles.map(func(o: Dictionary) -> Dictionary: return {"x": o.x, "up": o.kind != "beam"})
-	for tower in towers: things.append({"x": tower.x, "up": true})
+	var things: Array = game.obstacles.map(func(o: Dictionary) -> Dictionary: return {"x": o.x, "up": o.kind != "beam", "art": o.skin})
+	for tower in towers: things.append({"x": tower.x, "up": true, "art": tower_sprite})
 	for thing in things:
 		if thing.x > edge - 20 and thing.x < edge + 420 and (found.is_empty() or thing.x < found.x): found = thing
 	return found
 
+## A picture of the thing, not an arrow: arrows are for what has to be done now.
 func _draw_incoming() -> void:
 	if mode == "down": return
 	var next := incoming()
 	if next.is_empty(): return
-	var near := clampf(1 - (next.x - game.x - 1280 + game.view_x) / 420.0, 0, 1)
-	var tint: Color = Color.WHITE if game.controls.contrast else AMBER
-	var box := Rect2(1218, game.FLOOR - (74 if next.up else 122), 46, 58)
-	game.draw_rect(box, Color("0a1021", 0.9))
-	game.draw_rect(box, tint, false, 2)
-	game.draw_rect(Rect2(box.position + Vector2(0, 54), Vector2(46 * near, 4)), tint)
-	for k in 2: game.markers.chevron(box.get_center() + Vector2(0, (6 if next.up else -14) + k * (-12 if next.up else 12)), Vector2.UP if next.up else Vector2.DOWN, AMBER)
+	var tint: Color = Color.WHITE if game.controls.contrast else Color("8fa3c8")
+	var box: Rect2 = game.markers.beyond(game.FLOOR - (74 if next.up else 122), 1 - (next.x - game.x - 1280 + game.view_x) / 420.0, tint)
+	var art: Texture2D = sprites[next.art]
+	var size := art.get_size() * minf(1, minf(74 / art.get_size().x, 72 / art.get_size().y))
+	game.draw_texture_rect(art, Rect2((box.get_center() - size / 2 - Vector2(0, 2)).round(), size.round()), false, Color(1.25, 1.25, 1.35))
 
 func trap_text() -> String:
 	match trap_name():

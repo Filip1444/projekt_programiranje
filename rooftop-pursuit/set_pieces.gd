@@ -11,8 +11,6 @@ extends RefCounted
 ## Everything moves by the runner's position, never by random numbers.
 
 const KINDS := ["flood", "collapse", "scan", "lift", "junction", "convoy", "dark"]
-const TITLES := {"flood": "THE TANK GAVE WAY", "collapse": "THE BRIDGE IS GOING", "scan": "THE LONG SCAN", "lift": "FREIGHT LIFT GOING DOWN",
-	"junction": "TRACKS CHANGING", "convoy": "CARRIERS CROSSING", "dark": "LIGHTS OUT"}
 const DRIFT := 0.55
 const SLAB_HOLD := 0.38
 const SLAB_FALL := 900.0
@@ -147,7 +145,6 @@ func update(dt: float, body: Rect2) -> void:
 		piece.clock += dt
 		if not piece.begun and game.x >= piece.from - (720 if piece.kind == "flood" and brink(piece) != -INF else 380):
 			piece.begun = true
-			game.announce(TITLES[piece.kind], 2)
 			game.play_sound("drone_down" if piece.kind in ["flood", "collapse"] else "phase")
 			if game.motion_enabled and piece.kind in ["flood", "collapse", "lift", "junction"]: game.shake = maxf(game.shake, 5)
 		match piece.kind:
@@ -165,8 +162,7 @@ func update(dt: float, body: Rect2) -> void:
 				if game.motion_enabled: piece.depth += dt * (980.0 if slipping else 300.0)
 				if slipping != piece.get("slipping", false):
 					piece["slipping"] = slipping
-					if slipping: game.announce("THE BRAKES SLIPPED", 3)
-					elif game.motion_enabled: game.shake = 8
+					if not slipping and game.motion_enabled: game.shake = 8
 					game.play_sound("phase" if slipping else "land")
 			"junction":
 				if not piece.hit and game.entangled_time <= 0 and body.intersects(block_rect(piece)):
@@ -179,28 +175,36 @@ func update(dt: float, body: Rect2) -> void:
 						level.hurt("HIT THE INSPECTION ARCH")
 	list = list.filter(func(piece: Dictionary) -> bool: return piece.to > game.x - 1300)
 
-# --- Timing cues: [from x, to x, words] ----------------------------------
+# --- Where a jump works: [from x, to x] ----------------------------------
 
-func cues() -> Array:
+func cues(kinds: Array = ["lift", "collapse", "convoy", "scan"]) -> Array:
 	var found := []
 	for piece in list:
+		if piece.kind not in kinds: continue
 		match piece.kind:
 			"lift":
-				for slip in piece.parts: found.append([slip.tower - 330.0, slip.tower - 190.0, "HOLD"])
+				for slip in piece.parts: found.append([slip.tower - 330.0, slip.tower - 190.0])
 			"collapse":
-				for slab in piece.parts.slice(0, 2): found.append([slab.x + slab.w - 105, slab.x + slab.w, "HOLD"])
+				for slab in piece.parts.slice(0, 2): found.append([slab.x + slab.w - 105, slab.x + slab.w])
 			"convoy":
 				for part in piece.parts.slice(0, 2):
 					if part.bar: continue
 					var end: float = part.meet + part.w / (1.0 + part.drift)
-					found.append([end - 105, end, "HOLD"])
+					found.append([end - 105, end])
 			"scan":
 				for at in piece.parts.size() - 1:
 					var jump := scan_jump(piece.parts[at], piece.parts[at + 1].from)
-					if not jump.is_empty(): found.append([jump[0], jump[1], "HOLD"])
-			"junction":
-				if piece.up: found.append([piece.from - 40, piece.from + 190, ""])
+					if not jump.is_empty(): found.append([jump[0], jump[1]])
 	return found
+
+## The same strip as on every roof edge, where a jump works inside a set piece.
+func draw_strips(camera: float) -> void:
+	var tint: Color = Color.WHITE if game.controls.contrast else game.MINT
+	for cue in cues(["lift", "scan"]):
+		if not game.gaps.any(func(gap: Vector2) -> bool: return gap.x > cue[0] and gap.x < cue[1] + 60): _strip(cue[0] - camera, cue[1] - cue[0], game.FLOOR, tint)
+
+func _strip(from: float, long: float, y: float, tint: Color) -> void:
+	if from > -long and from < 1280: game.draw_line(Vector2(from, y - 3), Vector2(from + long, y - 3), tint, 7 if game.controls.contrast else 4)
 
 ## The jump between two scans or over a low thing in one: [first x, last x] that work, or [].
 ## tests/set_pieces.gd jumps from all over it.
@@ -264,34 +268,34 @@ func _draw_shaft(piece: Dictionary, camera: float) -> void:
 	var right := minf(1280, piece.to - camera)
 	if right <= left: return
 	var slipping: bool = piece.get("slipping", false)
-	game.draw_rect(Rect2(left, 76, right - left, game.FLOOR - 76), Color("160d0d"))
+	game.draw_rect(Rect2(left, 0, right - left, game.FLOOR), Color("160d0d"))
 	# The shaft wall runs up past the cage.
 	var shift := fposmod(piece.depth, 176.0)
 	var storey := int(piece.depth / 176.0)
 	for row in range(-1, 5):
 		var y: float = 76 + row * 176.0 + 176 - shift
-		var beam := Rect2(left, y, right - left, 26).intersection(Rect2(left, 76, right - left, game.FLOOR - 76))
+		var beam := Rect2(left, y, right - left, 26).intersection(Rect2(left, 0, right - left, game.FLOOR))
 		if beam.size.y > 0:
 			game.draw_rect(beam, Color("3a221c"))
 			game.draw_rect(Rect2(beam.position, Vector2(beam.size.x, minf(3, beam.size.y))), Color("7a4530"))
 		var column := floorf((left + camera) / 240) * 240 - camera
 		while column < right:
 			for part in [[Rect2(column + 16, y + 42, 98, 112), Color("21130f")], [Rect2(column + 126, y + 42, 98, 112), Color("1d110e")], [Rect2(column + 58, y + 60, 14, 60), Color("ff9a2a", 0.55 if not slipping else 0.95)]]:
-				var area: Rect2 = part[0].intersection(Rect2(left, 76, right - left, game.FLOOR - 76))
+				var area: Rect2 = part[0].intersection(Rect2(left, 0, right - left, game.FLOOR))
 				if area.size.x > 0 and area.size.y > 0: game.draw_rect(area, part[1])
-			if y + 110 > 96 and y + 110 < game.FLOOR and column + 136 > left and column + 200 < right:
+			if y + 110 > 30 and y + 110 < game.FLOOR and column + 136 > left and column + 200 < right:
 				game.text_at("-%02d" % (storey + row + 3), Vector2(column + 136, y + 110), 38, Color("ffb072", 0.5))
 			column += 240
 	if slipping and game.motion_enabled:
 		# Sparks from the brake shoes, and light rushing up.
 		for i in 14:
 			var x := fposmod(i * 191.0 - camera * 0.4, 1280.0)
-			var y := 520 - fposmod(piece.depth * 1.6 + i * 97, 440.0)
+			var y := 520 - fposmod(piece.depth * 1.6 + i * 97, 566.0)
 			if x > left and x < right: game.draw_line(Vector2(x, y), Vector2(x, y + 46), Color("ffb347", 0.5), 2)
 	for x in [piece.from - camera, piece.to - camera - 14]:
 		if x > -20 and x < 1290:
-			game.draw_rect(Rect2(x, 76, 14, game.FLOOR - 76), Color("0e0807"))
-			game.draw_rect(Rect2(x + 4, 76, 3, game.FLOOR - 76), Color("c45a18"))
+			game.draw_rect(Rect2(x, 0, 14, game.FLOOR), Color("0e0807"))
+			game.draw_rect(Rect2(x + 4, 0, 3, game.FLOOR), Color("c45a18"))
 
 ## With the other props, behind obstacles and the runner.
 func draw(camera: float) -> void:
@@ -556,7 +560,7 @@ func _draw_slabs(piece: Dictionary, camera: float) -> void:
 		var holding: bool = slab.age >= 0 and slab.age < SLAB_HOLD
 		if holding and game.motion_enabled: px += roundf(sin(game.clock * 70) * 2)
 		for hanger in [18.0, slab.w - 22]:
-			if slab.age < SLAB_HOLD: game.draw_line(Vector2(px + hanger, slab.y + 8), Vector2(px + hanger + (30 if hanger < 100 else -30), 76), Color("1d3354"), 3)
+			if slab.age < SLAB_HOLD: game.draw_line(Vector2(px + hanger, slab.y + 8), Vector2(px + hanger + (30 if hanger < 100 else -30), -4), Color("1d3354"), 3)
 		var at := 0.0
 		while at < slab.w:
 			var wide := minf(texture.get_width(), slab.w - at)
@@ -659,13 +663,13 @@ func _draw_scan(piece: Dictionary, camera: float) -> void:
 		var left := maxf(0, part.from - camera)
 		var right := minf(1280, part.to - camera)
 		if right <= left: continue
-		game.draw_rect(Rect2(left, 76, right - left, foot - 76), _danger(0.13))
+		game.draw_rect(Rect2(left, 0, right - left, foot), _danger(0.13))
 		var roll: float = fposmod(game.clock * 120, 40) if game.motion_enabled else 0.0
 		for y in range(80 + int(roll), int(foot) - 8, 40): game.draw_rect(Rect2(left, y, right - left, 2), _danger(0.28))
 		game.draw_rect(Rect2(left, foot - 5, right - left, 5), _danger(1))
 		game.draw_rect(Rect2(left, foot - 3, right - left, 1), Color(1, 0.92, 0.95))
 		for edge in [part.from - camera, part.to - camera]:
-			if edge > 0 and edge < 1280: game.draw_rect(Rect2(edge - 2, 76, 4, foot - 76), _danger(0.9))
+			if edge > 0 and edge < 1280: game.draw_rect(Rect2(edge - 2, 0, 4, foot), _danger(0.9))
 		for mark in range(int(part.from) + 30, int(part.to), 130):
 			if mark - camera > 0 and mark - camera < 1280: game.markers.chevron(Vector2(mark - camera, game.FLOOR - 12), Vector2.DOWN, level.AMBER)
 
@@ -678,5 +682,5 @@ func _draw_dark(piece: Dictionary, camera: float) -> void:
 	if right <= left: return
 	var deepest := 0.62 if game.controls.contrast else 0.93
 	var dark := deepest * (1.0 - glow() * 0.92)
-	for step in 4: game.draw_rect(Rect2(left + step * 26, 76, 26, 644), Color(0.01, 0.01, 0.03, dark * (step + 1) / 5.0))
-	if right > left + 104: game.draw_rect(Rect2(left + 104, 76, right - left - 104, 644), Color(0.01, 0.01, 0.03, dark))
+	for step in 4: game.draw_rect(Rect2(left + step * 26, 0, 26, 720), Color(0.01, 0.01, 0.03, dark * (step + 1) / 5.0))
+	if right > left + 104: game.draw_rect(Rect2(left + 104, 0, right - left - 104, 720), Color(0.01, 0.01, 0.03, dark))

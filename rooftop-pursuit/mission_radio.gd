@@ -70,7 +70,7 @@ func _draw_switch(picture: Rect2) -> void:
 func draw() -> void:
 	if game.state != "running" or remaining <= 0.0: return
 	if not contact_id.is_empty(): portrait.region = PORTRAITS.area(contact_id, mood, shown if game.motion_enabled else 0.0)
-	var card := Rect2(40, 166, 470, 104)
+	var card := Rect2(28, 166, 470, 104)
 	if mood == "panicked" and game.motion_enabled and shown < 0.5: card.position += Vector2(posmod(int(shown * 40) * 5, 7) - 3, posmod(int(shown * 40) * 3, 5) - 2)
 	game.draw_rect(card, CARD)
 	game.draw_rect(card, accent.darkened(0.62), false, 1)

@@ -20,9 +20,7 @@ var wheels: Array[Dictionary] = []
 func configure() -> void:
 	name = "BLEED THE FURNACE"
 	brief = "Shoot every wheel with {fire}: some running, some jumping, some sliding."
-	advice = "Match the wheel's height: run, jump or slide, then shoot."
 	done_words = "The furnace is cold."
-	label = "WHEELS"
 	goal = 10
 	rows = [
 		[1150, [[0, "ingots"], [560, "wheel", "run"]]],
@@ -55,14 +53,13 @@ func step(dt: float, _body: Rect2) -> void:
 		elif not wheel.missed and wheel.x < game.x and not over:
 			wheel.missed = true
 			heat += MISSED
-			game.announce("MISSED A WHEEL", 2)
 			game.play_sound("land")
 	wheels = wheels.filter(func(wheel: Dictionary) -> bool: return wheel.x > game.x - 900)
 	if over:
 		heat = maxf(0, heat - 40 * dt)
 		return
 	heat = maxf(0, heat + (GENTLE if count < WARM_UP else RISE) * dt)
-	if heat >= FULL: level.fail("THE FURNACE BLEW", advice)
+	if heat >= FULL: level.fail("THE FURNACE BLEW")
 
 func shot_at(sweep: Rect2) -> bool:
 	for wheel in wheels:
@@ -72,7 +69,7 @@ func shot_at(sweep: Rect2) -> bool:
 		heat = maxf(0, heat - VENT)
 		game.burst(wheel_rect(wheel).get_center(), 14, STEAM)
 		game.play_sound("drone_down")
-		one_more("PRESSURE OFF")
+		one_more()
 		return true
 	return false
 
@@ -117,4 +114,4 @@ func draw_behind(camera: float) -> void:
 			game.markers.target(Vector2(px, middle))
 			if wheel.level != "run": game.markers.chevron(Vector2(px, middle + (48 if wheel.level == "jump" else -34)), Vector2.UP if wheel.level == "jump" else Vector2.DOWN, AMBER)
 
-func draw_over(_camera: float) -> void: draw_gauge("FURNACE PRESSURE", heat / FULL, Color("ff9a3c"), heat > 75)
+func draw_over(_camera: float) -> void: draw_gauge(heat / FULL, Color("ff9a3c"), heat > 75)

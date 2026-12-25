@@ -3,6 +3,8 @@ extends RefCounted
 
 const CITY_SMOKE := Color("8f9fd6")
 const STATE := preload("res://game_state.gd")
+## The flag at your record shows at the edge about seven seconds ahead.
+const NEAR_RECORD := 2500.0
 var game: Node2D
 
 var smoke: RefCounted
@@ -88,7 +90,6 @@ func draw() -> void:
 		warning_color.a *= clampf(1.0 - absf(game.drone_y + game.art.HUNTER_GUN.y - game.shot_y) / 12.0, 0, 1)
 		for i in range(6, 520, 24):
 			game.draw_line(Vector2(cx - camera + 32 + i, game.shot_y), Vector2(cx - camera + 44 + i, game.shot_y), warning_color, 3 if game.controls.contrast else 2)
-		game.text_at("JUMP" if game.shot_low else "SLIDE", Vector2(380, game.shot_y - 14), 18, Color.WHITE if game.controls.contrast else Color("ff8cc8"))
 	for bullet in game.bullets:
 		var pos: Vector2 = Vector2(bullet.x - camera, bullet.y)
 		game.draw_line(pos - Vector2(25, 0), pos, Color("ff2c6d"), 8)
@@ -106,7 +107,7 @@ func draw() -> void:
 		district.pieces.draw_over(camera)
 		district.draw_boss(camera)
 		if last != null: last.draw_over(camera)
-		game.cues.draw()
+	game.cues.draw()
 	game.signals.draw(camera)
 	game.ghost.draw(camera)
 	if game.grapple.active: game.crossings.draw_cable(camera)
@@ -133,6 +134,11 @@ func draw() -> void:
 	var marker_x: float = game.run_best_distance * 10.0 - camera
 	if not game.level.active and game.run_best_distance > 0 and marker_x > 0 and marker_x < 1280:
 		game.markers.finish(marker_x, Color("ffbe51"), false)
+	elif not game.level.active and game.run_best_distance > 0 and marker_x >= 1280 and marker_x < 1280 + NEAR_RECORD:
+		var box: Rect2 = game.markers.beyond(game.FLOOR - 122, 1 - (marker_x - 1280) / NEAR_RECORD, Color("ffbe51"))
+		var foot := box.position + Vector2(32, 66)
+		game.draw_line(foot - Vector2(0, 50), foot, Color("ffbe51"), 3)
+		game.draw_colored_polygon(PackedVector2Array([foot - Vector2(0, 50), foot + Vector2(30, -38), foot - Vector2(0, 26)]), Color("ffbe51"))
 	if district == null or not district.hides_hud():
 		game.hud.draw()
 		game.radio.draw()
@@ -140,7 +146,7 @@ func draw() -> void:
 	if game.story.active and game.story.opening > 0: game.draw_rect(Rect2(0, 0, 1280, 720), Color(0.01, 0.012, 0.03, game.story.opening / game.story.OPENING))
 	if district != null: district.draw_front()
 	if game.flash > 0 and game.controls.flash_strength > 0:
-		game.draw_rect(Rect2(0, game.hud.HEIGHT, 1280, 720 - game.hud.HEIGHT), Color(0.95, 0.3, 0.15, game.flash * 0.5 * game.controls.flash_strength))
+		game.draw_rect(Rect2(0, 0, 1280, 720), Color(0.95, 0.3, 0.15, game.flash * 0.5 * game.controls.flash_strength))
 
 ## Behind the runner, so the body stays readable.
 func draw_sparks(camera: float) -> void:

@@ -205,7 +205,7 @@ func rules() -> void:
 	check(level.mode == "change" and level.strikes == 3 and game.story.saved_checkpoint[0] == 4 and level.armor_bar() == ["FORM 2 / 2", 5, 5], "it stands up again with new armor, behind a checkpoint")
 	until(func() -> bool: return level.mode == "recall")
 	check(level.strikes == 3 and level.runner() == "vesper" and level.recall.id == "lowline", "nothing hurts during the change, and then it remembers the Lowline")
-	game.story.failed("TEST", "")
+	game.story.failed("TEST")
 	game.story.retry()
 	level = game.district_course
 	check(level.in_boss() and level.second and level.armor == 5 and game.level.completed == 6, "losing now starts at the second phase")
@@ -230,7 +230,7 @@ func rules() -> void:
 			bot.play(level_bot)
 		check(level.mode == "hang" and level.strikes == 3 and places == Array(level.RECALLS[5 - armor], TYPE_STRING, "", null), "%s: passed without a stumble" % ", ".join(places))
 		check(level.runner() == level._plan().shape and not level.recalling(), "then the round begins")
-		level._again("TEST")
+		level._again()
 		check(level.mode == "hang", "a missed chance does not bring the place back")
 		for place in places:
 			enter(4)
@@ -324,7 +324,7 @@ func rules() -> void:
 		game.jump_buffer = 0.14
 		return level.mode != "intro", true)
 	check(level.mode == "hang" and level.strikes == 3 and is_equal_approx(game.y, game.FLOOR) and not level.hides_hud(), "the entrance leads into the first round")
-	game.story.failed("TEST", "")
+	game.story.failed("TEST")
 	game.story.retry()
 	level = game.district_course
 	check(level.in_boss() and level.mode != "intro", "the entrance plays once, not on a retry")

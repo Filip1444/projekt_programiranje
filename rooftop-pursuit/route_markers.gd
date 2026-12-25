@@ -33,6 +33,15 @@ func pips(at: Vector2, value: int, maximum: int, tint: Color) -> void:
 	for i in maximum:
 		game.draw_rect(Rect2(at.x - maximum * 6 + i * 12, at.y, 10, 4), tint if i < value else Color("374563"))
 
+## Something still past the right edge: a small box that fills as it comes near.
+## Returns the box, for a picture of the thing itself.
+func beyond(y: float, near: float, tint: Color) -> Rect2:
+	var box := Rect2(1182, y - 28, 84, 86)
+	game.draw_rect(box, Color(INK, 0.9))
+	game.draw_rect(box, tint, false, 2)
+	game.draw_rect(Rect2(box.position + Vector2(0, 81), Vector2(84 * clampf(near, 0, 1), 4)), tint)
+	return box
+
 func finish(px: float, tint: Color, checkered: bool) -> void:
 	var y: float = game.FLOOR - 122
 	game.draw_line(Vector2(px, y), Vector2(px, game.FLOOR), tint, 3)

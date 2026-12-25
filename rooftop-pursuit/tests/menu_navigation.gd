@@ -75,7 +75,7 @@ func run() -> void:
 	await key(KEY_K)
 	check(game.controls.caption("phase", "key") == "K" and root.gui_get_focus_owner().get_meta("focus_id", "") == "binding:phase:key", "a changed binding keeps keyboard focus")
 	game.controls.defaults()
-	for state in ["menu", "difficulty_select", "settings", "controls", "accessibility", "credits", "story_menu", "story_reset"]:
+	for state in ["menu", "difficulty_select", "settings", "controls", "accessibility", "credits", "story_menu", "story_reset", "black_file"]:
 		game.show_menu()
 		game.state = state
 		apart(game, state)

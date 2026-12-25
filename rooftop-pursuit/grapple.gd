@@ -130,8 +130,6 @@ func release(accurate: bool, speed: float, automatic: bool = false) -> void:
 	released = true
 	landing_eligible = accurate
 	horizontal_speed = clampf(horizontal_speed, speed, maxf(speed, MAX_RELEASE_SPEED))
-	if not accurate and not game.level.active:
-		game.announce("TOO LATE" if automatic else "TOO EARLY", 1)
 
 func after_move() -> void:
 	if anchor.is_empty() or not game.grounded: return

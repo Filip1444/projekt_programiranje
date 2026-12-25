@@ -109,13 +109,10 @@ func configure() -> void:
 	snare_skin = "mine"
 	extra_sprites = ["carrier", "arch", "frame", "lock", "lock_open", "deep", "beam", "wave", "pull", "shield", "overhead", "column"]
 	collect_name = "COURIERS"
-	collect_words = "NAME SPOKEN"
 	stumble_words = "THE BRIDGE STOPPED YOU"
 	armed = true
 	boss_armor = 6
-	lessons = 1
-	boss_watch = "It taught Parity to stand still. Read its arms."
-	boss_stumble = ["WARDEN HELD YOU", "Slide under the cannon, jump the shockwave, shoot the open ribs."]
+	boss_stumble = "WARDEN HELD YOU"
 	ledge_post = Color("15242b")
 	backdrop_fill = Color("070c10")
 	late_tint = Color("8a9cae")
@@ -221,7 +218,6 @@ func update_boss(dt: float, body: Rect2) -> void:
 			if mode_time >= ORDER: _rest(0.35)
 		"open":
 			if mode_time >= CHANCE:
-				game.announce("THE RIBS CLOSED", 2)
 				_new_round(0.9)
 		"stagger":
 			want = AHEAD + 40
@@ -259,14 +255,11 @@ func _hit_core() -> void:
 	core = CORE_HITS
 	break_armor(at)
 	if armor <= 0:
-		game.announce("WARDEN IS DOWN", 3)
 		set_mode("down")
 		return
 	if armor == 3:
 		shield_fall = 0
 		shield_x = boss_x() + 56
-		game.announce("ITS SHIELD IS GONE", 3)
-	else: game.announce("ARMOR BROKEN  /  %d TO GO" % armor, 3)
 	set_mode("stagger")
 
 func boss_hint() -> String:

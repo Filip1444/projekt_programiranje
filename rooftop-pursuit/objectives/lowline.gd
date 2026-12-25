@@ -16,9 +16,7 @@ var shown := 700.0
 func configure() -> void:
 	name = "OUTRUN THE SWEEP"
 	brief = "Stay ahead of the light. Awnings throw you forward."
-	advice = "Every awning you hit buys distance. Every stumble costs some."
 	done_words = "The light stops at the shutter."
-	label = "TO THE GATE"
 	rows = [
 		[1920, [[0, "aircon"], [560, "sign"], [1080, "pad"], [1317, "tower"]]],
 		[1920, [[0, "gap", 170], [580, "stall"], [1090, "pad"]]],
@@ -29,7 +27,7 @@ func configure() -> void:
 func pace() -> float: return 1.12
 func gate_x() -> float: return from + LENGTH
 func progress() -> float: return clampf((game.x - from) / LENGTH, 0, 1)
-func counter() -> String: return "%d m" % maxi(0, int((gate_x() - game.x) / 10))
+func counter() -> String: return ""
 func hurt() -> void: lead -= LOST
 func bounced() -> void: lead = minf(MOST, lead + BOOST)
 func hint() -> String: return "It is right behind you! Hit the awnings." if lead < 150 else brief
@@ -46,7 +44,7 @@ func step(dt: float, _body: Rect2) -> void:
 	lead -= CLOSING * dt
 	shown = lerpf(shown, lead, minf(1, dt * 4))
 	if game.x >= gate_x(): count = goal
-	elif lead <= CAUGHT: level.fail("THE SWEEP CAUGHT YOU", advice)
+	elif lead <= CAUGHT: level.fail("THE SWEEP CAUGHT YOU")
 
 ## The market hall. Runners go in on the left, and the shutter drops right behind them.
 const HALL := Vector2(460, 300)
@@ -80,12 +78,12 @@ func draw_over(camera: float) -> void:
 func _draw_light(_camera: float) -> void:
 	var edge := roundf(game.view_x - shown)
 	if edge < -60: return
-	var top := 76.0
-	for band in 6: game.draw_rect(Rect2(0, top, maxf(0, edge - band * 26), 644), Color(LIGHT, 0.075))
-	game.draw_rect(Rect2(edge - 4, top, 8, 644), tint(Color(LIGHT, 0.85)))
-	game.draw_rect(Rect2(edge - 1, top, 3, 644), Color(1, 0.93, 0.93))
+	var top := 0.0
+	for band in 6: game.draw_rect(Rect2(0, top, maxf(0, edge - band * 26), 720), Color(LIGHT, 0.075))
+	game.draw_rect(Rect2(edge - 4, top, 8, 720), tint(Color(LIGHT, 0.85)))
+	game.draw_rect(Rect2(edge - 1, top, 3, 720), Color(1, 0.93, 0.93))
 	var sway := fposmod(time() * 260, 64.0)
-	for line in 11: game.draw_rect(Rect2(0, top + line * 64 + sway - 64, maxf(0, edge), 2), Color(1, 0.8, 0.85, 0.2))
+	for line in 12: game.draw_rect(Rect2(0, top + line * 64 + sway - 64, maxf(0, edge), 2), Color(1, 0.8, 0.85, 0.2))
 	for k in 5:
 		var pos := Vector2(edge - 30 - (k * 67) % 150, 150 + k * 78 + sin(time() * 3 + k * 2) * 10)
 		if pos.x > -60: game.art.drone(game, pos, time() + k, "hunter", lead < 150)

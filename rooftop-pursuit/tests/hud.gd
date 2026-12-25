@@ -45,6 +45,7 @@ func run() -> void:
 	await test_pursuit(game)
 	await test_hunted(game)
 	await test_grapple(game)
+	await test_story(game)
 	game.queue_free()
 	await process_frame
 	await process_frame
@@ -70,22 +71,21 @@ func test_pursuit(game: HudProbe) -> void:
 	game.parkour.add_fork(700)
 	game.crossings.add_anchor(970)
 	game.notice_time = 0.0
+	check(game.hud.titled(), "a run opens with the name of the district")
+	game.hud.clear()
+	game.cues.learned = {"jump": true, "slide": true}
 	var labels := await capture(game)
 	var words := texts(labels)
-	check("SCORE" in words and "LEAD" in words and "10 m" in words and "x1 FLOW" in words, "pursuit HUD shows score, lead, distance and Flow")
-	check(labels.all(func(label: Dictionary) -> bool: return label.pos.y <= game.hud.HEIGHT), "quiet gameplay has no text labels across terrain, enemies or bottom control bar")
+	check(words.size() == 2 and "x1" in words, "pursuit HUD is the score and the multiplier, and nothing else: %s" % [words])
+	check(not words.any(func(word: String) -> bool: return word.ends_with(" m") or word == "LEAD"), "and no metres")
+	check(labels.all(func(label: Dictionary) -> bool: return label.pos.y > game.hud.CORNER), "quiet gameplay keeps every word in the bottom corners")
 	check(not words.any(func(word: String) -> bool: return "GHOST" in word or "RARE CELL" in word) and game.controls.caption("phase") not in words, "empty ghost and another runner's ability add no text")
 	game.roster.chosen = "hush"
-	words = texts(await capture(game))
-	check(game.controls.caption("phase") in words, "Hush sees the key while Entanglement is ready")
-	game.entangle_wait = 12.0
-	game.entangled_time = 1.2
-	words = texts(await capture(game))
-	check("1.2 s" in words and game.controls.caption("phase") not in words, "active Entanglement displays its remaining time")
-	game.entangled_time = 0.0
-	game.entangle_wait = 7.4
-	words = texts(await capture(game))
-	check("8 s" in words and game.controls.caption("phase") not in words, "then the rest counts down")
+	for state in [[0.0, 0.0], [1.2, 12.0], [0.0, 7.4]]:
+		game.entangled_time = state[0]
+		game.entangle_wait = state[1]
+		words = texts(await capture(game))
+		check(words.size() == 2, "Entanglement is an icon and a bar, ready, active or resting: %s" % [words])
 	game.entangle_wait = 0.0
 	game.roster.chosen = "vesper"
 	game.ghost.playback = [{"time": 0.1, "x": 110.0, "y": game.FLOOR, "slide": false, "grounded": true},
@@ -102,40 +102,83 @@ func test_pursuit(game: HudProbe) -> void:
 
 func test_hunted(game: HudProbe) -> void:
 	game.start_run(2)
+	game.hud.clear()
 	game.grapple.clear()
+	for low in [true, false]:
+		game.shot_warning = 0.4
+		game.shot_y = game.FLOOR - (12.0 if low else 45.0)
+		game.shot_low = low
+		var words := texts(await capture(game))
+		check("JUMP" not in words and "SLIDE" not in words, "a shot is a line to read, not an order")
 	game.shot_warning = 0.0
-	var words := texts(await capture(game))
-	check("JUMP" not in words and "SLIDE" not in words, "Hunted has no standing jump or slide instructions")
-	game.shot_warning = 0.4
-	game.shot_y = game.FLOOR - 12.0
-	game.shot_low = true
-	game.controls.contrast = true
-	var labels := await capture(game)
-	check(labels.any(func(label: Dictionary) -> bool: return label.text == "JUMP" and label.color == Color.WHITE), "low fire retains a high-contrast jump warning")
-	game.shot_low = false
-	words = texts(await capture(game))
-	check("SLIDE" in words and "JUMP" not in words, "high fire retains the short slide warning")
-	game.shot_warning = 0.0
-	words = texts(await capture(game))
-	check("JUMP" not in words and "SLIDE" not in words, "shot warning text disappears once the warning ends")
-	game.controls.contrast = false
 
 func test_grapple(game: HudProbe) -> void:
+	game.story.furthest = 0
+	game.cues.learned.clear()
 	load("res://tests/empty_district.gd").open(game)
+	game.story.index = 0
+	game.story.furthest = 0
 	game.crossings.add_anchor(900.0, true)
 	game.x = 600.0
-	var words := texts(await capture(game))
-	check("HOLD  " + game.controls.caption("grapple") in words and "STUMBLES LEFT" in words and "LEAD" not in words and "SCORE" not in words, "a story level shows the grapple binding and its own status")
-	for frame in 120:
-		game.simulate(1.0 / 60.0, false, false, true, true)
-		if game.grapple.active: break
-	words = texts(await capture(game))
-	check(game.grapple.active and "HOLD" in words and "RELEASE" not in words, "swing displays the hold cue before the release window")
+	var key: String = game.controls.caption("grapple").get_slice(" / ", 0)
+	check(key in texts(await capture(game)), "the first anchor shows its key")
 	for frame in 120:
 		game.simulate(1.0 / 60.0, false, false, true, true)
 		if game.grapple.can_release: break
-	words = texts(await capture(game))
-	check(game.grapple.can_release and "RELEASE" in words and "HOLD" not in words, "release cue stays visible at the critical timing window")
+	var words := texts(await capture(game))
+	check(game.grapple.can_release and words == ["0 / 0"], "the swing is a ring without a word: %s" % [words])
 	game.simulate(1.0 / 60.0, false, false, true, false)
-	words = texts(await capture(game))
-	check("RELEASE" not in words, "release cue disappears after detaching")
+	game.crossings.add_anchor(game.x + 400, true)
+	check(key not in texts(await capture(game)), "and the next anchor shows nothing")
+
+func enter(game: HudProbe, slot: int, section: int) -> void:
+	game.story.completed = slot
+	game.story.pending_scene = false
+	game.story.saved_checkpoint = [0, 0]
+	game.story.play_chapter(slot)
+	game.story.saved_checkpoint = [section, 0]
+	game.story.play_chapter(slot)
+	game.story.launch()
+	game.story.called.assign(range(game.story.chapter().calls.size()))
+	game.radio.clear()
+
+func test_story(game: HudProbe) -> void:
+	for slot in 7:
+		enter(game, slot, 0)
+		var level = game.district_course
+		var name: String = game.story.chapter().title
+		check(game.hud.titled() and game.hud.card_big == level.title(), "%s names its first section" % name)
+		game.hud.advance(3.0)
+		var labels := await capture(game)
+		var words := texts(labels)
+		check(not game.hud.titled() and level.title() not in words, "and the name leaves again")
+		var keys := ["jump", "slide", "fire", "phase", "grapple"].map(func(id: String) -> String: return game.controls.caption(id).get_slice(" / ", 0))
+		var written := words.filter(func(word: String) -> bool: return word not in keys)
+		check(written.size() == 1, "the count is all that is written: %s" % [words])
+		check(not level.shows_health(), "there is no health bar without a boss")
+		enter(game, slot, level.boss_section())
+		level = game.district_course
+		check(level.shows_health() == (level.mode != "away"), "%s's boss has a health bar" % name)
+		game.hud.clear()
+		for frame in 60: game.hud.advance(1.0 / 60)
+		var bar: Array = level.armor_bar()
+		check(is_equal_approx(game.hud.health, bar[1]) and bar[1] == bar[2], "it fills up to %d" % bar[2])
+		words = texts(await capture(game))
+		check("0 / %d" % level.door_total() not in words, "and the objective makes way for the fight")
+		level.armor -= 1
+		game.hud.advance(1.0 / 60)
+		check(game.hud.health == bar[1] - 1 and game.hud.trail > game.hud.health, "a hit leaves it at once and the light follows")
+		for frame in 200: game.hud.advance(1.0 / 60)
+		check(game.hud.trail == game.hud.health, "until it catches up")
+	# The bar never says what to do, so a quiet boss stays quiet.
+	game.controls.hud_size = 1.2
+	for slot in 7:
+		enter(game, slot, 0)
+		game.hud.advance(3.0)
+		var wide := 0.0
+		for label in await capture(game):
+			var end: float = label.pos.x + game.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.size).x
+			wide = maxf(wide, end)
+			if label.pos.x < 0: wide = INF
+		check(wide <= 1280, "large text fits the screen in %s" % game.story.chapter().title)
+	game.controls.hud_size = 1.0

@@ -44,7 +44,7 @@ func run() -> void:
 	game.state = "paused"
 	game.menu.refresh()
 	await capture(game, "paused")
-	story.failed("SIGNAL LOST", "Three armor hits. Retry this district.")
+	story.failed("SIGNAL LOST")
 	await capture(game, "failed")
 	game.free()
 	quit()

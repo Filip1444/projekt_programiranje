@@ -19,9 +19,7 @@ func leave_time() -> float: return 0.0
 func configure() -> void:
 	name = "ONE LAST RELAY"
 	brief = "Carry the packet to the door. Everybody runs a leg."
-	advice = "The runner changes at every mark. Use what each of them does best."
 	done_words = "THE DOOR"
-	label = "HANDOFFS"
 	goal = 5
 	rows = LEGS
 
@@ -67,11 +65,6 @@ func draw_behind(camera: float) -> void:
 		var frame := int(time() * 5) % 6
 		if who == "switch": game.runner_art.glitch(game, game.runner_art.SHEETS[who], Vector2(px, game.FLOOR), game.runner_art.region("idle", frame), Color.WHITE, time())
 		else: game.draw_texture_rect_region(game.runner_art.SHEETS[who], Rect2(Vector2(roundf(px), game.FLOOR) - game.runner_art.FEET, game.runner_art.CELL), game.runner_art.region("idle", frame))
-		_label(level.NAMES[who], px, color)
-
-func _label(words: String, px: float, color: Color) -> void:
-	var wide: float = game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	game.text_at(words, Vector2(px - wide / 2, game.FLOOR - 160), 16, tint(color))
 
 func draw_over(_camera: float) -> void:
 	for i in range(63, -1, -1):

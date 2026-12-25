@@ -42,9 +42,9 @@ func run() -> void:
 	var pose: Dictionary = ghost.pose_at(0.05)
 	g.clock = 0.05
 	g.x = 170.0
-	check(ghost.pace_text() == "GHOST / 2.0 m AHEAD", "pace reports lead in world metres")
+	check(ghost.pace_text() == "GHOST / AHEAD", "pace says who is in front")
 	g.x = 130.0
-	check(ghost.pace_text() == "GHOST / 2.0 m BEHIND", "pace distinguishes a deficit")
+	check(ghost.pace_text() == "GHOST / BEHIND", "pace distinguishes a deficit")
 	g.x = 150.0
 	check(ghost.pace_text() == "GHOST / LEVEL", "equal positions show level pace")
 	ghost.enabled = false

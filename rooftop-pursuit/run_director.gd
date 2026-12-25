@@ -47,7 +47,7 @@ func update(_dt: float) -> void:
 	var next := int(maxf(0, game.x - 100) / LENGTH)
 	if next <= district_index: return
 	district_index = next
-	game.announce("DISTRICT %02d  /  %s" % [district_index + 1, district_name()], 3)
+	game.hud.title("DISTRICT %d" % (district_index + 1), district_name())
 	game.play_sound("pickup")
 	if upgrades.size() >= 4: return
 	var pool: Array[String] = []

@@ -18,9 +18,7 @@ var was := false
 func configure() -> void:
 	name = "WALK THEM OUT"
 	brief = "Press {phase} to see the erased. Run and jump through them."
-	advice = "They only appear while you are entangled. Run through as many as you can."
 	done_words = "Nobody is left in the rows."
-	label = "PEOPLE"
 	goal = 18
 	rows = [
 		[1650, [[0, "kiosk"], [560, "scangate"], [1100, "barrier"]]],
@@ -40,7 +38,7 @@ func step(dt: float, body: Rect2) -> void:
 		elif now and absf(one.x - game.x) < 24 and body.grow(REACH).has_point(spot(one)):
 			one.found = 0.0
 			game.burst(spot(one), 8, VIOLET)
-			one_more("WALKING OUT")
+			one_more()
 	people = people.filter(func(one: Dictionary) -> bool: return one.x > game.x - 700 and (one.found >= 0 or now))
 
 func _appear() -> void:

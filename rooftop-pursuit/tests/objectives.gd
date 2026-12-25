@@ -180,6 +180,20 @@ func rules() -> void:
 	game.story.black_file = false
 	game.story.restore(kept)
 	check(game.story.black_file, "and the file is kept for good")
+	game.state = "black_file"
+	game.menu.refresh()
+	var read: Array = game.menu.screen.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	check(last.NAMES.all(func(entry: Array) -> bool: return entry[0] in read and last.WHO[entry[0]] in read), "all seven can be read again from the story menu")
+	game.handle_action("", true)
+	check(game.state == "story_menu", "and back leads to the story menu")
+	enter("archive", 5)
+	last.count = 2
+	last.phase = "fill"
+	check(last.counter() == "2 / 5", "a name with holes does not count yet")
+	last.phase = "whole"
+	check(last.counter() == "3 / 5", "it counts as soon as it is whole")
+	last.count = 4
+	check(last.counter() == "5 / 5", "and so does the last one")
 	# The theft during the fight.
 	game.story.completed = 4
 	game.story.saved_checkpoint = [3, 6]

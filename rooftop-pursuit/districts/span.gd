@@ -108,15 +108,13 @@ func configure() -> void:
 	snare_skin = "rivet"
 	extra_sprites = ["jib", "shock"]
 	collect_name = "BOLTS"
-	collect_words = "NAME FOUND"
 	stumble_words = "THE SPAN THREW YOU OFF"
 	boss_armor = 4
-	boss_stumble = ["GANTRY KNOCKED YOU DOWN", "Slide under the boom, jump the stomp, then swing on its hook."]
+	boss_stumble = "GANTRY KNOCKED YOU DOWN"
 	ledge_post = Color("1d3354")
 	backdrop_fill = Color("080e18")
 	late_tint = Color("7f8fc4")
 	roof_edge = Color("35527a")
-	boss_watch = "Read the crane. The boom swings high, the foot comes down low."
 	hints = [
 		[100, 700, "Hold {jump} at the deck edge for a long jump."], [830, 1280, "slide"], [1290, 1600, "Press {jump} to vault the girders."],
 		[2500, 3240, "Hold {grapple} near the anchor. Let go when it says RELEASE."],
@@ -179,7 +177,6 @@ func update_boss(dt: float, body: Rect2) -> void:
 			hook.y = HOOK_Y - HOOK_DROP * pow(1.0 - clampf(mode_time / HOOK_TIME, 0, 1), 2)
 			if hook.scored: _pull_bolt()
 			elif game.x > hook.x + GRAPPLE.DECK_END + 40:
-				game.announce("IT TOOK THE HOOK BACK", 3)
 				set_mode("walk")
 				_plan(game.x + 200)
 		"stagger":
@@ -197,11 +194,9 @@ func _pull_bolt() -> void:
 	break_armor(at)
 	for i in 5: bolts.append({"pos": at + Vector2(-60 + i * 26, 0), "vel": Vector2(260 + i * 60, -420 - (i % 3) * 110)})
 	if armor > 0:
-		game.announce("BOLT PULLED  /  %d TO GO" % armor, 3)
 		set_mode("stagger")
 		_plan(hook.x + GRAPPLE.DECK_END + 260)
 		return
-	game.announce("GANTRY IS COMING DOWN", 3)
 	set_mode("down")
 
 func boss_hint() -> String:

@@ -219,6 +219,7 @@ func start_run(index: int) -> void:
 	state = "ready"
 	difficulty = clampi(index, 0, 2)
 	restart_run()
+	hud.title("DISTRICT 1", director.district_name())
 	save_progress()
 
 ## Story chapters name their own runner; Run uses the player's choice.
@@ -332,6 +333,7 @@ func reset(seed_override: int = 0) -> void:
 	wallruns = 0
 	notice_time = 0
 	notice_priority = 0
+	hud.clear()
 	rolls = 0
 	wallkicks = 0
 	near_misses = 0
@@ -575,7 +577,7 @@ func handle_action(action: String, back: bool = false, confirm: bool = false) ->
 	if state in ["menu", "difficulty_select", "story_menu"]:
 		if back: show_menu()
 		return
-	if state in ["story_scene", "story_reset", "story_result", "story_end"]:
+	if state in ["story_scene", "story_reset", "story_result", "story_end", "black_file"]:
 		if back: story.open_menu()
 		elif action == "reload" and state == "story_result": story.retry()
 		return
@@ -586,9 +588,7 @@ func handle_action(action: String, back: bool = false, confirm: bool = false) ->
 		if combat_mode and state == "running": gunplay.reload()
 		elif not combat_mode or state in ["ready", "dead"]: restart_run()
 	if action == "phase":
-		if not entangle() and state == "running":
-			if not can_entangle(): announce("ONLY HUSH CAN ENTANGLE")
-			elif entangled_time <= 0: announce("ENTANGLEMENT IN %d s" % ceili(entangle_wait))
+		entangle()
 	if action == "pause":
 		if state == "running":
 			state = "paused"
@@ -679,6 +679,7 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 	vault_timer = maxf(0, vault_timer - dt)
 	wallrun_timer = maxf(0, wallrun_timer - dt)
 	notice_time = maxf(0, notice_time - dt)
+	hud.advance(dt)
 	jump_buffer = maxf(0.0, jump_buffer - dt)
 	if jump_buffer > 0 and district() != null and district_course.takes_jump(): jump_buffer = 0.0
 	stumble = maxf(0.0, stumble - dt)
@@ -835,8 +836,8 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 		story.update()
 		level.update(dt)
 		return
-	if lead < 38: end_run("CAUGHT", "The pursuit caught up. Clean moves restore your lead.")
-	elif y > 850: end_run("LOST BELOW", "Watch the roof edges. Jump just before the gap.")
+	if lead < 38: end_run("CAUGHT", "The pursuit caught up.")
+	elif y > 850: end_run("LOST BELOW", "It is a long way down.")
 	if state in STATE.ACTIVE:
 		best_clean_distance = maxf(best_clean_distance, x - clean_start_x)
 		if not personal_best_passed and run_best_distance > 0 and x / 10.0 > run_best_distance:
@@ -865,7 +866,6 @@ func take_hit(words: String, penalty: float, duration: float) -> void:
 	flash = 0.23
 	shake = 7 if motion_enabled else 0
 	burst(Vector2(x, y - 25), 13)
-	announce(words.split("  //  ")[0], 2)
 	play_sound("hit")
 	controls.rumble(0.13)
 
@@ -887,7 +887,6 @@ func update_combat(dt: float, body: Rect2, entangled: bool) -> void:
 			if fire_cooldown <= 0:
 				if director.phase_name() == "PRESSURE" and burst_remaining == 0:
 					burst_remaining = 3
-					announce("TRIPLE SHOT", 3)
 				shot_low = shots_fired % 2 == 1
 				# Do not demand a jump at the same moment the lower lane
 				# demands a slide. High shots permit either evasive action.

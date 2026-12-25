@@ -20,9 +20,7 @@ var freed := 0
 func configure() -> void:
 	name = "BRING THEM HOME"
 	brief = "Shoot the cell locks with {fire}. A stumble loses the last in line."
-	advice = "They copy you. If you stumble, the last one in line falls behind."
 	done_words = "The cells are empty."
-	label = "COURIERS"
 	goal = 6
 	rows = [
 		[1600, [[0, "spikes"], [660, "cell", "run"], [1150, "pylon"]]],
@@ -50,7 +48,7 @@ func shot_at(sweep: Rect2) -> bool:
 		game.burst(lock_rect(cell).get_center(), 14, Color("55dcc8"))
 		line.append({"who": freed, "x": cell.x, "joined": false})
 		freed += 1
-		one_more("COURIER FREE")
+		one_more()
 		return true
 	return false
 
@@ -59,7 +57,6 @@ func hurt() -> void:
 	var last: Dictionary = line.pop_back()
 	lost.append({"x": last.x, "who": last.who, "age": 0.0})
 	count = maxi(0, count - 1)
-	game.announce("ONE FELL BEHIND", 2)
 
 func step(dt: float, _body: Rect2) -> void:
 	path.append({"x": game.x, "y": game.y, "slide": game.slide, "air": not game.grounded})

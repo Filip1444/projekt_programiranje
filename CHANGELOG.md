@@ -292,4 +292,28 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 - U Archiveu svako vraćeno ime dobiva kratku priču. Tko spasi svih sedam dosjea, dobiva dodatni razgovor na kraju i trajnu oznaku BLACK FILE 7 / 7.
 - Uputa na mostu koji se ruši u Spanu više ne spominje sidra.
 
+### Čist gornji rub ekrana
+
+- Gornja traka je uklonjena, zajedno s metrima i prednošću. Grad, zrake, okno i oluja sada sežu do vrha ekrana.
+- Bossovi imaju traku zdravlja na vrhu: ime, boja bossa i jedan segment po pogotku. Izgubljeni dio kratko zasvijetli.
+- Dolje lijevo su preostala spoticanja i municija (ili Entanglement za Hush), a dolje desno cilj. U modu Run dolje lijevo su bodovi i Flow.
+- Naziv dionice pojavi se velikim pikselnim slovima kad u nju uđeš, pa nestane.
+
+### Novi pečati na fasciklima
+
+- Uz REDACTED fascikli sada nose i CONFIDENTIAL, CENSORED i ENCRYPTED, svaki sa svojim okvirom i nagibom. Isti pečat ne dolazi dvaput zaredom, a riječ ne otkriva što je unutra.
+
+### Manje uputa, više igre
+
+- Tijekom trčanja više nema savjeta, natpisa JUMP/SLIDE/WAIT/HOLD, najava ni oznaka u kutovima. Ostaju strelice, trake na rubu i boje.
+- Tipka se pokaže samo prvi put kad zatreba i nestane čim je pritisneš. Tko je kvart već prošao, ne vidi je uopće.
+- Kod hvataljke se oko ruke puni krug; kad zasvijetli, pusti. Linije dubinskog skeniranja pozelene kad je pravi trenutak za Entanglement.
+- Zaslon nakon neuspjeha više ne dijeli savjete. Tko zapne, savjet nalazi u pauzi.
+
+### Četvrta recenzija
+
+- U potjeri s TRACE-om okvir na rubu sada pokazuje sličicu onoga što dolazi, a ne strelicu. Tako se više ne miješa s napadom na koji treba odmah reagirati.
+- U Black Fileu se ime broji čim je cijelo, dok se njegova priča još čita. Sedam priča može se ponovno pročitati klikom na BLACK FILE 7 / 7 u izborniku priče.
+- U modu Run zastavica tvog rekorda pojavi se na rubu nekoliko sekundi prije nego što do njega stigneš.
+
 Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/LINUX.md).
