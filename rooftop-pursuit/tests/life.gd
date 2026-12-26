@@ -39,6 +39,16 @@ func run() -> void:
 	game.sound_enabled = false
 	game.set_physics_process(false)
 	var LIFE = load("res://city_life.gd")
+	var street: Image = game.art.textures.near.get_image()
+	if street.is_compressed(): street.decompress()
+	var standing := true
+	for roof in LIFE.PLACES.run.roofs:
+		for x in [roof[0] + 3, (roof[0] + roof[1]) / 2, roof[1] - 3]: standing = standing and street.get_pixel(x, roof[2] + 1).a > 0.5 and street.get_pixel(x, roof[2] - 16).a < 0.5
+	check(standing, "people in the endless city stand on its roofs")
+	check(game.art.NEAR_SIZE == Vector2(street.get_size() * 2) and LIFE.PLACES.run.wide == game.art.NEAR_SIZE.x, "the endless street repeats at its own width")
+	var own := true
+	for name in ["far", "mid", "near", "roof", "ledge", "crate", "duct", "billboard"]: own = own and game.art.textures[name].resource_path.begins_with(game.art.CITY)
+	check(own, "the endless city is drawn only with Breakline's own art")
 	for slot in 7:
 		enter(slot, 700)
 		var level = game.district_course
@@ -108,7 +118,7 @@ func run() -> void:
 	game.story.play_chapter(6)
 	game.story.play_scene("after")
 	game.story.finish_scene()
-	check(game.state == "story_end", "skipping the last scene still shows the end screen")
+	check(game.state == "story_end", "skipping the last scene still shows the title")
 	for part in [[0.6, ""], [1.32, "end0"], [5.0, "end1"]]:
 		game.story.ending.since = part[0]
 		await frame(part[1])

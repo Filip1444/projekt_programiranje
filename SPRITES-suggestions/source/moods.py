@@ -4,33 +4,25 @@ themselves, in the light on the visor, in the colour behind them and in a small 
 One sheet per speaker: a row per mood (MOODS), 48x48 cells, frames side by side.
 Rebuild: py SPRITES-suggestions/source/moods.py
 """
-from math import cos, radians, sin
 from pathlib import Path
-import random
+import os, random
 from PIL import Image, ImageChops
-import forge, runners, contacts
-from forge import OX, OY, H, W, rgb
+from concurrent.futures import ProcessPoolExecutor
+import closeups, contacts
+from build import png
+from forge import rgb
 
 SIZE = 48
 OUT = Path(__file__).resolve().parents[1] / "contacts"
 GAME = OUT.parents[1] / "rooftop-pursuit/assets/characters/contacts"
 MOODS = ("calm", "angry", "sad", "surprised", "panicked")
 FRAMES = 4
-ZOOM = 1.75
-#            head tilt, body lean, down
-HOLD = {"calm": (0, 0, 0), "angry": (9, 7, 1), "sad": (24, 9, 4), "surprised": (-15, -7, -2), "panicked": (-5, -4, 0)}
 GLOW = {"angry": ("ffb0a0", "ff3b3b"), "sad": ("7f9ed8", "4a65a8"), "surprised": ("ffffff", "fff3b0"), "panicked": ("ffffff", "ff7ac8")}
-VISOR = {"9ffcff", "3ef4f2", "ffe08a", "f6b73c", "ffd0ec", "e24fae", "fff0a0", "f2c14e", "fff0a8", "fff6cf", "ffd76a"}
-BACK = {"vesper": "2b1830", "tether": "2a2416", "hush": "0f1a30", "cinder": "241420", "parity": "0e2a33", "switch": "241433"}
 BACKS = {"angry": ("4a0f1e", "7a1626"), "sad": ("101c3c", "2a4274"), "surprised": ("4a3a14", "8a6a1c"), "panicked": ("33103c", "6a2268")}
 MARK = {"angry": ("ff5a4f", "ffc0a8"), "sad": ("6fb4ff", "d6ecff"), "surprised": ("ffd84a", "fff6c8"), "panicked": ("a8e8ff", "ffffff")}
 
 
-def backdrop(who, mood, k):
-    if mood == "calm":
-        im = Image.new("RGBA", (SIZE, SIZE), rgb(BACK[who]) + (255,)); light = tuple(min(255, v + 9) for v in rgb(BACK[who]))
-        for y in range(30, SIZE, 3): im.paste(light + (255,), (0, y, SIZE, y + 1))
-        return im
+def backdrop(mood, k):
     low, high = (rgb(c) + (255,) for c in BACKS[mood]); im = Image.new("RGBA", (SIZE, SIZE), low); p = im.load(); rng = random.Random(5)
     for y in range(SIZE):
         for x in range(SIZE):
@@ -82,66 +74,13 @@ def mark(im, mood, k):
     im.paste(ink, (0, 0), edge); im.alpha_composite(m)
 
 
-class Close(runners.Actor):
-    """The same runner, drawn larger instead of blown up."""
-    mood = "calm"; frame = 0
-    def on(self, bone): super().on(bone); self.bone = bone
-    def at(self, points):
-        out = []
-        for p in super().at(points):
-            x = (p[0] - OX - 32) * ZOOM + OX + 25; y = (p[1] - OY - 11) * ZOOM + OY + 21
-            out.append((x, y) + tuple(v * ZOOM for v in p[2:]))
-        return out
-    def _posed(self, mat, points, bias):
-        self.xf = lambda p: p
-        return self.limb(mat, Close.at(self, points), bias, posed=True)
-    def shape(self, mat, points, depth=4., *rest, **named): return super().shape(mat, points, depth * ZOOM, *rest, **named)
-    def light(self, points, color):
-        visor = getattr(self, "bone", "") == "head" and color in VISOR and points[0][1] > 5.5  # Not the lamp over Switch
-        if visor and self.mood != "calm":
-            color = GLOW[self.mood][0 if points[0][1] < 11 else 1]
-            if self.mood == "panicked" and self.frame % 4 == (1 if points[0][1] < 11 else 3): return
-        if len(points) == 1: points = points * 2
-        path = self._path(self.at(points))
-        thick = 2 if visor else 1
-        for x, y in path:
-            for t in range(thick):
-                if 0 <= x - t < W and 0 <= y < H: self.fixed[(x - t, y)] = rgb(color)
-
-
 def portrait(who, mood, k):
-    tilt, lean, down = HOLD[mood]; Close.mood, Close.frame = mood, k; shift = 0
-    if mood == "panicked": tilt += (-5, 4, -2, 6)[k]; shift = (0, 1, 0, -1)[k]
-    if mood == "angry": shift = -4 + (0, 0, 1, 0)[k]
-    if mood == "sad": shift = -9
-    if mood == "surprised": shift = 3
-    if mood in ("calm", "sad"): down += (0, 0, 1, 1)[k]
-    old = runners.Actor; runners.Actor = Close
-    try: art = getattr(runners, who)(dict(head=tilt, lean=lean, phase=k / FRAMES))
-    finally: runners.Actor = old
-    art = art.crop((OX - shift, OY - down, OX - shift + SIZE, OY - down + SIZE))
-    im = backdrop(who, mood, k); im.alpha_composite(art); mark(im, mood, k); return im
-
-
-def dispatch(mood, k):
-    if mood == "calm": return contacts.dispatch(k)
-    turn = {"angry": 7, "sad": 13, "surprised": -9, "panicked": (-6, 3, -4, 5)[k]}[mood]; line = GLOW[mood]
-    c, s = cos(radians(turn)), sin(radians(turn)); init = contacts.Sprite.__init__; light = contacts.Sprite.light
-    def tilted(self):
-        init(self); self.xf = lambda p: (26 + (p[0] - 26) * c - (p[1] - 46) * s, 46 + (p[0] - 26) * s + (p[1] - 46) * c + (3 if mood == "sad" else 0))
-    def lit(self, points, color):
-        if color in ("72effe", "c8fbff", "1d5568"):
-            n = int(points[0][1] - 12) // 3
-            if mood == "sad" and n not in (1, 3): return
-            if mood == "sad": points = [points[0], (points[0][0] + 4, points[0][1])]
-            if mood == "surprised": points = [points[0], (35 - max(0, n - 2), points[0][1])]
-            if mood == "panicked" and (n + k) % 2: points = [(points[0][0] + 5, points[0][1]), (points[0][0] + 7, points[0][1])]
-            color = line[n % 2]
-        light(self, points, color)
-    contacts.Sprite.__init__, contacts.Sprite.light = tilted, lit
-    try: im = contacts.dispatch(k)
-    finally: contacts.Sprite.__init__, contacts.Sprite.light = init, light
-    low = rgb(BACKS[mood][0]); im = Image.blend(im, Image.new("RGBA", im.size, low + (255,)), .22); mark(im, mood, k); return im
+    """Their own wall and bust (closeups.py), under the colour of the mood."""
+    wall, art = closeups.bust(who, mood, k, GLOW)
+    if mood != "calm": wall = Image.blend(wall, backdrop(mood, k), .45)
+    im = wall; im.alpha_composite(art)
+    if mood != "calm": im = Image.blend(im, Image.new("RGBA", im.size, rgb(BACKS[mood][0]) + (255,)), .12)
+    mark(im, mood, k); return im
 
 
 def static(mood, k):
@@ -159,23 +98,27 @@ def static(mood, k):
     mark(im, mood, k); return im
 
 
+def draw(job):
+    who, mood, k = job; return static(mood, k) if who == "switch" else portrait("switch" if who == "switch_seen" else who, mood, k)
+
+
 def main():
     OUT.mkdir(exist_ok=True); GAME.mkdir(parents=True, exist_ok=True)
-    jobs = {n: (lambda m, k, n=n: portrait(n, m, k)) for n in ("vesper", "tether", "hush", "cinder", "parity")}
-    jobs.update(dispatch=dispatch, switch=static, switch_seen=lambda m, k: portrait("switch", m, k))
-    view = Image.new("RGBA", (SIZE * 5 * 3, SIZE * len(jobs) * 3))
-    for row, (name, draw) in enumerate(jobs.items()):
+    names = ("vesper", "tether", "hush", "cinder", "parity", "dispatch", "switch", "switch_seen"); jobs = [(n, m, k) for n in names for m in MOODS for k in range(FRAMES)]
+    with ProcessPoolExecutor(max(2, min(7, (os.cpu_count() or 4) - 1))) as pool: done = dict(zip(jobs, pool.map(draw, jobs, chunksize=2)))
+    view = Image.new("RGBA", (SIZE * 5 * 3, SIZE * len(names) * 3))
+    for row, name in enumerate(names):
         sheet = Image.new("RGBA", (SIZE * FRAMES, SIZE * len(MOODS)))
         for y, mood in enumerate(MOODS):
-            for k in range(FRAMES): sheet.paste(draw(mood, k), (k * SIZE, y * SIZE))
+            for k in range(FRAMES): sheet.paste(done[name, mood, k], (k * SIZE, y * SIZE))
             view.paste(sheet.crop((0, y * SIZE, SIZE, y * SIZE + SIZE)).resize((SIZE * 3,) * 2, 0), (y * SIZE * 3, row * SIZE * 3))
-        sheet.save(GAME / f"{name}.png"); sheet.save(OUT / f"{name}.png")
-    view.save(OUT / "moods.png")
+        png(sheet, GAME / f"{name}.png"); png(sheet, OUT / f"{name}.png")
+    png(view, OUT / "moods.png")
     marks = Image.new("RGBA", (SIZE * FRAMES, SIZE * len(MOODS)))
     for y, mood in enumerate(MOODS):
         for k in range(FRAMES):
             one = Image.new("RGBA", (SIZE, SIZE)); mark(one, mood, k); marks.paste(one, (k * SIZE, y * SIZE))
-    marks.save(GAME / "marks.png")
+    png(marks, GAME / "marks.png")
 
 
 if __name__ == "__main__": main()

@@ -32,9 +32,9 @@ func run() -> void:
 	var route_seed: int = game.course_seed
 	game.x = 12101
 	game.director.update(0)
-	check(game.state == "upgrade_select" and game.menu.navigation.size() == 2, "district transition exposes exactly two focused upgrade actions")
+	check(game.state == "upgrade_select" and game.menu.navigation.size() == 3, "district transition exposes exactly three focused upgrade actions")
 	var offered: Array = game.director.offers.duplicate()
-	if offered.size() != 2:
+	if offered.size() != 3:
 		game.queue_free()
 		await process_frame
 		quit(1)

@@ -172,7 +172,16 @@ def moves(style):
             dict(lean=-9, head=14, nthigh=22, nshin=-8, nfoot=0, fthigh=2, fshin=-20, ffoot=4, nupper=22, nfore=70, fupper=36, ffore=88, stream=.1, phase=.6)]
     swing = [dict(air=True, lean=l, head=-l * .6, nthigh=a, nshin=b, nfoot=40, fthigh=a + 16, fshin=b - 14, ffoot=40, nupper=-22 - l * .6, nfore=6 - l * .6, fupper=160 + l * .5, ffore=176, vert=v, stream=w, phase=k)
              for l, a, b, v, w, k in ((22, -26, -48, -.2, .9, 0), (4, 14, -34, 0, .9, .33), (-16, 62, 22, .4, .6, .66))]
+    # On the lip of a roof: the seat is 25 above where the feet would stand, and the legs hang over the edge.
+    own = dict(style.get("sit", {})); sway = own.pop("sway", 5)
+    base = dict(dict(air=True, lean=6, head=-2, nthigh=78, fthigh=84, nfoot=4, ffoot=4, nupper=12, nfore=44, fupper=14, ffore=48), **own)
+    sit = [dict(base, phase=i / 6, chest=bob[i], nshin=4 + sway * math.sin(math.tau * i / 6), fshin=12 - sway * math.sin(math.tau * i / 6)) for i in range(6)]
+    # The door in Blackout: a hand held out to somebody, and a hand raised to the lamps. Two frames to get there, then they hold.
+    hold = lambda pose: [mix(dict(idle[0], lean=0, head=0, nupper=0, nfore=12, fupper=4, ffore=16), pose, t) for t in (.35, .75)] + [dict(pose, phase=i / 4, chest=(0, .5, 1, .5)[i]) for i in range(4)]
+    reach = hold(dict(lean=13, head=-9, nthigh=-16, nshin=-24, nfoot=6, fthigh=24, fshin=6, ffoot=0, nupper=-30, nfore=-6, fupper=84, ffore=98, stream=.25, wave=.6))
+    lift = hold(dict(lean=-3, head=-7, nthigh=-7, nshin=-9, nfoot=0, fthigh=9, fshin=4, ffoot=0, nupper=-10, nfore=2, fupper=118, ffore=146, stream=.1, wave=.6))
     return {"idle": (idle, 6, True), "run": (run, 18, True), "run_shoot": ([gun(p, (0, 10)[i % 4 == 1]) for i, p in enumerate(run)], 18, True),
             "jump": ([RISE, APEX, FALL], 6, False), "jump_shoot": ([gun(APEX), gun(APEX, 12)], 8, False), "land": ([LAND, SETTLE], 16, False),
             "slide": (slide, 12, True), "wall_run": (wall, 14, True), "wall_kick": (kick, 14, False), "vault": (vault, 10, False),
-            "roll": (roll, 16, False), "swing": (swing, 6, False), "hurt": (hurt, 8, False)}
+            "roll": (roll, 16, False), "swing": (swing, 6, False), "hurt": (hurt, 8, False), "sit": (sit, 6, True),
+            "reach": (reach, 6, True), "raise": (lift, 6, True)}

@@ -1,18 +1,16 @@
 extends RefCounted
-## The last screen of the story: the relit city, five runners on a roof, one lamp with
-## nobody under it, and the words stamped over all of it.
+## The title after the last scene: the relit city, and two words stamped over it.
+## It has no other text. It goes on by itself, to the runners on their roof.
 
-const ART := preload("res://runner_art.gd")
 const PIXELS := preload("res://pixel_text.gd")
 const FIRST := "CHAPTER 1"
-const SECOND := "DONE"
+const SECOND := "COMPLETED"
 const FIRST_AT := 0.5
 const SECOND_AT := 1.25
 const DROP := 0.16
-const CAST := [["cinder", 180, 1], ["tether", 330, 1], ["vesper", 480, 1], ["hush", 800, -1], ["parity", 950, -1]]
-const LAMP_X := 640.0
+const LEAVE_AT := 5.0
+const LEAVE := 0.8
 const GOLD := Color("ffd76a")
-const PINK := Color("ff8fc8")
 
 var game: Node2D
 var since := 0.0
@@ -30,6 +28,12 @@ func update(dt: float) -> void:
 		if landed < [FIRST_AT, SECOND_AT].find(at) + 1 and since >= at + DROP:
 			landed += 1
 			game.play_sound("land")
+	if since >= LEAVE_AT + LEAVE: game.story.leave_end()
+
+## An early press only brings the words down. The next one goes on.
+func press() -> void:
+	if since < SECOND_AT + DROP: since = SECOND_AT
+	else: since = maxf(since, LEAVE_AT)
 
 func still() -> bool: return not game.motion_enabled
 func time() -> float: return 0.0 if still() else since
@@ -57,27 +61,12 @@ func draw() -> void:
 	for x in range(0, 1280, 96):
 		game.draw_texture(level.sprites.roof, Vector2(x, 540))
 		game.draw_texture(level.sprites.roof_lit, Vector2(x, 540))
-	var lamp: Texture2D = level.sprites.lamp_lit
-	for ring in 5: game.draw_circle(Vector2(LAMP_X, 540 - lamp.get_height() + 24), 24 + ring * 20, Color(GOLD, 0.05))
-	game.draw_colored_polygon(PackedVector2Array([Vector2(LAMP_X - 8, 566 - lamp.get_height()), Vector2(LAMP_X + 8, 566 - lamp.get_height()), Vector2(LAMP_X + 62, 540), Vector2(LAMP_X - 62, 540)]), Color(GOLD, 0.16))
-	game.draw_texture(lamp, Vector2(LAMP_X - lamp.get_width() / 2.0, 540 - lamp.get_height()))
-	for one in CAST:
-		var area := ART.region("idle", posmod(int(time() * 6 + one[1]), 6))
-		var left: float = ART.FEET.x if one[2] > 0 else ART.CELL.x - ART.FEET.x
-		game.draw_rect(Rect2(one[1] - 17, 539, 34, 3), Color(0, 0, 0, 0.35))
-		game.draw_texture_rect_region(ART.SHEETS[one[0]], Rect2(Vector2(one[1] - left, 540 - ART.FEET.y), Vector2(ART.CELL.x * one[2], ART.CELL.y)), area)
 	game.draw_rect(Rect2(-10, 560, 1300, 170), Color("04050d", 0.72))
-	_word(FIRST, FIRST_AT, 80, 142, Color("fff0d8"), Color("6b2a5e"))
-	_word(SECOND, SECOND_AT, 120, 250, GOLD, Color("7a2a4e"))
-	var shown := 1.0 if still() else clampf((since - SECOND_AT - 0.7) / 0.5, 0, 1)
-	_line("Seven districts. Forty thousand names, handed back.", 290, 22, Color(0.9, 0.93, 1, shown))
-	_line("Switch held the door. The lamp stays on.", 592, 19, Color(PINK, shown))
+	_word(FIRST, FIRST_AT, 80, 320, Color("fff0d8"), Color("6b2a5e"))
+	_word(SECOND, SECOND_AT, 120, 440, GOLD, Color("7a2a4e"))
 	game.draw_set_transform(Vector2.ZERO)
-
-func _line(words: String, y: float, size: int, color: Color) -> void:
-	var wide: float = game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	game.draw_rect(Rect2(640 - wide / 2 - 14, y - size, wide + 28, size + 9), Color("04050d", 0.72 * color.a))
-	game.text_at(words, Vector2(640 - wide / 2, y), size, color)
+	var gone := clampf((since - LEAVE_AT) / (LEAVE - 0.2), 0, 1)
+	if gone > 0: game.draw_rect(Rect2(0, 0, 1280, 720), Color(0.01, 0.012, 0.03, gone))
 
 ## Falls onto the screen from very close, in whole pixel sizes, then keeps still.
 func _word(words: String, at: float, size: int, y: float, face: Color, side: Color) -> void:

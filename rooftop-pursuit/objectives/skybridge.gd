@@ -119,5 +119,5 @@ func draw_behind(camera: float) -> void:
 		var one: Dictionary = line[line.size() - 1 - k]
 		var was := _then(one.x) if one.joined else {"y": game.FLOOR, "slide": false, "air": false}
 		var move := "slide" if was.slide else ("jump" if was.air else ("run" if one.joined else "idle"))
-		var frame := 3 if move == "slide" else (1 if move == "jump" else (int(time() * 18) + k * 3) % 8 if move == "run" else 0)
+		var frame := 3 if move == "slide" else (2 if move == "jump" else (ART.run_frame(time() + k * 0.17) if move == "run" else 0))
 		_courier(one.who, Vector2(one.x - camera, was.y), move, frame)

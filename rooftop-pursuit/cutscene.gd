@@ -16,8 +16,12 @@ const CASE_CELL := Vector2(32, 22)
 const CASE_LOOP := Vector2(16, 3)
 const HEXA := preload("res://assets/bosses/hexa.png")
 const HEXA_CELL := Vector2(360, 400)
+## The top of the night sky, above every backdrop.
+const SKY := Color("04050e")
+## The head of a street lamp, from its foot.
+const LAMP_HEAD := Vector2(20, -212)
 const PACKET := Color("ffc85c")
-const NAMES := ["OREN", "INES", "MARA V.", "TOMAS", "J. OKAFOR", "LENA", "DAVOR", "S. HALE", "IVY", "MILO", "ANA K.", "REMI", "PETRA", "YUSUF", "ELI", "NADIA", "KOFI", "RUTH"]
+const NAMES := ["OREN", "INES", "MARA V.", "TOMAS", "J. OKAFOR", "LENA", "DESMOND", "S. HALE", "IVY", "MILO", "ANA K.", "REMI", "EDITH", "YUSUF", "ELI", "NAOMI", "KOFI", "RUTH"]
 const JOG := 230.0
 const RUN := 345.0
 const FALL := 1500.0
@@ -55,11 +59,23 @@ var platform: Texture2D
 var train := 0.0
 var from := 0.0
 var bottoms := {}
+## The life of the city behind them, which can stop while they go on.
+var scenery := 0.0
+var frozen := false
+## Seconds nobody says anything once this line is out, and whether Next was pressed too early.
+var quiet := 0.0
+var asked := false
+## Somebody's introduction. While there is one, this line has not begun.
+var card: RefCounted
 
-func _init(owner_game: Node2D) -> void: game = owner_game
+func _init(owner_game: Node2D) -> void:
+	game = owner_game
+	card = preload("res://introduction.gd").new(owner_game)
 
 func floor_y() -> float: return game.FLOOR
 func script_now() -> Dictionary: return SCRIPTS[game.story.chapter().id][game.story.scene]
+## Where the roof is on the screen. Higher, when somebody's legs hang over the edge.
+func line_y() -> float: return script_now().get("line", 520.0)
 func still() -> bool: return not game.motion_enabled
 
 # --- Playing ---------------------------------------------------------------
@@ -78,8 +94,17 @@ func sync() -> void:
 		if shown >= 0 and shown < story.beat - 1: _settle()
 		shown += 1
 		line_time = 0
+		quiet = 0
+		asked = false
 		_finish_waiting()
+		card.clear()
 		for cue in game.story.with_kept(script_now().cues, "cues")[shown]:
+			if cue[0] is String and cue[0] == "still":
+				if still(): break
+				continue
+			if cue.size() > 1 and cue[-2] is String and cue[-2] == "intro":
+				if shown == story.beat: card.wait_for(cue[-1], float(cue[0]) if cue.size() > 2 and not still() else 0.0)
+				continue
 			if cue[0] is float or cue[0] is int: waiting.append([float(cue[0]), cue.slice(1)])
 			else: _start(cue)
 		if still() or shown < story.beat: _settle()
@@ -107,6 +132,11 @@ func _clear() -> void:
 	platform_end = INF
 	platform = null
 	train = 0
+	scenery = 0
+	frozen = false
+	quiet = 0
+	asked = false
+	card.clear()
 	from = script_now().get("from", 0.0)
 
 func _finish_waiting() -> void:
@@ -192,6 +222,14 @@ func _start(cue: Array) -> void:
 			actors[cue[1]].pose = cue[2]
 			actors[cue[1]].since = time
 			actors[cue[1]].erase("then")
+		"halt":
+			# Stops dead, or at the end of the way if still coming in.
+			var one: Dictionary = actors[cue[1]]
+			one.pose = "idle" if one.x == one.to else "run"
+			if one.x != one.to: one["then"] = "idle"
+		"freeze": frozen = true
+		"thaw": frozen = false
+		"quiet": quiet = cue[1]
 		"face": actors[cue[1]].face = cue[2]
 		"fadein":
 			actors[cue[1]].alpha = 0.0
@@ -240,8 +278,13 @@ func _art(name: String) -> Texture2D:
 func update(dt: float) -> void:
 	sync()
 	if game.story.scene.is_empty(): return
+	if card.busy():
+		card.update(dt)
+		if not card.busy(): game.story._refresh()
+		if card.showing(): return  # Everybody waits.
+	else: line_time += dt
 	time += dt
-	line_time += dt
+	if not frozen: scenery += dt
 	if still():
 		return
 	for cue in waiting.duplicate():
@@ -317,10 +360,16 @@ func _burst(id: String, count: int) -> void:
 		sparks.append({"at": Vector2(one.x + randf_range(-60, 60), one.y - randf_range(30, 110) if one.kind != "drone" else one.y), "speed": Vector2(cos(angle), sin(angle)) * randf_range(80, 330), "life": randf_range(0.4, 1.1)})
 
 ## Seconds a line stays before the next one plays by itself.
-func reading() -> float: return game.story.line()[1].length() * (1.0 / TYPING + 0.045) + 1.7
-func typed() -> int: return -1 if still() else int(line_time * TYPING)
+func reading() -> float: return game.story.line()[1].length() * (1.0 / TYPING + 0.045) + 1.7 + quiet
+func typed() -> int: return 0 if card.busy() else -1 if still() else int(line_time * TYPING)
 ## The last line waits: starting a level is always the player's choice.
-func wants_next() -> bool: return auto and not game.story.last_line() and line_time > reading()
+func wants_next() -> bool: return not card.busy() and not game.story.last_line() and (asked and line_time > quiet_until() or auto and line_time > reading())
+func quiet_until() -> float: return quiet + (0.0 if still() else game.story.line()[1].length() / TYPING)
+## An early press waits for the silence to end. A second one goes on at once.
+func keeps_quiet() -> bool:
+	if quiet <= 0 or asked or shown != game.story.beat or line_time > quiet_until(): return false
+	asked = true
+	return true
 
 # --- Drawing ---------------------------------------------------------------
 
@@ -328,19 +377,29 @@ func _px(x: float) -> float: return x - cam.x + 640
 
 func draw() -> void:
 	sync()
+	_draw_scene()
+	card.draw()
+
+func _draw_scene() -> void:
 	var level = game.district_course
 	var zoom := cam.y
 	var jolt := Vector2(sin(time * 110), cos(time * 91)) * shake if game.controls.use_shake else Vector2.ZERO
 	# The roof stays on one line of the screen, however close the camera is.
-	var origin := Vector2(640 - 640 * zoom, 520 - floor_y() * zoom) + jolt
+	var origin := Vector2(640 - 640 * zoom, line_y() - floor_y() * zoom) + jolt
 	game.draw_set_transform(origin, 0, Vector2(zoom, zoom))
 	var world := from + cam.x - 640
+	var high: float = script_now().get("high", 0.0)
+	if high > 0:
+		game.draw_rect(Rect2(-10, -10, 1300, 760), SKY)
+		game.draw_set_transform(origin + Vector2(0, high * zoom), 0, Vector2(zoom, zoom))
 	level.draw_back(world + (time * train * 0.4))
+	game.draw_set_transform(origin, 0, Vector2(zoom, zoom))
 	if loom >= 0: _draw_loom()
 	if screens >= 0: _draw_screens()
 	if platform != null: _draw_train(world)
 	else: level.draw_roof(-2, 1284, world)
 	if dark > 0: game.draw_rect(Rect2(-10, -10, 1300, 760), Color(0.01, 0.012, 0.04, dark))
+	if script_now().get("lamplight", false): _draw_lamplight()
 	for kind in ["prop", "boss", "drone", "runner"]:
 		for id in order:
 			if actors[id].kind == kind: _draw_actor(id, actors[id])
@@ -372,21 +431,35 @@ func _draw_actor(id: String, one: Dictionary) -> void:
 		"boss": _draw_boss(x, one, tint)
 		"runner": _draw_runner(id, x, one, tint)
 
+## What a lit lamp throws on the roof under it, in hard steps.
+func _draw_lamplight() -> void:
+	for id in order:
+		var one: Dictionary = actors[id]
+		if one.kind != "prop" or one.art != _art("lamp_lit"): continue
+		var head := Vector2(roundf(_px(one.x)), one.y) + LAMP_HEAD
+		for step in 3:
+			var wide := 62.0 - step * 14
+			game.draw_colored_polygon(PackedVector2Array([head + Vector2(-9 + step * 2, 0), head + Vector2(9 - step * 2, 0), Vector2(head.x + wide, one.y), Vector2(head.x - wide, one.y)]), Color(PACKET, 0.10))
+			game.draw_circle(head, 34 - step * 9, Color(PACKET, 0.08))
+			game.draw_rect(Rect2(head.x - wide, one.y, wide * 2, 5), Color(PACKET, 0.22))
+
 func _draw_runner(id: String, x: float, one: Dictionary, tint: Color) -> void:
 	var move: String = one.pose
 	var frame := 0
 	match move:
 		"idle": frame = _frame(6, 6.0)
-		"run": frame = posmod(int(time * ART.RUN_FPS * clampf(one.speed / RUN, 0.55, 1)), 8) if not still() else 0
-		"jump": frame = 2 if one.has("fall") else (0 if one.leap < 0.35 else (1 if one.leap < 0.6 else 2))
-		"land", "hurt": frame = 0 if time - one.since < 0.14 else 1
+		"run": frame = ART.run_frame(time * clampf(one.speed / RUN, 0.55, 1)) if not still() else 0
+		"jump": frame = ART.air_frame(2 if one.has("fall") else (0 if one.leap < 0.35 else (1 if one.leap < 0.6 else 2)), 0.0 if still() else time)
+		"land", "hurt": frame = mini(int((time - one.since) / 0.12), ART.MOVES[move][1] - 1)
 		"crouch":
 			move = "land"
 			frame = 0
+		"sit": frame = posmod(int(scenery * 5 + one.x * 0.07), 6) if not still() else 0  # Not all at once.
 		_: frame = _frame(ART.MOVES[move][1], 10.0)
 	var area := ART.region(move, frame)
 	var foot := Vector2(x, roundf(one.y - one.lift))
-	if one.lift <= 0 and one.kind == "runner": game.draw_rect(Rect2(x - 17, one.y - 1, 34, 3), Color(0, 0, 0, 0.35 * tint.a))
+	if move == "sit": foot.y += ART.SEAT
+	elif one.lift <= 0 and one.kind == "runner": game.draw_rect(Rect2(x - 17, one.y - 1, 34, 3), Color(0, 0, 0, 0.35 * tint.a))
 	var flicker: bool = one.sheet == "hush" and tint.a < 0.9 and not still()
 	if flicker and int(time * 13) % 5 == 0: foot.x += 5
 	if ART.RIMS.has(one.sheet): _stamp(ART.RIMS[one.sheet], foot, area, one.face, Color(tint, 0.8 * tint.a))
@@ -451,11 +524,8 @@ func _packet_place() -> Vector2:
 	if one.kind == "drone": return Vector2(one.x, one.y + 14)
 	if one.kind == "prop": return Vector2(one.x, one.y - one.art.get_height() - 14)
 	# It hangs from the front hand, which swings in a run and drops in a crouch.
-	var hand := Vector2(9, -37)
-	match one.pose:
-		"run": hand = Vector2(13, -37 + (0.0 if still() else sin(time * 21) * 2))
-		"crouch", "land": hand = Vector2(13, -27)
-		"jump": hand = Vector2(13, -41)
+	var hand: Vector2 = ART.CARRY.get("land" if one.pose == "crouch" else one.pose, ART.CARRY.idle)
+	if one.pose == "run": hand = ART.CARRY_RUN[ART.run_frame(time * clampf(one.speed / RUN, 0.55, 1)) if not still() else 0]
 	return Vector2(one.x + hand.x * one.face, one.y + hand.y - one.lift)
 
 func _draw_packet() -> void:
@@ -490,12 +560,12 @@ func _draw_call() -> void:
 	if not RADIO.CHANNELS.has(who) or script_now().get("hide", "") == who: return
 	var channel: Dictionary = RADIO.CHANNELS[who]
 	var grow := 1.0 if still() else clampf(line_time / 0.22, 0, 1)
-	var host := Vector2(640, 520 - 60 * cam.y)
+	var host := Vector2(640, line_y() - 60 * cam.y)
 	for id in order:
 		if actors[id].kind != "runner" or actors[id].to_alpha < 0.5: continue
 		var x: float = 640 + (actors[id].x - cam.x) * cam.y
 		if x < 90 or x > 1190: continue
-		host = Vector2(x + 12 * cam.y * actors[id].face, 520 - 40 * cam.y)
+		host = Vector2(x + 12 * cam.y * actors[id].face, line_y() - 40 * cam.y)
 		break
 	var side := 192.0
 	var middle := Vector2(clampf(host.x, 200, 1080), TOP + 24 + side / 2)
@@ -543,7 +613,7 @@ func _draw_loom() -> void:
 
 ## People's names on every wall of the city. No faces up close, only their light.
 func _draw_screens() -> void:
-	var names := ["OREN", "INES", "MARA", "TOMAS", "ELI", "RUTH", "KOFI", "NADIA"]
+	var names := ["OREN", "INES", "MARA", "TOMAS", "ELI", "RUTH", "KOFI", "NAOMI"]
 	for i in names.size():
 		var on := clampf((screens - i * 0.22) / 0.35, 0, 1)
 		if on <= 0: continue

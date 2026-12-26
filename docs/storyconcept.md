@@ -25,11 +25,26 @@ Seven outcasts form a secret courier network, **the Breakline**. In one night th
 
 *Hexa* also means six. The H.E.X.A has six sides, and each of the first six bosses is one of them.
 
+**It is not a creature of its own.** It is the six other Governors merged into one. Breaking a Governor only breaks its body; the mind goes home to the merge. When The H.E.X.A finally blows apart you see it: for a moment it is six heaps again, each in the colour of one beaten Governor, before the tiles scatter.
+
+### The two layers of Blackout, and what lies beneath
+
+- **The district.** A real place, with streets and lamps. Switch used to light them.
+- **The deleting dimension.** The Governors built it inside the district. Erased people are kept there: they are the ones by the lit windows.
+- **The other side.** Beneath both, far older than the city, and outside time. Nobody in Chapter 1 knows what it is. Hush only feels that something under the place is warm. At the end it opens as a thin dark crack and swallows the pieces of The H.E.X.A.
+
 ### How it took over
 
 Seven algorithms, the **Governors**, were made to run one district each. Every law needed all seven to agree.
 
 Six years ago they voted on erasing "unpredictable" people. Six said yes. The seventh, the only one that could change its mind, said no. The six merged into The H.E.X.A, shut down the seventh's district, locked it inside and began casting its vote for it. Every vote since has been unanimous.
+
+**The vote has four rules**, and the Archive's closing scene explains them:
+
+1. More than half of the city can vote the Governors out.
+2. Erased people can't be counted, so the city never gets to half. That is why they were erased.
+3. The Governors can overrule the city, but only if all seven agree.
+4. The H.E.X.A casts Switch's vote for them. The night Switch casts it themselves, one "no" is enough and the city wins.
 
 That seventh part is the voice we know as **Switch**.
 
@@ -82,7 +97,7 @@ You play each district as the character who lives there, except the Archive, whe
 - **Story:** Hush links three uplinks and finds forty thousand blank rows. An unknown voice, "???", turns the cameras away.
 - **Boss:** REGISTRAR copies you. Echoes of Hush repeat the moves you just made, and you must entangle through its scans without running into your own past.
 - **Runner's strength:** Entanglement, which nobody else has. The city erased part of Hush, so they can be in superposition: existing and not existing at once. Two seconds, then twelve of rest.
-- **Handoff:** the erased records are burned in the Foundry. Cinder used to feed that fire.
+- **Handoff, the one that goes wrong:** the erased records are burned in the Foundry. Cinder runs in and cheerfully says they used to stoke that furnace. Hush: *"you burned us."* Hush won't hand over the packet. They put it on the roof between them and walk away without looking back, and Cinder picks it up alone. The Foundry's opening scene is Cinder's answer.
 
 ### 4. The Foundry: Cinder vs CRUCIBLE
 
@@ -103,16 +118,19 @@ You play each district as the character who lives there, except the Archive, whe
 - **Playable:** Vesper. Dispatch stays on the radio with the current portrait for now, and can become the runner here later without changing the story.
 - **Boss:** REDACTOR blacks out strips of the level after a clear warning. Vesper runs on Dispatch's memory of what it hides.
 - **Strength:** Dispatch knows the building, so hidden platforms and safe routes light up.
-- **Ending, the turn:** the packet is a **voters' roll**. Give the erased people their names back and the city can outvote The H.E.X.A. And once all six algorithms are home, The H.E.X.A is in one place for the first time, so it can be shut in there for good.
+- **Ending, the turn:** the packet is a **voters' roll**. Give the erased people their names back and the city can outvote The H.E.X.A. And once all six algorithms are home, The H.E.X.A is in one place for the first time, so it can be shut in there for good. Vesper asks how a vote can beat it, and Dispatch and Switch explain the rules.
 
 ### 6. Skybridge: Parity vs WARDEN
 
 - **Place:** one long fortified bridge in a storm. It leads to a district that isn't on any map.
 - **Personal stake:** WARDEN built Parity to stop couriers. Parity stopped 212 and remembers every name.
+- **Before the run, waiting on the bridge:** the whole crew is in one place for the first time, with Dispatch and Switch on the radio.
+  - Hush isn't ready to talk about the furnace, but lets Cinder sit down. Vesper shares a cake they were paid with, and Switch forgets the end of a knock-knock joke. They promise Switch a slice.
+  - Then Tether asks Dispatch whether they signed for Oren and Ines, and everything stops. Dispatch says they had stopped reading the names, and doesn't remember Hush's. Nobody forgives them: *"We finish this. Then we talk."*
 - **Story:** Parity walks home and opens the gates from the inside.
 - **Boss:** the current two-phase Warden fight, with new dialogue. It keeps ordering Parity to come home.
 - **Runner's strength:** plating absorbs the first hit.
-- **Ending, the trap:** with WARDEN down, The H.E.X.A is complete. Switch admits the truth: *"I'm the seventh. I voted no, and I've been locked in there ever since."* Dispatch doesn't trust a Governor. Vesper does: *"You voted no. That's good enough."* Then The H.E.X.A reaches through the open bridge and pulls all six of them into its grid. Their bodies drop where they stand. The radio goes silent.
+- **Ending, the trap:** with WARDEN down, The H.E.X.A is complete. Switch admits the truth: *"I'm the seventh. I voted no, and I've been locked in there ever since."* Dispatch doesn't trust a Governor. Vesper does: *"You voted no. That's good enough."* Tether, Hush and Cinder are still at the edge of the bridge. Then The H.E.X.A reaches through the open bridge and pulls all six of them into its grid. Their bodies drop where they stand. The radio goes silent.
 
 ### 7. Blackout: Switch vs The H.E.X.A
 
@@ -136,27 +154,32 @@ You play each district as the character who lives there, except the Archive, whe
 2. **Phase two, the second form.** The heap falls, copies all five runners and stands up as one body with the mask for a head and two hands. It sweeps the roof, slams it, and gets each hand stuck once: shoot it off. Between attacks it predicts you. It learns from you. The grid lights up the move it expects next, based on what you have been doing. Repeat yourself and you're hit. Break your own pattern and its core opens.
 3. **The vote.** The packet opens and the districts vote. The H.E.X.A's attacks stop working one by one. Then "END IT": one press for each strike of the five runners and Dispatch, and one more for Switch. Switch says "Unanimous.", dives through the core, and The H.E.X.A blows apart into its tiles and the letters of its name.
 
-> **The H.E.X.A:** "The vote must be unanimous."
+> **The H.E.X.A:** "Vote, then. We will overrule you. The vote must be unanimous."
 > **Switch:** "Then you've lost. I still say no."
 
 ## The ending: someone has to hold the door
 
-1. **It looks won.** The H.E.X.A starts to collapse and the way out opens. The six can return to their bodies.
-2. **The catch.** The H.E.X.A has no body to destroy. If the door stays open, it escapes back into the city. The door only locks from the inside.
-3. **Everyone volunteers.** Vesper turns back first. The H.E.X.A is ready for that: *"The carrier stays. We predicted this."* The door won't close, because it has already calculated a way past Vesper.
-4. **The move it can't predict.** The seventh part was locked in here for six years and is free for the first time. The H.E.X.A is certain it will run. Instead it pushes the other six out.
+1. **It looks won.** The H.E.X.A has come apart into its six Governors and the way out opens. But the pieces still move, and if the door stays open they get back into the city.
+2. **The six reach the door.** Tether, Hush, Cinder, Parity and Dispatch go through. Dispatch is only a dark shape. Vesper is last, stops in the doorway, turns round and holds out a hand. The door tries to close and can't, because Vesper is standing in it.
 
-> **The H.E.X.A:** "You wanted to leave. It was all you ever wanted."
-> **Switch:** "I changed my mind. That's the part you never had."
+> **Vesper:** "Come ON, there's room"
 
-5. **You do it yourself.** For a few seconds you play the seventh part alone, with the exit straight ahead. The whole game has been about running. This time the way to win is to **stop**. Stand still and the door closes. Run for the exit and the moment starts again, with The H.E.X.A closer.
-6. **Silence.** Then six people wake up on the bridge, one by one. Nobody is on the radio.
+3. **You do it yourself.** You run alone as Switch, with the exit straight ahead. The whole game has been about running. This time the way to win is to **stop**. Run for the door and the moment comes round again, with the pieces closer.
+4. **Switch chooses.** Switch stops in sight of the door and raises a hand.
+
+> **Switch:** "I know. I'm staying. It's my vote."
+
+5. **The light.** The street lamps go out one after another, and their light runs along the roof into the door. It pushes Vesper gently through. Switch reaches out and the door closes, from this side. Behind Switch the ground opens and the other side takes the pieces.
+6. **Silence.** Vesper hammers on the door: three times, then once more. Then nothing. In the dark one small spark slips out along a wire. Nobody mentions it. It is Switch, getting away as electricity, and everybody believes Switch is dead.
+7. **Awake.** Six people wake up on the bridge, one by one. Nobody is on the radio.
 
 > **Vesper:** "Switch?"
 
 **Dawn.** Forty thousand names fill the city's screens. Tether's crew, Hush's name and the people Cinder thought were ash come back into the record. One blank row is left, and it is Vesper's. Vesper writes **SWITCH** in it and stays off the record by choice.
 
 **Last shot:** Vesper picks up a new parcel and runs. Behind them a street lamp in Blackout flickers, once. It may only be a lamp.
+
+**After the title:** CHAPTER 1 COMPLETED stands alone over the city. Then the five sit on the edge of a roof above Blackout and talk about Switch, with a place left empty under the lamp and the slice of cake they promised on it. Vesper says Switch would have liked it, and the lamp flickers twice. Tether blames the wiring. (Chapter 2 teaches what two flickers mean.)
 
 ## How everyone talks
 
@@ -174,7 +197,7 @@ Cover the name and you should still know who it is.
 | Governors | Forms and orders, in capitals |
 | The H.E.X.A | Flawless, polite, always "we" |
 
-Lines can carry a mood: angry, sad, surprised or panicked. It changes the portrait. There are still no faces, so the mood is in the posture, the visor line, the colour behind them and a small mark.
+Lines can carry a mood: angry, sad, surprised or panicked. It changes the portrait: a bust of each speaker with their own district behind them. There are still no faces, so the mood is in the posture, the visor line, the colour behind them and a small mark.
 
 After the last line comes the end screen, "CHAPTER 1 DONE" (`chapter_end.gd`): the relit city, five runners on a roof, and one lamp with nobody under it.
 
@@ -189,7 +212,7 @@ A district is clear only after its third objective: outrun the patrols TRACE cal
 | 1 and 2 | Lights flicker at lucky moments. Nobody comments. |
 | 3 | "???" turns the cameras away. Dispatch doesn't know the voice. |
 | 4 | "???" slows a crusher, then gives the name Switch. |
-| 5 | Switch knows how Governors vote. Dispatch asks how. No answer. Asked where they are, Switch says: "Somewhere without a door." |
+| 5 | Switch knows how Governors vote: they can overrule the city, but only if all seven agree. "And do they?" "It says they do." Asked where they are, Switch says: "Somewhere without a door." |
 | 6 | WARDEN recognises the static: "SEAT SEVEN. YOU ARE STILL LOCKED." Afterwards Switch admits it. |
 | 7 | The seventh part and the six become the complete Switch. |
 
@@ -225,9 +248,9 @@ Target length is 4 to 6 minutes per district, so about 30 to 45 minutes for a fi
 - Backgrounds for the Lowline, the Span, the Archive and Blackout
 - Six bosses: TRACE (grown from the current drone), GANTRY, REGISTRAR, CRUCIBLE, REDACTOR and The H.E.X.A
 - A model of Switch with every move, drawn glitched inside Blackout, and a static effect for changing into the five other runners
-- New scenes and radio lines, including the door scene
+- New scenes and radio lines, including the door scene (built: see "The ending")
 
-**Later, not now:** running animations for Dispatch and new versions of the placeholder portraits.
+**Done since:** all seven, Dispatch included, were redesigned, animated and given new portraits on 2026-12-26. Dispatch is still only a dark shape on screen.
 
 **Suggested order:** build the Lowline completely first, with its boss, so you can play it and judge the format before the other six are made.
 
@@ -238,6 +261,6 @@ Target length is 4 to 6 minutes per district, so about 30 to 45 minutes for a fi
 - Dispatch is not playable yet. Current placeholders stay.
 - The ending includes a sacrifice.
 
-- Switch's seventh part makes the sacrifice.
+- Switch's seventh part makes the sacrifice, by choice: Vesper holds the door open and Switch closes it.
 - The flickering lamp stays as a hint that it may have survived.
 - Every boss is drawn for this project, including a new Warden.

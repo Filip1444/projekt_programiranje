@@ -44,6 +44,10 @@ const CRACK := 5.5
 const BOOM := 7.0
 const BLOW := 10.9
 const TILES := 170
+## It was six Governors all along: seconds after the blast until their six heaps scatter.
+const APART := 1.9
+## Where each Governor's side sits in a cell of its sheet, in the order of the districts.
+const SIDES := [Rect2(0, 176, 124, 114), Rect2(14, 21, 127, 111), Rect2(225, 21, 114, 114), Rect2(274, 160, 80, 92), Rect2(233, 279, 122, 116), Rect2(43, 291, 92, 106)]
 
 var game: Node2D
 ## Seconds spent waiting for the next press, 0 while something moves.
@@ -465,25 +469,54 @@ func _draw_boom(age: float) -> void:
 	_draw_debris(age, middle)
 	game.draw_rect(Rect2(0, 0, 1280, 720), Color(1, 0.98, 0.92, flash(1.15 - age / 0.85)))
 
+func governor_color(k: int) -> Color: return load("res://story_chapters.gd").LIST[k].boss.color
+
+func governor_at(k: int, age: float) -> Vector2:
+	var out := 1 - pow(1 - clampf(age / 0.8, 0, 1), 3)
+	return Vector2(640, 352).lerp(core(), 1 - out) + Vector2.from_angle(-PI * 0.75 + k * TAU / 6 + 0.26) * Vector2(400, 176) * out
+
+## One of the six: its own piece of the heap, in its own light.
+func _draw_governor(k: int, age: float, alpha: float) -> void:
+	var at := governor_at(k, age)
+	var tint := governor_color(k)
+	for ring in 4: game.draw_circle(at + _jolt(), 46 + ring * 20, Color(tint, 0.13 * alpha))
+	game.draw_polyline(_hexagon(at + _jolt(), 104), Color.WHITE if game.controls.contrast else Color(tint, 0.9 * alpha), 4)
+	var own: Rect2 = SIDES[k]
+	game.draw_texture_rect_region(level.sprites.sides, Rect2((at - own.size / 2 + _jolt()).round(), own.size), Rect2(own.position + Vector2(k * 360, 0), own.size), Color(tint * 1.3, alpha))
+
 func _draw_debris(age: float, middle: Vector2) -> void:
+	# First into six, each in its own Governor's colour. Then into nothing.
+	var loose := maxf(0, age - APART)
+	for k in 6:
+		if loose < 0.25: _draw_governor(k, age, clampf(1 - loose / 0.25, 0, 1))
 	for i in TILES:
+		var k := i % 6
 		var angle := i * 2.399
 		var fast := 260.0 + (i * 97) % 760
-		var size := 0.45 + (i * 31 % 100) / 100.0 * (2.6 if i % 6 == 0 else 0.9)
-		var at := middle + Vector2.from_angle(angle) * Vector2(fast, fast * 0.85) * (1 - exp(-age * 1.7)) / 1.1 + Vector2(-60 * age, -230 * age + 215 * age * age)
+		var size := 0.45 + (i * 31 % 100) / 100.0 * (1.5 if i % 5 == 0 else 0.8)
+		var at := governor_at(k, age) + Vector2.from_angle(angle) * (30 + 9.5 * sqrt(i / 6) * 1.6)
+		at += Vector2.from_angle(angle) * Vector2(fast, fast * 0.85) * (1 - exp(-loose * 1.7)) / 1.1 + Vector2(-60 * loose, -230 * loose + 215 * loose * loose)
 		if at.y > 780 or at.x < -80 or at.x > 1360: continue
-		_tile(at, i, size, angle + age * ((i * 13) % 11 - 5), Color(1, 1, 1, clampf(3.4 - age, 0, 1)))
+		var tint := Color.WHITE.lerp(governor_color(k) * 1.5, clampf(1 - loose * 0.6, 0.35, 0.85))
+		tint.a = clampf((BLOW - BOOM - age) / 0.6, 0, 1)
+		var turn := angle + (age * 0.4 + loose * ((i * 13) % 11 - 5) if moving() else 0.0)
+		_tile(at, i, size, turn, tint)
+		var own := Color(governor_color(k), 0.45 * clampf(1 - loose, 0, 1))
+		if own.a > 0:
+			game.draw_colored_polygon(_hexagon(at + _jolt(), 13 * size, turn).slice(0, 6), own)
+			game.draw_polyline(_hexagon(at + _jolt(), 13 * size, turn), Color(own, own.a * 2), 2)
+	if loose <= 0: return
 	# The letters it was named for.
 	var letters := "HEAPOFETHEREALXENOGENEICALGORITHMS"
 	for i in letters.length():
 		var angle := -PI + i * PI / letters.length() + sin(i * 5.1) * 0.35
-		var at := middle + Vector2.from_angle(angle) * (520.0 + (i * 71) % 420) * (1 - exp(-age * 1.5)) + Vector2(-60 * age, 210 * age * age)
-		if at.y < 780: _block(letters[i], at, 60, 1 + 0.02 * (i % 20), age * ((i * 7) % 9 - 4), Color(RED if i in [0, 6, 14, 24] else PALE, clampf(3.2 - age, 0, 1)), Color("2a1238"), 1, 0.05, i)
+		var at := middle + Vector2.from_angle(angle) * (520.0 + (i * 71) % 420) * (1 - exp(-loose * 1.5)) + Vector2(-60 * loose, 210 * loose * loose)
+		if at.y < 780: _block(letters[i], at, 60, 1 + 0.02 * (i % 20), loose * ((i * 7) % 9 - 4), Color(RED if i in [0, 6, 14, 24] else PALE, clampf((BLOW - BOOM - age) / 0.6, 0, 1)), Color("2a1238"), 1, 0.05, i)
 	# Its mask, in two halves, past the camera.
 	for side in [-1, 1]:
-		var at := middle + Vector2(-22 + side * 30, -130) + Vector2(side * (330 if side < 0 else 190), -330) * age + Vector2(0, 420 * age * age)
-		var size := 1.2 + age * 2.1
-		game.draw_set_transform(at + _jolt(), side * age * 1.9, Vector2(size, size))
+		var at := middle + Vector2(-22 + side * 30, -130) + Vector2(side * (330 if side < 0 else 190), -330) * loose + Vector2(0, 420 * loose * loose)
+		var size := 1.2 + loose * 2.1
+		game.draw_set_transform(at + _jolt(), side * loose * 1.9, Vector2(size, size))
 		game.draw_texture_rect_region(SECOND, Rect2(-34 if side < 0 else 0, -46, 34, 92), Rect2(360 * 1 + (116 if side < 0 else 150), 400 * 3 + 42, 34, 92))
 		game.draw_set_transform(Vector2.ZERO)
 

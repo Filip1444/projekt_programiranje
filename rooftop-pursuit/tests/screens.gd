@@ -97,6 +97,7 @@ func run() -> void:
 	game.story.play_chapter(1)
 	game.story.finish_scene()
 	game.story.complete()
+	game.story.leave_rank()
 	await capture(game, "runner-unlocked")
 	game.queue_free()
 	await process_frame

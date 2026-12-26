@@ -54,7 +54,7 @@ const CHAPTER := {
 	"kept": {
 		"at": 3,
 		"lines": [
-			["vesper", "Oren. Mirela. Ines. Tomas. Petra. Luka. Nadia. I said them the whole way out so I wouldn't lose one", "sad"],
+			["vesper", "Oren. Mabel. Ines. Tomas. Edith. Toby. Naomi. I said them the whole way out so I wouldn't lose one", "sad"],
 			["dispatch", "Then keep that file, Vesper. I know the rule. Keep it anyway.", "sad"]
 		],
 		"cues": [[["cam", 530, 2.8]], [["cam", 560, 1.8]]]
@@ -64,6 +64,11 @@ const CHAPTER := {
 		["vesper", "It's open. Dispatch, the packet's OPEN, what am I looking at", "surprised"],
 		["dispatch", "A voters' roll. Everyone it erased still has a vote. That's why it—oh. That is WHY it erased them.", "surprised"],
 		["switch", "give them their names back and the city can outv-outvote it. it all counts in one place now, too... so it can be shut in there"],
+		["vesper", "Wait, outvote it how", "surprised"],
+		["dispatch", "More than half the city can vote the Governors out. The erased can't be counted, so it never got to half."],
+		["switch", "they can still overrule it. but only if all s-seven agree"],
+		["vesper", "And do they?"],
+		["switch", "it s-says they do", "sad"],
 		["dispatch", "Where are you, Switch? Really?"],
 		["switch", "somewhere without a d— door", "sad"],
 		["parity", "Halt. Courier detected near Skybridge."],

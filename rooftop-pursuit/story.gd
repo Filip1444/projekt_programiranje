@@ -8,6 +8,7 @@ const CABLE_REACH := 60.0
 var game: Node2D
 var stage: RefCounted
 var ending: RefCounted
+var rank = preload("res://rank.gd").new()
 var active := false
 ## Chapters finished, always in order, so this is also the next chapter's index.
 var completed := 0
@@ -70,11 +71,13 @@ func leave() -> void:
 	scene = ""
 	joined = ""
 	plating = false
+	rank.result = {}
 
 func begin_new() -> void:
 	completed = 0
 	pending_scene = false
 	saved_checkpoint = [0, 0]
+	rank.forget()
 	game.save_progress()
 	play_chapter(0)
 
@@ -101,6 +104,7 @@ func _enter(at: int) -> void:
 	var continuing := at == completed
 	checkpoint = saved_checkpoint[0] if continuing else 0
 	parcels = saved_checkpoint[1] if continuing else 0
+	rank.enter(continuing)
 
 func play_scene(which: String) -> void:
 	scene = which
@@ -111,9 +115,13 @@ func play_scene(which: String) -> void:
 
 func advance() -> void:
 	if game.state != "story_scene": return
+	if stage.card.press():
+		if not stage.card.busy(): _refresh()
+		return
 	if last_line():
 		finish_scene()
 		return
+	if stage.keeps_quiet(): return
 	beat += 1
 	_refresh()
 
@@ -123,20 +131,27 @@ func finish_scene() -> void:
 		launch()
 		opening = OPENING
 		return
+	if scene == "after" and last_chapter():
+		show_end()
+		return
 	if replaying or finished():
 		_scene_watched()
-		if index == CHAPTERS.LIST.size() - 1: show_end()
-		else: open_menu()
+		if rank.result.is_empty() or not last_chapter(): open_menu()
+		else: show_rank()
 		return
 	_scene_watched()
 	play_chapter(completed)
 
-## After the very last scene, also when it is replayed or skipped.
+## The title after the very last scene, also when that is replayed or skipped.
+## Then the runners on their roof, and the rank.
 func show_end() -> void:
 	scene = ""
 	ending.open()
 	game.state = "story_end"
 	_refresh()
+
+func leave_end() -> void:
+	if game.state == "story_end": play_scene("roof")
 
 func _scene_watched() -> void:
 	if replaying or not pending_scene: return
@@ -149,6 +164,11 @@ func launch() -> void:
 	var level := chapter()
 	scene = ""
 	called.clear()
+	rank.begin(checkpoint > 0)
+	if checkpoint > 0 and index == completed:
+		# Saved at once, so that quitting does not take a retry back.
+		rank.keep()
+		game.save_progress()
 	game.clear_mode()
 	game.begin_level()
 	plating = has_perk("plating")
@@ -171,23 +191,46 @@ func reach_checkpoint(at: int, parcel_count: int) -> void:
 	parcels = parcel_count
 	if index != completed: return
 	saved_checkpoint = [at, parcel_count]
+	rank.keep()
 	game.save_progress()
 
 func complete() -> void:
 	if not active or game.state != "running": return
 	if game.district() != null: parcels = game.district_course.delivered
 	if chapter().has("kept") and game.district() != null and parcels >= game.district_course.door_total(): black_file = true
+	if game.district() != null: rank.finish(chapter().id, parcels, game.district_course.door_total())
 	if index == completed:
 		completed += 1
 		joined = game.roster.joins_after(index) if completed > furthest else ""
 		furthest = maxi(furthest, completed)
 		saved_checkpoint = [0, 0]
+		rank.forget()
 		pending_scene = true
 	game.clear_mode()
 	game.play_sound("pickup")
 	# The scene is chosen before saving, so quitting here resumes the scene.
 	game.save_progress()
-	play_scene("after")
+	# The finale runs straight into its last scene. Its rank comes after the roof.
+	if last_chapter(): play_scene("after")
+	else: show_rank()
+
+func last_chapter() -> bool: return index == CHAPTERS.LIST.size() - 1
+
+func show_rank() -> void:
+	game.state = "story_rank"
+	_refresh()
+
+func leave_rank() -> void:
+	if last_chapter(): open_menu()
+	else: play_scene("after")
+
+## Runs the district just finished once more, from its start and without the scene.
+func run_again() -> void:
+	game.district_course = load(chapter().script).new(game)
+	rank.result = {}
+	checkpoint = 0
+	parcels = 0
+	launch()
 
 func failed(reason: String) -> void:
 	if not active or game.state == "story_result": return
@@ -234,6 +277,7 @@ func restore(config: ConfigFile) -> void:
 	finished_before = before if before is int else 0
 	var file: Variant = config.get_value("story", "black_file", false)
 	black_file = file is bool and file
+	rank.restore(config, CHAPTERS.DISTRICTS)
 	var version: Variant = config.get_value("story", "version", 0)
 	if not version is int or version < VERSION:
 		# These were cleared in an older story. The new one is played in order from the
@@ -242,6 +286,7 @@ func restore(config: ConfigFile) -> void:
 		completed = 0
 		pending_scene = false
 		saved_checkpoint = [0, 0]
+		rank.forget()
 		return
 	var pending: Variant = config.get_value("story", "pending_scene", false)
 	pending_scene = pending is bool and pending and completed > 0
@@ -256,6 +301,7 @@ func save(config: ConfigFile) -> void:
 	config.set_value("story", "black_file", black_file)
 	config.set_value("story", "furthest", furthest)
 	config.set_value("story", "pending_scene", pending_scene)
+	rank.save(config)
 	config.set_value("story", "checkpoint", saved_checkpoint[0])
 	config.set_value("story", "parcels", saved_checkpoint[1])
 

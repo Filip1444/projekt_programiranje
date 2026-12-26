@@ -107,6 +107,8 @@ func rules() -> void:
 	while game.state == "running" and veils.size() < 400:
 		game.simulate(STEP, false)
 		if game.state == "running": veils.append(last.veil())
+	check(game.state == "story_rank", "the rank comes up in the dark")
+	game.story.leave_rank()
 	check(game.state == "story_scene" and veils[-1] == 1.0 and veils[0] == 0.0 and veils.size() > 150, "the run fades out before the closing scene, which fades in")
 	# Span
 	enter("span")
@@ -170,11 +172,13 @@ func rules() -> void:
 	game.story.black_file = false
 	enter("archive", 6)
 	last.finish()
-	check(not game.story.black_file and game.story.lines().size() == 9, "six files are not the whole file")
+	game.story.leave_rank()
+	check(not game.story.black_file and game.story.lines().size() == game.story.chapter().after.size(), "six files are not the whole file")
 	enter("archive", 7)
 	check("Vesper keeps" in last.done_words and last.NAMES.all(func(entry: Array) -> bool: return entry[0] in last.WHO), "everybody in the file is somebody")
 	last.finish()
-	check(game.story.black_file and game.story.lines().size() == 11 and "Nadia" in game.story.lines()[3][1], "all seven files add to the closing scene")
+	game.story.leave_rank()
+	check(game.story.black_file and game.story.lines().size() == game.story.chapter().after.size() + 2 and "Naomi" in game.story.lines()[3][1], "all seven files add to the closing scene")
 	var kept := ConfigFile.new()
 	game.story.save(kept)
 	game.story.black_file = false
@@ -221,6 +225,9 @@ func rules() -> void:
 		if ran.is_empty() or ran[-1] != level.runner(): ran.append(level.runner())
 		return level.last == null, 5000)
 	check(ran == ["switch", "vesper", "tether", "hush", "cinder", "parity", "switch"] and level.mode == "door", "everybody runs a leg, then Switch is alone at the door: %s" % [ran])
+	check(level.scene_x - last.marks[-1] < 12, "Switch takes over from Parity right at the mark")
+	var from_door: Array = level.CREW.map(func(one: Array) -> float: return level.crew_x(one) - level.scene_x)
+	check(range(6).all(func(k: int) -> bool: return absf(from_door[k] - level.CREW[k][1]) < 25), "the crew starts from where it was waiting: %s" % [from_door])
 	# One district after another.
 	game.story.completed = 0
 	game.story.pending_scene = false

@@ -105,8 +105,27 @@ const SWARM := 240.0
 const SWARM_CLOSER := 45.0
 const SWARM_NEAR := 110.0
 const AGAIN := 1.0
-const CLOSE := 0.8
-const SILENCE := 2.0
+## The six at the last mark: where each one waits, how fast they run and how late they start.
+## Parity comes in at full speed with the packet. Vesper is last to the door.
+const CREW := [["dispatch", 334.0, 656.0, 0.0], ["tether", 280.0, 650.0, 0.04], ["cinder", 176.0, 590.0, 0.05], ["hush", 114.0, 558.0, 0.02], ["parity", 0.0, 700.0, 0.0], ["vesper", 72.0, 522.0, 0.0]]
+const GETS_GOING := 0.35
+# Switch stays. Seconds from the moment Switch stands still.
+const RAISE := 0.5
+const SPEAKS := 1.3
+const LAMPS := 2.9
+## How long it takes all the lamps, and how long one lamp's light runs.
+const LAMPS_LAST := 1.2
+const RUNS := 0.55
+const CRACKS := 3.1
+const PUSH := 4.2
+const THROUGH := 5.0
+const CLOSES := 5.1
+const CLOSE := 0.9
+const KNOCKS := [6.7, 7.1, 7.5, 8.5]
+const FADES := 8.9
+const SPARK := 9.2
+const SPARK_LAST := 1.1
+const OVER := 10.6
 const ENDING := ["door", "again", "out"]
 
 const CHAPTER := {
@@ -127,16 +146,19 @@ const CHAPTER := {
 	],
 	"calls": [
 		{"x": 300, "who": "switch", "mood": "sad", "line": "lamps come on behind us. I used to d-do\nthat for everyone, every night"},
+		{"x": 3700, "who": "switch", "mood": "sad", "line": "this was a real street once. they\nb-built the rest inside it"},
 		{"x": 6700, "who": "tether", "line": "My turn. Feet up.\nTrust the cable."},
 		{"x": 11550, "who": "hush", "line": "i am only half here...\nit has never been so useful"},
+		{"x": 13900, "who": "hush", "line": "the people at the windows...\nthey are the ones it took. wave back"},
 		{"x": 15850, "who": "cinder", "mood": "surprised", "line": "Oh I LIKE having two good arms!"},
 		{"x": 18650, "who": "parity", "line": "Two hundred and thirteen.\nI am adding you, Switch."},
 		{"x": 23150, "who": "dispatch", "mood": "sad", "line": "I'm here too. I don't know the way.\nI never thought I'd say that."},
 		{"x": 30900, "who": "vesper", "mood": "surprised", "line": "You hear that? All of us at once\nThat's ONE voice"},
 		{"x": 33060, "who": "hexa", "line": "We are not cruel. We are the average\nof everything you have ever done."},
 		{"done": 6, "who": "switch", "line": "It knows what you did last.\nSo don't do it again."},
-		{"done": 11, "who": "hexa", "line": "The vote must be unanimous."},
+		{"done": 11, "who": "hexa", "line": "Vote, then. We will overrule you.\nThe vote must be unanimous."},
 		{"last": 0, "clock": 3.4, "who": "dispatch", "mood": "panicked", "line": "The pieces are still moving! Get the\npacket to the door, all of you, GO!"},
+		{"last": 2, "who": "hush", "line": "something is under this place...\nolder than the city. it is warm"},
 		{"last": 4, "who": "switch", "mood": "sad", "line": "Last leg's mine. It was always\ngoing to be mine."}
 	],
 	"after": [
@@ -153,6 +175,25 @@ const CHAPTER := {
 		["dispatch", "There is one row left, Vesper. It's yours. Tell me what to write."],
 		["vesper", "Write Switch.", "sad"],
 		["vesper", "I've got a delivery to make."]
+	],
+	# Switch answers once, with the lamp: twice for yes. Nobody on the roof knows that yet.
+	"roof": [
+		["cinder", "Best seats in the whole city! And nobody is chasing us! That's weird, right?!"],
+		["tether", "Feels wrong. Give it a minute."],
+		["vesper", "Hey, shove over a bit? No, the other way. Leave that spot"],
+		["hush", "Under the lamp. Yes. It is the one they would have picked."],
+		["cinder", "I keep listening for the static. That little st-st-stutter. It's so quiet without it.", "sad"],
+		["tether", "Told 'em they were just static. Never took it back.", "sad"],
+		["hush", "And they said, so are you. I think they liked the company."],
+		["parity", "We shared one mind in there. Switch was frightened the entire time. They did not mention it once.", "sad"],
+		["vesper", "I'd already turned around, you know. That door was mine. They just... got there first", "sad"],
+		["hush", "Six years in that room, and none of it was their choice. This time it was."],
+		["cinder", "Then we keep their spot! Every night, somebody sits up here with that lamp! EVERY night!"],
+		["parity", "I will draw up a rota."],
+		["vesper", "You'd have liked this, Switch. Bit cold, good company"],
+		["parity", "The lamp flickered. Twice.", "surprised"],
+		["tether", "Old wiring."],
+		["vesper", "...Yeah. Probably"]
 	]
 }
 
@@ -217,6 +258,12 @@ var spoke := false
 var door_x := 0.0
 var scene_x := 0.0
 var still := 0.0
+## Seconds since the moment began, also while the picture is still dark.
+var since := 0.0
+## What has been said at the door. Trying again does not repeat it.
+var door_said := {}
+## The cable between the lamps starts at the first lamp after the last mark.
+var wire_from := 0.0
 var swarm := SWARM
 var swarm_from := SWARM
 var swapped := false
@@ -730,9 +777,11 @@ func begin_last() -> void:
 	super()
 
 func objective_done() -> void:
+	var close: float = last.swarm if last != null else SWARM
 	last = null
 	last_done = true
 	_open_door()
+	swarm = close
 
 func _open_door() -> void:
 	become("switch")
@@ -746,6 +795,7 @@ func _start_moment() -> void:
 	door_x = game.x + DOOR_AHEAD
 	swarm = swarm_from
 	still = 0
+	since = 0
 	game.controls.slide_latched = false
 
 func moving() -> bool: return game.slide or not game.grounded or game.jump_buffer > 0
@@ -760,8 +810,26 @@ func pace() -> float:
 
 func standing() -> bool: return mode == "out" or (mode == "door" and pace() < 0.3)
 
+func passed(time: float, dt: float) -> bool: return mode_time >= time and mode_time - dt < time
+
+## Once each, however often the moment comes round.
+func _say(who: String, line: String, mood: String = "calm") -> void:
+	if door_said.has(who): return
+	door_said[who] = true
+	game.radio.receive(who, line, mood)
+
+func vesper_arrives() -> float: return CREW[-1][3] + GETS_GOING / 2 + (DOOR_AHEAD - CREW[-1][1]) / CREW[-1][2]
+func crew_x(one: Array) -> float:
+	if one[0] == "parity": return scene_x + one[2] * since
+	var t := maxf(0, since - one[3])
+	return scene_x + one[1] + one[2] * (t * t / (2 * GETS_GOING) if t < GETS_GOING else t - GETS_GOING / 2)
+## Vesper stands in the doorway, and it cannot close.
+func in_doorway() -> bool: return mode in ENDING and since >= vesper_arrives() and not (mode == "out" and mode_time >= THROUGH)
+
 func _update_door(dt: float) -> void:
-	_hush_music(-36.0 if mode != "out" else -60.0)
+	_hush_music(-60.0 if mode == "out" and mode_time > CLOSES else -36.0)
+	since += dt
+	if in_doorway() and mode == "door": _say("vesper", "Come ON, there's room", "panicked")
 	match mode:
 		"door":
 			still = 0.0 if moving() else still + dt
@@ -786,8 +854,13 @@ func _update_door(dt: float) -> void:
 			game.slide = false
 			game.grounded = false
 			game.grace = 0
-			if mode_time >= CLOSE and mode_time - dt < CLOSE: game.play_sound("land")
-			if mode_time >= CLOSE + SILENCE: win()
+			if mode_time >= SPEAKS: _say("switch", "I know. I'm staying. It's my vote.")
+			if passed(CLOSES + CLOSE, dt): game.play_sound("land")
+			for knock in KNOCKS:
+				if not passed(knock, dt): continue
+				game.play_sound("thud")
+				if game.motion_enabled: game.shake = maxf(game.shake, 3)
+			if mode_time >= OVER: win()
 
 ## The game fades its own music back in as soon as this stops.
 func _hush_music(level: float) -> void:
@@ -834,18 +907,28 @@ func boss_hint() -> String:
 ## Screen position up to which the district is lit.
 func lit_to() -> float:
 	if last != null: return 1500.0
-	if game.state == "story_scene": return 1500.0 if game.story.scene == "after" else -200.0
+	if game.state == "story_scene": return -200.0 if game.story.scene == "before" else 1500.0
 	if not in_boss() or mode not in ["vote", "finish", "blow", "down"] + ENDING: return LIT
 	return lerpf(LIT, 1500, clampf(votes / 7.0, 0, 1) if mode == "vote" else 1.0)
 
+## The lamps give their light to the door, the farthest first. 0 before that, 1 when all are out.
+func given() -> float: return clampf((mode_time - LAMPS) / LAMPS_LAST, 0, 1) if mode == "out" and game.state != "story_scene" else 0.0
+func door_at() -> float: return door_x - game.x + game.view_x
+## How far from the door it is still light.
+func light_reach() -> float: return 5000.0 if given() <= 0 else ceilf(760 * (1 - given()) / 40) * 40
 ## 1 while the lights are on. Switch turns them out at the very end.
-func power() -> float: return 1.0 if mode != "out" or game.state == "story_scene" else ceilf(clampf(1.0 - (mode_time - CLOSE * 0.4) / 0.7, 0, 1) * 4) / 4
+func power() -> float: return 1.0 if given() < 1 else 0.0
+## When the lamp at this place on the screen gives up its light.
+func lamp_out(x: float) -> float: return LAMPS + LAMPS_LAST * clampf(1 - absf(x + 45 - door_at()) / 760, 0, 1)
 
 ## Draws a tiling light layer up to the edge of the light, fading in four hard steps.
 func _draw_lit(texture: Texture2D, offset: float, y: float, size: Vector2, from: float, to: float) -> void:
 	var edge := lit_to()
 	var strength := power()
 	if strength <= 0: return
+	if given() > 0:
+		from = maxf(from, door_at() - light_reach())
+		to = minf(to, door_at() + light_reach())
 	var scale := texture.get_width() / size.x
 	for strip in [[-20.0, edge - 160, 1.0], [edge - 160, edge - 120, 0.8], [edge - 120, edge - 80, 0.6], [edge - 80, edge - 40, 0.4], [edge - 40, edge, 0.2]]:
 		var left := maxf(from, strip[0])
@@ -940,6 +1023,7 @@ func draw_ledge(px: float, platform: Rect2) -> void:
 	if lit > px: game.draw_rect(Rect2(px, y, lit - px, 3), Color(GOLD, power()))
 
 func draw_extra(camera: float) -> void:
+	if (last != null and wire_from > 0) or (in_boss() and ending()): _draw_wire(camera)
 	var edge := lit_to()
 	var n := floori((camera - 160) / LAMP_EVERY)
 	while n * LAMP_EVERY - camera < 1340:
@@ -951,8 +1035,8 @@ func draw_extra(camera: float) -> void:
 		var age := (edge - 20 - x) / 345.0
 		var on := age > 0
 		if on and game.motion_enabled and age < 0.28: on = int(age * 28) % 3 != 1  # It stutters awake.
-		# In the end they go out one by one, from the left.
-		if mode == "out" and mode_time > CLOSE * 0.4 + clampf(x / 1280, 0, 1) * 0.5: on = false
+		# In the end they go out one by one, and their light runs to the door.
+		if mode == "out" and game.state != "story_scene" and mode_time >= lamp_out(x): on = false
 		game.draw_texture(sprites.lamp_lit if on else sprites.lamp, Vector2(x, game.FLOOR - 232))
 		if not on: continue
 		game.draw_texture(sprites.light, Vector2(x + 45 - 130, game.FLOOR - 214))
@@ -1187,25 +1271,56 @@ func _draw_memory_strip() -> void:
 
 # --- Drawing: the ending ---------------------------------------------------
 
-func closed() -> float: return clampf(mode_time / CLOSE, 0, 1) if mode == "out" else 0.0
+func closed() -> float: return clampf((mode_time - CLOSES) / CLOSE, 0, 1) if mode == "out" else 0.0
+
+## How far the leaves get while Vesper stands between them: they try, and slide back.
+func jammed() -> float:
+	if not in_doorway() or (mode == "out" and mode_time >= PUSH): return 0.0
+	if not game.motion_enabled: return 22.0
+	var turn := fposmod(since - vesper_arrives() - 0.4, 1.5) if since - vesper_arrives() > 0.4 else 1.4
+	return roundf(26 * (turn / 0.3 if turn < 0.3 else (1.0 if turn < 0.55 else maxf(0, 1 - (turn - 0.55) / 0.4))))
+
+## The last knock, fading.
+func knock() -> float:
+	var hit := 0.0
+	for at_time in KNOCKS:
+		if mode == "out" and mode_time >= at_time: hit = exp(-(mode_time - at_time) * 8)
+	return hit
+
+## What Switch does while standing: [move, frame].
+func switch_pose() -> Array:
+	var hold := 2 + (int(game.clock * 5) % 4 if game.motion_enabled else 0)
+	if mode == "out" and mode_time >= CLOSES and mode_time < CLOSES + CLOSE + 0.5: return ["reach", hold]
+	if mode == "out" and mode_time >= RAISE and mode_time < CLOSES: return ["raise", mini(hold, int((mode_time - RAISE) * 9))]
+	return ["idle", int(game.clock * 5) % 6 if game.motion_enabled else 0]
 
 func _draw_ending(camera: float) -> void:
 	if at.x > -200: _sprite("collapse", 3, Color("8d86bd"))
+	# The street goes dark first. The door only shines brighter for it.
+	if given() > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, ceilf(4 * given()) / 10))
 	_draw_doorway(door_x - camera)
+	_draw_crack()
 	_draw_swarm()
+	if mode == "out": _draw_gift(camera)
 	var dark := 0.0
 	if mode == "again": dark = 1.0 - absf(mode_time / AGAIN * 2 - 1)
-	if mode == "out": dark = ceilf(clampf((mode_time - CLOSE * 0.5) / 0.8, 0, 1) * 5) / 5 * 0.9
+	if mode == "out": dark = ceilf(8 * closed() * closed()) / 10
+	if game.controls.contrast and mode == "out": dark = minf(dark, 0.6)
 	if dark > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, dark))
+	if mode == "out":
+		_draw_seam(door_x - camera)
+		_draw_spark(camera)
 	var shown := clampf((game.x - scene_x) / 345.0 / 0.6, 0, 1) if mode == "door" else clampf(1 - mode_time / 0.4, 0, 1)
 	if shown > 0:
 		var words := "You don't have to run."
 		var width: float = game.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-		game.text_at(words, Vector2((1280 - width) / 2 + 2, 192), 36, Color(0.01, 0.01, 0.03, shown))
-		game.text_at(words, Vector2((1280 - width) / 2, 190), 36, Color(PALE, shown))
+		game.text_at(words, Vector2((1280 - width) / 2 + 2, 132), 36, Color(0.01, 0.01, 0.03, shown))
+		game.text_at(words, Vector2((1280 - width) / 2, 130), 36, Color(PALE, shown))
 
 func _draw_doorway(px: float) -> void:
-	if px > 1450 or px < -200: return
+	if px > 1450 or px < -200:
+		_draw_six(px)  # The door is still out of sight. They are not.
+		return
 	var floor_y: float = game.FLOOR
 	var left := roundf(px) - 47
 	var open := 1.0 - closed()
@@ -1217,42 +1332,167 @@ func _draw_doorway(px: float) -> void:
 		game.draw_rect(Rect2(left, floor_y - 184, 94, 184), GOLD)
 		game.draw_rect(Rect2(left + 8, floor_y - 176, 78, 176), Color("ffe08a"))
 		game.draw_rect(Rect2(left + 20, floor_y - 160, 54, 160), Color("fff6cf"))
-	_draw_six(px)
-	var wide := roundf(47 * closed())
+	var wide := maxf(roundf(47 * closed()), jammed())
 	if wide > 0:
 		game.draw_texture_rect_region(sprites.leaf, Rect2(left, floor_y - 184, wide, 184), Rect2(47 - wide, 0, wide, 184))
 		game.draw_texture_rect_region(sprites.leaf, Rect2(left + 94 - wide, floor_y - 184, wide, 184), Rect2(0, 0, wide, 184))
+	_draw_six(px)
 	game.draw_texture(sprites.doorway, Vector2(roundf(px) - 75, floor_y - 210))
+	if mode == "out" and mode_time > PUSH and mode_time < CLOSES + CLOSE:
+		# All that light goes in, and takes Vesper along.
+		var full: float = minf(1, (mode_time - PUSH) / 0.6) * open * (0.4 + 0.6 * game.controls.flash_strength)
+		game.draw_rect(Rect2(px - gap / 2, floor_y - 184, gap, 184), Color(1, 0.98, 0.88, 0.75 * full))
 
-## The five runners and Dispatch, going home.
-func _draw_six(px: float) -> void:
-	if mode == "again": return
+## Everybody waits for the packet at the last mark. Dispatch is only a shape.
+func draw_crew_waiting(mark: float, camera: float) -> void:
+	for k in CREW.size():
+		var one: Array = CREW[k]
+		if one[0] == "parity": continue  # Still running this leg.
+		var frame := (int(game.clock * 5) + k * 2) % 6 if game.motion_enabled else k
+		_draw_crew(one[0], mark + one[1] - camera, "idle", frame, -1, 0)
+
+func _draw_crew(id: String, px: float, move: String, frame: int, face: int, near: float) -> void:
 	var art: Object = game.runner_art
-	var seconds: float = mode_time if mode == "door" else 99.0
-	var ids := ["vesper", "tether", "hush", "cinder", "parity", "vesper"]
-	for k in 6:
-		var world := scene_x + 210 + k * 108 + (560 + k * 6) * seconds
-		if world > door_x + 6: continue
-		var pos := Vector2(px - (door_x - world), game.FLOOR).round()
-		var frame := posmod(int(game.clock * 17) + k * 3, 8) if game.motion_enabled else k
-		var area: Rect2 = art.region("run", frame)
-		var size: Vector2 = art.CELL * (0.93 if k == 5 else 1.0)
-		var foot: Vector2 = art.FEET * (0.93 if k == 5 else 1.0)
-		game.draw_texture_rect_region(art.SHEETS[ids[k]], Rect2(pos - foot + Vector2(2, -1), size), area, Color(9, 6.5, 2.6, 0.9))
-		# Their own colours, so that it is clear who gets out. Dispatch is only a shape.
-		game.draw_texture_rect_region(art.SHEETS[ids[k]], Rect2(pos - foot, size), area, Color(0.05, 0.05, 0.12) if k == 5 else Color(0.78, 0.7, 0.66))
+	var shape_only := id == "dispatch"
+	# Against the light of the door they turn darker, with a bright edge.
+	var tint := Color(0.05, 0.05, 0.12) if shape_only else Color.WHITE.lerp(Color(0.78, 0.7, 0.66), near)
+	_draw_one(art.SHEETS[id], Vector2(px, game.FLOOR), art.region(move, frame), tint, face, 1.0, maxf(near, 0.35 if shape_only else 0.0))
 
-## HEXA's tiles pour along the roof after Switch, and stop when the light goes.
+## They run for the door. Vesper is last, turns round in the doorway and holds out a hand.
+func _draw_six(px: float) -> void:
+	for k in CREW.size():
+		var one: Array = CREW[k]
+		var world := crew_x(one)
+		if world > door_x + 6 or (one[0] == "vesper" and since >= vesper_arrives()): continue
+		var starts: bool = one[0] != "parity" and since <= one[3]
+		var frame: int = (int(game.clock * 5) + k * 2) % 6 if starts else game.runner_art.run_frame(game.clock * (0.9 + k % 3 * 0.06) + k * 0.17)
+		if not game.motion_enabled: frame = k
+		_draw_crew(one[0], px - (door_x - world), "idle" if starts else "run", frame, 1, clampf(1 - (door_x - world) / 500, 0, 1))
+	if not in_doorway(): return
+	var waits := since - vesper_arrives()
+	var gone := clampf((mode_time - PUSH) / (THROUGH - PUSH), 0, 1) if mode == "out" else 0.0
+	var frame := mini(int(waits * 7), 2 + (int(game.clock * 5) % 4 if game.motion_enabled else 0))
+	_draw_one(game.runner_art.SHEETS.vesper, Vector2(px + 4 + 16 * gone, game.FLOOR), game.runner_art.region("reach", frame), Color(0.78, 0.7, 0.66).lerp(Color(2, 1.8, 1.4), gone), -1, 1 - gone * gone)
+
+func _draw_one(sheet: Texture2D, foot: Vector2, area: Rect2, tint: Color, face: int, alpha: float = 1.0, glow: float = 1.0) -> void:
+	var art: Object = game.runner_art
+	var left: float = art.FEET.x if face > 0 else art.CELL.x - art.FEET.x
+	var place := Rect2(foot.round() - Vector2(left, art.FEET.y), Vector2(art.CELL.x * face, art.CELL.y))
+	var edges := [Vector2(2, -1)]
+	if game.controls.contrast: edges = [Vector2(2, 0), Vector2(-2, 0), Vector2(0, -2)]
+	for edge in edges: game.draw_texture_rect_region(sheet, Rect2(place.position + edge, place.size), area, Color(9, 9, 9, alpha) if game.controls.contrast else Color(9, 6.5, 2.6, 0.9 * alpha * glow))
+	game.draw_texture_rect_region(sheet, place, area, Color(tint, alpha))
+
+## The lamps' light runs along the roof into the door, and Switch's hand closes it.
+func _draw_gift(camera: float) -> void:
+	var px := door_x - camera
+	var hand_at := Vector2(game.view_x, game.y) + (Vector2(20, -65) if mode_time < CLOSES else Vector2(28, -48))
+	if mode_time > RAISE + 0.3 and mode_time < CLOSES + CLOSE + 0.3:
+		for ring in 3: game.draw_circle(hand_at, 5 + ring * 6, Color(GOLD, 0.16))
+	var n := floori((camera - 160) / LAMP_EVERY)
+	while n * LAMP_EVERY - camera < 1340:
+		var x := n * LAMP_EVERY + 135 - camera
+		n += 1
+		var age := (mode_time - lamp_out(x - 45)) / RUNS
+		if age < 0 or age > 1.2: continue
+		var part := clampf(age, 0, 1)
+		var fade := clampf((1.2 - age) / 0.2, 0, 1)
+		var tip := lerpf(x, px, part * part * (3 - 2 * part))
+		var tail := lerpf(x, px, maxf(0, part - 0.35) * 1.1)
+		if not game.motion_enabled:
+			tip = px
+			tail = x
+			fade *= 0.6
+		for glow in [[16.0, 0.18], [8.0, 0.45], [3.0, 1.0]]:
+			game.draw_rect(Rect2(minf(tip, tail), game.FLOOR - glow[0], absf(tip - tail), glow[0] + 2), Color(PALE, glow[1] * fade))
+		if game.motion_enabled:
+			for ring in 3: game.draw_circle(Vector2(tip, game.FLOOR - 8), 6 + ring * 7, Color(PALE, 0.25 * fade))
+	if closed() > 0 and closed() < 1:
+		for side in [-1, 1]:
+			var leaf := Vector2(px + side * 47 * (1 - closed()), game.FLOOR - 92)
+			game.draw_line(hand_at, leaf, Color(GOLD, 0.35), 5)
+			game.draw_line(hand_at, leaf, Color(PALE, 0.9), 2)
+
+## The other side. It opens under the pieces and takes them.
+func _draw_crack() -> void:
+	if mode != "out" or mode_time < CRACKS: return
+	var wide := clampf((mode_time - CRACKS) / 0.7, 0, 1) * clampf((7.6 - mode_time) / 0.6, 0, 1)
+	if wide <= 0: return
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in 18:
+		var x := -20 + i * 19.0
+		var part := sin(PI * clampf((x + 120) / 430, 0, 1)) * wide
+		top.append(Vector2(x, game.FLOOR + 1 - (i * 7) % 3 * wide))
+		low.append(Vector2(x, game.FLOOR + 2 + (9 + (i * 5) % 7) * part))
+	var edge := low.duplicate()
+	low.reverse()
+	var shape_points := top + low
+	game.draw_colored_polygon(shape_points, Color("010105"))
+	game.draw_polyline(edge, Color.WHITE if game.controls.contrast else Color("6d5fb0", 0.8), 1)
+
+const WIRE_UP := 224.0
+func _wire_y(world: float) -> float:
+	var part := fposmod(world - 135, LAMP_EVERY) / LAMP_EVERY
+	return game.FLOOR - WIRE_UP + 26 * 4 * part * (1 - part)
+
+## A cable from lamp to lamp.
+func _draw_wire(camera: float) -> void:
+	var points := PackedVector2Array()
+	var first := (floorf((wire_from - 135) / LAMP_EVERY) + 1) * LAMP_EVERY + 135 - camera
+	for i in 66:
+		var x := maxf(i * 20 - 10, first)
+		if x <= 1310 and (points.is_empty() or x > points[-1].x): points.append(Vector2(x, _wire_y(x + camera)))
+	if points.size() > 1: game.draw_polyline(points, Color("39406b"), 2)
+
+## A line of light between the leaves, and what beats against it.
+func _draw_seam(px: float) -> void:
+	if closed() < 1: return
+	var hit := knock()
+	var alpha := (0.4 + 0.6 * hit) * clampf((FADES + 0.2 - mode_time) / 0.5, 0, 1)
+	if alpha <= 0: return
+	var wide := 2 + roundf(4 * hit)
+	game.draw_rect(Rect2(px - wide / 2, game.FLOOR - 180, wide, 180), Color(GOLD, alpha))
+	game.draw_rect(Rect2(px - 44, game.FLOOR - 2, 88, 2), Color(GOLD, alpha * 0.7))
+	if hit < 0.02: return
+	for side in [-1, 1]:
+		for ring in 2:
+			var out := 16.0 + ring * 13 + (10 * (1 - hit) if game.motion_enabled else 0.0)
+			game.draw_arc(Vector2(px, game.FLOOR - 74), out, (0.0 if side > 0 else PI) - 0.6, (0.0 if side > 0 else PI) + 0.6, 9, Color(PALE, hit * (0.8 - ring * 0.3)), 3)
+
+## Something small gets out along the wire. Nobody says anything about it.
+func _draw_spark(camera: float) -> void:
+	var part := (mode_time - SPARK) / SPARK_LAST
+	if part < 0 or part > 1: return
+	if not game.motion_enabled: part = floorf(part * 4) / 4 + 0.12
+	var from := Vector2(game.view_x + 4, game.y - 40)
+	var up := Vector2(game.view_x + 40, _wire_y(camera + game.view_x + 40))
+	var trail := PackedVector2Array()
+	for i in 9:
+		var p := part - i * 0.012
+		if p < 0: break
+		if p < 0.18: trail.append(from.lerp(up, p / 0.18) + Vector2((i % 3 - 1) * 4, 0))
+		else:
+			var x := lerpf(up.x, 1330, (p - 0.18) / 0.82)
+			trail.append(Vector2(x, _wire_y(camera + x) + (i % 3 - 1) * 2))
+	if trail.size() > 1: game.draw_polyline(trail, Color("ff8fc8", 0.8), 2)
+	for ring in 2: game.draw_circle(trail[0], 4 + ring * 5, Color(PALE, 0.22))
+	game.draw_rect(Rect2(trail[0] - Vector2(2, 2), Vector2(4, 4)), Color("fff6e0"))
+
+## HEXA's tiles pour along the roof after Switch, until the ground opens under them.
 func _draw_swarm() -> void:
-	var frozen := mode == "out" and mode_time > CLOSE * 0.5
-	var crawl: float = game.clock if game.motion_enabled and mode != "out" else 0.0
+	var crawl: float = game.clock if game.motion_enabled else 0.0
 	for i in range(63, -1, -1):
 		var back := i * 9.0 + (i * 37) % 23
 		var x := 340 - swarm - back
 		if x < -30: continue
-		var pile := minf(118, 10 + back * 0.34)
+		# It comes in as high as it was during the relay, and settles.
+		var pile := lerpf(minf(200, 16 + i * 5.2), minf(118, 10 + back * 0.34), clampf(since / 1.5, 0, 1) if door_said.is_empty() else 1.0)
 		var pos := Vector2(x + sin(crawl * 5 + i * 2.1) * 4, game.FLOOR - 13 - fposmod(i * 53.0, pile) + sin(crawl * 7 + i) * 2)
-		game.draw_texture_rect_region(sprites.tiles, Rect2((pos - Vector2(16, 16)).round(), Vector2(32, 32)), Rect2(i % 4 * 32, 32 if frozen else 0, 32, 32))
+		if mode == "out" and mode_time > CRACKS + 0.4 + i * 0.035: pos.y += 340 * pow(mode_time - CRACKS - 0.4 - i * 0.035, 2)
+		var spot := (pos - Vector2(16, 16)).round()
+		var tall := minf(32, game.FLOOR + 4 - spot.y)  # The rest of it is under the roof already.
+		if tall > 0: game.draw_texture_rect_region(sprites.tiles, Rect2(spot, Vector2(32, tall)), Rect2(i % 4 * 32, 0, 32, tall))
 
 ## Draws the borrowed runners. In the dark each one gets a thin edge of light, and
 ## Switch can stand still, which no runner in this game has ever done.
@@ -1271,8 +1511,11 @@ class Borrowed extends "res://runner_art.gd":
 			if id != "switch": _rim(g, id, pos, region(chosen[0], chosen[1]), 0.5 if g.entangled_time <= 0 else 0.2)
 			super(g, id, pos, action, progress)
 			return
-		var area := region("idle", int(g.clock * 5) % 6 if g.motion_enabled else 0)
-		var tint := Color.WHITE if level.mode != "out" else Color.WHITE.lerp(Color("8d95c8"), clampf(level.mode_time, 0, 1))
+		var chosen: Array = level.switch_pose()
+		var area := region(chosen[0], chosen[1])
+		var tint := Color.WHITE.lerp(Color("8d95c8"), level.closed())
+		if level.mode == "out": tint.a = clampf(1 - (level.mode_time - level.FADES) / 0.4, 0, 1)
+		if tint.a <= 0: return
 		if id == "switch": glitch(g, SHEETS[id], pos.round(), area, tint, g.clock if g.motion_enabled else 0.0)
 		else:
 			_rim(g, id, pos, area, 0.5)

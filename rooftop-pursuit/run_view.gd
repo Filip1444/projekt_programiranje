@@ -47,7 +47,7 @@ func draw() -> void:
 		if district != null:
 			district.draw_ledge(px, platform)
 			continue
-		game.art.sprite(game, "36", Rect2(px, platform.position.y, platform.size.x, 16))
+		game.art.ledge(game, Rect2(px, platform.position.y, platform.size.x, 16))
 		game.draw_line(Vector2(px, platform.position.y), Vector2(px + platform.size.x, platform.position.y), Color("ff4fa3"), 3)
 		game.draw_line(Vector2(px, platform.position.y + 16), Vector2(px + platform.size.x, platform.position.y + 16), Color("6c3478"), 2)
 	smoke.draw(game.parkour.visible_gaps(game.gaps), camera, district.smoke if district != null else CITY_SMOKE)
@@ -65,6 +65,7 @@ func draw() -> void:
 	for obstacle in game.obstacles:
 		var ox: float = obstacle.x - camera
 		if ox < -120 or ox > 1400: continue
+		if obstacle.get("smashed", false): continue
 		if obstacle.has("skin"):
 			district.draw_obstacle(obstacle, ox)
 			continue
@@ -73,13 +74,12 @@ func draw() -> void:
 			continue
 		if game.controls.contrast: game.draw_rect(Rect2(ox - 3, game.FLOOR - (56 if obstacle.kind == "crate" else 125), 54 if obstacle.kind == "crate" else 100, 59 if obstacle.kind == "crate" else 94), Color.WHITE)
 		if obstacle.kind == "crate":
-			game.art.sprite(game, "58", Rect2(ox, game.FLOOR - 53, 48, 53))
+			game.art.sprite(game, "crate", Rect2(ox, game.FLOOR - 53, 48, 53))
 			game.draw_rect(Rect2(ox, game.FLOOR - 53, 48, 53), Color("ff4fa3"), false, 1)
 			game.markers.chevron(Vector2(ox + 24, game.FLOOR - 31), Vector2.UP, game.MINT)
 		else:
-			game.art.sprite(game, "60", Rect2(ox, game.FLOOR - 122, 94, 88))
+			game.art.sprite(game, "duct", Rect2(ox, game.FLOOR - 122, 94, 88))
 			game.draw_rect(Rect2(ox, game.FLOOR - 122, 94, 88), Color("ff4fa3"), false, 1)
-			game.art.sprite(game, "36", Rect2(ox, game.FLOOR - 43, 94, 9), Color("f3bf75"))
 			game.markers.chevron(Vector2(ox + 47, game.FLOOR - 56), Vector2.DOWN, game.MINT)
 	var cx: float = game.x - game.lead
 	if not game.level.active:
@@ -122,6 +122,7 @@ func draw() -> void:
 		"roll": pose_progress = 1.0 - game.roll_timer / 0.36
 		"land": pose_progress = 1.0 - game.landing_squash / 0.12
 		"armed", "armed_air": pose_progress = clampf((0.32 - game.gunplay.cooldown) / 0.22, 0, 1)
+	if not game.level.active: draw_upgrades()
 	draw_sparks(camera)
 	game.runner_art.draw(game, game.runner_id(), Vector2(game.view_x, game.y), action, pose_progress)
 	if game.combat_mode: game.gunplay.draw(camera)
@@ -147,6 +148,18 @@ func draw() -> void:
 	if district != null: district.draw_front()
 	if game.flash > 0 and game.controls.flash_strength > 0:
 		game.draw_rect(Rect2(0, 0, 1280, 720), Color(0.95, 0.3, 0.15, game.flash * 0.5 * game.controls.flash_strength))
+
+## A shield that is ready, and the line that pulls the runner out of a fall.
+func draw_upgrades() -> void:
+	var director = game.director
+	var body := Vector2(game.view_x, game.y - 32)
+	if director.shield_ready:
+		var turn: float = game.clock * 1.5 if game.motion_enabled else 0.0
+		for i in 3: game.draw_arc(body, 46, turn + i * TAU / 3, turn + i * TAU / 3 + 1.5, 12, Color(game.MINT, 0.6), 3)
+	if director.rescue > 0:
+		var fade: float = director.rescue / director.RESCUE
+		game.draw_line(Vector2(body.x, 0), body, Color(game.MINT, fade * 0.3), 12)
+		game.draw_line(Vector2(body.x, 0), body, Color(1, 1, 1, fade), 3)
 
 ## Behind the runner, so the body stays readable.
 func draw_sparks(camera: float) -> void:

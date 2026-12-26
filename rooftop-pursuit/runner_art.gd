@@ -1,10 +1,12 @@
 extends RefCounted
-## The six original runners. Sheets come from SPRITES-suggestions/source:
-## one move per row, 112x88 cells, feet at (57, 85), drawn at native size.
+## The six original runners and Dispatch. Sheets come from SPRITES-suggestions/source:
+## one move per row, 96x104 cells, feet at (50, 98), drawn at native size.
 
 const LEAD := "vesper"
-const CELL := Vector2(112, 88)
-const FEET := Vector2(57, 85)
+const CELL := Vector2(96, 104)
+const FEET := Vector2(50, 98)
+## The part of a cell somebody standing needs: 64 wide, feet two rows from the bottom.
+const STAND := Rect2(17, 16, 64, 84)
 const SHEETS := {
 	"vesper": preload("res://assets/characters/runners/vesper.png"),
 	"tether": preload("res://assets/characters/runners/tether.png"),
@@ -12,22 +14,39 @@ const SHEETS := {
 	"cinder": preload("res://assets/characters/runners/cinder.png"),
 	"parity": preload("res://assets/characters/runners/parity.png"),
 	# Inside Blackout Switch is only drawn through glitch().
-	"switch": preload("res://assets/characters/runners/switch.png")
+	"switch": preload("res://assets/characters/runners/switch.png"),
+	# Nobody has met Dispatch, so this one is only ever drawn as a dark shape.
+	"dispatch": preload("res://assets/characters/runners/dispatch.png")
 }
 ## A light edge behind runners who would vanish against dark walls.
 const RIMS := {"hush": preload("res://assets/characters/runners/hush_rim.png")}
 const NAMES := {"vesper": "VESPER", "tether": "TETHER", "hush": "HUSH", "cinder": "CINDER", "parity": "PARITY", "switch": "SWITCH"}
-const COLORS := {"vesper": Color("ff7a66"), "tether": Color("f6b73c"), "hush": Color("d58bff"), "cinder": Color("ff8a2e"), "parity": Color("4fd3cc"), "switch": Color("ff8fc8")}
+const COLORS := {"vesper": Color("ff7a66"), "tether": Color("f6b73c"), "hush": Color("a99bff"), "cinder": Color("ff8a2e"), "parity": Color("4fd3cc"), "switch": Color("ff8fc8")}
+## Somebody sitting on an edge has it this far above where the feet would be.
+const SEAT := 25.0
 ## Raised hand in each swing frame, measured from the feet.
-const SWING_HANDS := [Vector2(12, -66), Vector2(9, -69), Vector2(5, -70)]
+const SWING_HANDS := [Vector2(13, -65), Vector2(11, -67), Vector2(9, -69), Vector2(7, -70), Vector2(4, -70)]
+## How far the rope has swung when the next swing frame begins.
+const SWING_TURNS := [-0.35, 0.0, 0.35, 0.75]
+## Tip of the pistol in each frame of the armed run, and in the air.
+const GUN_TIPS := [Vector2(36, -44), Vector2(36, -47), Vector2(36, -45), Vector2(35, -44), Vector2(35, -45), Vector2(35, -41)]
+const GUN_TIPS_AIR := [Vector2(33, -47), Vector2(33, -52)]
+## Where the packet hangs: from the front hand, measured from the feet.
+const CARRY := {"idle": Vector2(13, -30), "land": Vector2(24, -19), "jump": Vector2(22, -50), "sit": Vector2(14, -27), "reach": Vector2(26, -48), "raise": Vector2(18, -62)}
+const CARRY_RUN := [Vector2(23, -44), Vector2(23, -44), Vector2(22, -39), Vector2(17, -34), Vector2(11, -32), Vector2(6, -29), Vector2(5, -29), Vector2(6, -30), Vector2(11, -31), Vector2(17, -35), Vector2(22, -41), Vector2(23, -42)]
 # Row and frame count, in the order of SPRITES-suggestions/animations.json.
 const MOVES := {
-	"idle": [0, 6], "run": [1, 8], "run_shoot": [2, 8], "jump": [3, 3], "jump_shoot": [4, 2], "land": [5, 2],
-	"slide": [6, 6], "wall_run": [7, 6], "wall_kick": [8, 4], "vault": [9, 4], "roll": [10, 6], "swing": [11, 3], "hurt": [12, 2]
+	"idle": [0, 6], "run": [1, 12], "run_shoot": [2, 12],
+	# Two frames each to rise, hang and fall.
+	"jump": [3, 6], "jump_shoot": [4, 2], "land": [5, 3],
+	"slide": [6, 6], "wall_run": [7, 8], "wall_kick": [8, 6], "vault": [9, 6], "roll": [10, 8], "swing": [11, 5], "hurt": [12, 2], "sit": [13, 6],
+	# The first two frames get there, the other four hold it.
+	"reach": [14, 6], "raise": [15, 6]
 }
 
 ## Sprint: a full stride every 0.44 seconds.
-const RUN_FPS := 18.0
+const RUN_FPS := 27.0
+const JUMP_FPS := 10.0
 const SLIDE_FPS := 12.0
 ## The slide's first frames drop into it, the rest loop.
 const SLIDE_DROP := 2
@@ -37,13 +56,31 @@ static var slide_start := -1.0
 static func region(move: String, frame: int) -> Rect2:
 	return Rect2(Vector2(clampi(frame, 0, MOVES[move][1] - 1), MOVES[move][0]) * CELL, CELL)
 
-static func still(id: String, area: Rect2 = Rect2(24, 12, 64, 76)) -> AtlasTexture:
+static func still(id: String, area: Rect2 = STAND) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = SHEETS[id]
 	texture.region = area
 	return texture
 
-static func portrait(id: String) -> AtlasTexture: return still(id, Rect2(40, 9, 32, 32) if id == "switch" else Rect2(41, 13, 30, 30))
+static func portrait(id: String) -> AtlasTexture: return still(id, {"hush": Rect2(33, 17, 32, 32), "switch": Rect2(38, 19, 30, 30), "parity": Rect2(35, 18, 30, 30)}.get(id, Rect2(37, 26, 30, 30)))
+
+## The frame that fits how far a move has got.
+static func through(move: String, part: float) -> int: return mini(int(part * MOVES[move][1]), MOVES[move][1] - 1)
+
+static func run_frame(time: float) -> int: return posmod(int(time * RUN_FPS), MOVES.run[1])
+
+## Loose clothes keep moving in the air: 0 to rise, 1 to hang, 2 to fall.
+static func air_frame(part: int, time: float) -> int: return part * 2 + posmod(int(time * JUMP_FPS), 2)
+
+static func swing_frame(angle: float) -> int:
+	var frame := 0
+	while frame < SWING_TURNS.size() and angle >= SWING_TURNS[frame]: frame += 1
+	return frame
+
+## Where shots leave the pistol, measured from the feet.
+static func gun_tip(g: Node2D) -> Vector2:
+	if g.slide: return Vector2(22, -17)
+	return GUN_TIPS[run_frame(g.clock) % GUN_TIPS.size()] if g.grounded else GUN_TIPS_AIR[0]
 
 ## Chooses [move, frame] from the running state.
 static func pose(g: Node2D, action: String, progress: float) -> Array:
@@ -51,21 +88,21 @@ static func pose(g: Node2D, action: String, progress: float) -> Array:
 	var time: float = g.clock
 	var part := clampf(progress, 0.0, 0.999)
 	if g.stumble > 0: return ["hurt", 0 if g.stumble > 0.15 else 1]
-	if g.grapple.active: return ["swing", 0 if g.grapple.angle < -0.25 else (1 if g.grapple.angle < 0.35 else 2)]
+	if g.grapple.active: return ["swing", swing_frame(g.grapple.angle)]
 	match action:
-		"roll": return ["roll", int(part * 6) if animate else 1]
-		"vault": return ["vault", int(part * 4) if animate else 1]
-		"kick": return ["wall_kick", int(part * 4) if animate else 1]
-		"wallrun": return ["wall_run", int(part * 6) if animate else 0]
+		"roll": return ["roll", through("roll", part) if animate else 1]
+		"vault": return ["vault", through("vault", part) if animate else 2]
+		"kick": return ["wall_kick", through("wall_kick", part) if animate else 2]
+		"wallrun": return ["wall_run", through("wall_run", part) if animate else 0]
 	if g.slide: return ["slide", slide_frame(time) if animate else SLIDE_DROP]
 	match action:
-		"armed": return ["run_shoot", posmod(int(time * RUN_FPS), 8)]
+		"armed": return ["run_shoot", run_frame(time)]
 		"armed_air": return ["jump_shoot", 1 if part < 0.4 else 0]
-		"rise": return ["jump", 0]
-		"apex": return ["jump", 1]
-		"fall": return ["jump", 2]
-		"land": return ["land", int(part * 2)]
-	return ["run", posmod(int(time * RUN_FPS), 8)]
+		"rise": return ["jump", air_frame(0, time if animate else 0.0)]
+		"apex": return ["jump", air_frame(1, time if animate else 0.0)]
+		"fall": return ["jump", air_frame(2, time if animate else 0.0)]
+		"land": return ["land", through("land", part)]
+	return ["run", run_frame(time)]
 
 static func slide_frame(time: float) -> int:
 	var dropped := int((time - slide_start) * DROP_FPS) if slide_start >= 0 and time >= slide_start else SLIDE_DROP
@@ -73,7 +110,7 @@ static func slide_frame(time: float) -> int:
 
 func draw_ghost(g: Node2D, pos: Vector2, sliding: bool, grounded: bool) -> void:
 	var move := "slide" if sliding else ("run" if grounded else "jump")
-	var frame := 1
+	var frame := 2
 	if move == "slide": frame = SLIDE_DROP
 	elif move == "run": frame = int(float(g.clock) * RUN_FPS) if g.motion_enabled else 0
 	g.draw_texture_rect_region(SHEETS[g.runner_id()], Rect2(pos.round() - FEET, CELL), region(move, posmod(frame, MOVES[move][1])), Color(0.45, 0.9, 1.0, 0.35))
@@ -100,7 +137,7 @@ static func glitch(canvas: CanvasItem, sheet: Texture2D, foot: Vector2, area: Re
 			row += 1
 	for i in (6 if bad else 3):
 		var roll := posmod(hash(tick * 613 + i * 97), 9973)
-		var spot := Vector2(roll % 52 - 26, -(roll / 7) % 66)
+		var spot := Vector2(roll % 52 - 26, -(roll / 7) % 76)
 		canvas.draw_rect(Rect2((foot + spot * size).round(), Vector2(4 + roll % 9, 2) * size), Color([Color("ff4fa3"), Color("3ef4f2"), Color("ffd3ef")][roll % 3], 0.8 * tint.a))
 
 ## How far Hush's two states stand from the middle while entangled.
@@ -119,9 +156,9 @@ func draw(g: Node2D, id: String, pos: Vector2, action: String, progress: float) 
 	if g.entangled_time > 0:
 		for side in [-1, 1]:
 			var there: float = 0.55 + 0.25 * sin(g.clock * 19 + side * 1.6) if g.motion_enabled else 0.55
-			var state: Color = Color(0.35, 1, 1, there) if side < 0 else Color(0.85, 0.6, 1, there)
+			var state: Color = Color(0.6, 2.1, 2.1, there) if side < 0 else Color(1.7, 1.35, 1.9, there)  # Lighter than they are, or nobody would see them.
 			g.draw_texture_rect_region(SHEETS[id], Rect2(pos.round() - FEET + Vector2(side * apart(g), 0), CELL), region(chosen[0], chosen[1]), state)
-			if RIMS.has(id): g.draw_texture_rect_region(RIMS[id], Rect2(pos.round() - FEET + Vector2(side * apart(g), 0), CELL), region(chosen[0], chosen[1]), state)
+			if RIMS.has(id): g.draw_texture_rect_region(RIMS[id], Rect2(pos.round() - FEET + Vector2(side * apart(g), 0), CELL), region(chosen[0], chosen[1]), Color(0.5, 1.4, 1, 0.9) if side < 0 else Color(1.1, 1, 1, 0.9))
 	if g.story.active and g.story.chapter().runner == "switch":
 		# Static: colour fringes that jump about.
 		var jump := float(posmod(int(g.clock * 14) * 7, 5) - 2) if g.motion_enabled else 0.0

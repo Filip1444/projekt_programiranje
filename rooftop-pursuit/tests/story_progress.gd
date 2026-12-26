@@ -57,7 +57,7 @@ func run() -> void:
 				if game.font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > 337:
 					fits = false
 					print("  too wide: ", row)
-		for spoken in level.before + level.after:
+		for spoken in level.before + level.after + level.get("roof", []):
 			if game.font.get_multiline_string_size(spoken[1], HORIZONTAL_ALIGNMENT_LEFT, 960, 28).y > 80:
 				fits = false
 				print("  too long: ", spoken[1])
@@ -116,7 +116,9 @@ func run() -> void:
 	check(game.district_course.section == 0 and game.x == 100.0 and story.saved_checkpoint == [0, 0], "restarting the chapter clears its checkpoint")
 	story.complete()
 	story.complete()
-	check(story.completed == 1 and story.pending_scene and game.state == "story_scene", "finishing unlocks exactly one chapter")
+	check(story.completed == 1 and story.pending_scene and game.state == "story_rank", "finishing unlocks exactly one chapter and shows its rank")
+	story.leave_rank()
+	check(game.state == "story_scene" and story.scene == "after", "the closing scene follows the rank")
 	close(game)
 	game = launch()
 	story = game.story
@@ -134,6 +136,7 @@ func run() -> void:
 	check(story.replaying, "a finished chapter opens as a replay")
 	story.finish_scene()
 	story.complete()
+	story.leave_rank()
 	story.finish_scene()
 	check(story.completed == 1 and game.state == "story_menu", "a replay leaves the main story where it was")
 	for at in range(1, last + 1):
@@ -162,7 +165,15 @@ func run() -> void:
 	check(story.finished(), "the last chapter finishes the story")
 	check(var_to_str([game.best_by_difficulty, game.progress.best_scores]) == records, "the story never changes the records of Run")
 	story.finish_scene()
-	check(game.state == "story_end" and not story.pending_scene and story.finished(), "the last scene leads to the end screen")
+	check(game.state == "story_end" and story.finished(), "the last scene leads to the title")
+	var said: Array = game.menu.screen.find_children("*", "Label", true, false).filter(func(label: Label) -> bool: return not label.text.is_empty())
+	check(said.is_empty() and game.menu.navigation.all(func(button: Button) -> bool: return button.text.is_empty()), "with nothing else written on it")
+	await key(KEY_ENTER)
+	check(game.state == "story_end" and story.ending.since < 2.0, "an early press does not skip it")
+	story.ending.update(9.0)
+	check(game.state == "story_scene" and story.scene == "roof" and story.pending_scene, "it goes on by itself to the runners on their roof")
+	story.finish_scene()
+	check(game.state == "story_rank" and not story.pending_scene, "and then to the rank")
 	story.open_menu()
 	check(game.state == "story_menu" and not story.active, "and from there to the story menu")
 

@@ -2,6 +2,9 @@ extends RefCounted
 
 const TOKEN_RADIUS := 7.0
 const RETAIN_BEHIND := 1500.0
+## How far a magnet reaches, and how fast it pulls.
+const PULL := 260.0
+const PULL_SPEED := 1000.0
 const LOOK_AHEAD := 6000.0
 var game
 var collected := 0
@@ -78,19 +81,23 @@ func _swept_hit(pos: Vector2, from: Vector2, to: Vector2, old_half: float, new_h
 		elif b < 0: leave = minf(leave, a / (a - b))
 	return enter <= leave
 
-func update(previous_pos: Vector2) -> void:
+func update(previous_pos: Vector2, dt: float = 0.0) -> void:
 	var half := 12.5 if game.slide else 32.5
 	if game.state != "running" or game.level.active:
 		previous_half = half
 		return
 	_generate()
 	var current := Vector2(game.x, game.y - half)
+	var magnet: bool = game.director.has_upgrade("magnet")
 	for token in tokens:
+		if magnet and not token.taken and token.pos.distance_to(current) < PULL:
+			token.pos = token.pos.move_toward(current, PULL_SPEED * dt)
 		if token.taken or not _swept_hit(token.pos, previous_pos, current, previous_half, half): continue
 		token.taken = true
 		collected += 1
-		game.progress.score += 25
-		game.progress.feedback = "SIGNAL +25"
+		var worth := 50 if magnet else 25
+		game.progress.score += worth
+		game.progress.feedback = "SIGNAL +%d" % worth
 		game.progress.feedback_time = 1.0
 		if game.motion_enabled: game.burst(token.pos, 4, Color("ffce72"))
 		var group: Dictionary = groups[token.group]

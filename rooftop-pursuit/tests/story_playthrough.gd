@@ -31,6 +31,7 @@ func run() -> void:
 			if game.state != "running": break
 			bot.play(level_bot)
 			if game.state == "running" and not game.radio.message.is_empty(): heard[game.radio.message] = true
+		if game.state == "story_rank": game.story.leave_rank()
 		if game.state != "story_scene":
 			push_error("FAIL: %s stopped in %s at x%.0f" % [level.id, game.state, game.x])
 			break
@@ -40,7 +41,10 @@ func run() -> void:
 		if missed.is_empty(): print("PASS: chapter %d %s cleared by %s in %d attempt(s), every radio call heard" % [chapter + 1, level.id, level.runner, attempts])
 		else: push_error("FAIL: %s never played: %s" % [level.id, missed])
 		while game.state == "story_scene" and game.story.scene == "after": game.story.advance()
-	var done: bool = game.story.finished() and not game.story.pending_scene and game.state == "story_end"
+	var titled: bool = game.state == "story_end"
+	game.story.leave_end()
+	while game.state == "story_scene": game.story.advance()
+	var done: bool = game.story.finished() and not game.story.pending_scene and titled and game.state == "story_rank"
 	if done and ran == ["vesper", "tether", "hush", "cinder", "vesper", "parity", "switch"]: print("PASS: the story reaches its ending and returns to the story menu")
 	else: push_error("FAIL: story ended early: %s / %s" % [ran, game.state])
 	game.queue_free()

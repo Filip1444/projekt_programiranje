@@ -6,14 +6,17 @@ var first_button: Button
 var settings_origin := "menu"
 var hero_view: TextureRect
 var menu_time := 0.0
-var hero_base_y := 128.0
+var hero_base_y := 89.0
 var navigation: Array[Button] = []
 var rendered_state := ""
 var navigation_hint: Label
 var volume_sliders := {}
 var story_screens: RefCounted
+## The credits, which up and down scroll.
+var scrolling: RichTextLabel
 const STATE := preload("res://game_state.gd")
 const ACTION = preload("res://menu_action.gd")
+const ICON = preload("res://upgrade_icon.gd")
 const BODY: Font = preload("res://assets/vendor/rajdhani/Rajdhani-SemiBold.ttf")
 const HEADING: Font = preload("res://assets/vendor/rajdhani/Rajdhani-Bold.ttf")
 
@@ -34,7 +37,7 @@ func move_focus(direction: int) -> void:
 	enabled[posmod(index + direction if index >= 0 else 0, enabled.size())].grab_focus()
 
 func update_device_hint() -> void:
-	if not is_instance_valid(navigation_hint): return
+	if not is_instance_valid(navigation_hint) or game.state == "story_end" or game.state == "story_scene" and game.story.stage.card.busy(): return  # Nothing but the picture.
 	navigation_hint.text = "D-PAD   NAVIGATE     A   SELECT     B   BACK" if game.controls.device == "pad" else "ARROWS / TAB   NAVIGATE     ENTER   SELECT     ESC   BACK"
 
 func adjust_volume(direction: int) -> bool:
@@ -46,13 +49,14 @@ func adjust_volume(direction: int) -> bool:
 	return true
 
 func hero_frame() -> Texture2D:
-	return game.runner_art.still(game.roster.chosen, game.runner_art.region("run", posmod(int(menu_time * game.runner_art.RUN_FPS), 8)))
+	return game.runner_art.still(game.roster.chosen, game.runner_art.region("run", game.runner_art.run_frame(menu_time)))
 
 func _init(owner_game: Node) -> void:
 	game = owner_game
 	story_screens = preload("res://story_screens.gd").new(self)
 
 func _process(delta: float) -> void:
+	if is_instance_valid(scrolling): scrolling.get_v_scroll_bar().value += Input.get_axis("ui_up", "ui_down") * 420 * delta
 	if not game.motion_enabled: return
 	menu_time += delta
 	story_screens.animate(menu_time)
@@ -179,10 +183,12 @@ func home(parent: Control) -> void:
 	run.tooltip_text = "Choose a runner and see how far you get."
 	rule_at(parent, Vector2(40, 398), 440)
 	button_at(parent, "SETTINGS", Vector2(14, 414), Vector2(470, 42), open_settings)
+	button_at(parent, "QUIT", Vector2(14, 460), Vector2(470, 42), game.quit_game)
+	label_at(parent, str(ProjectSettings.get_setting("application/config/version")).to_upper(), Vector2(40, 560), 14, Color("627084"))
 	var hero := TextureRect.new()
 	hero.texture = hero_frame()
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hero.position = Vector2(711, hero_base_y)
+	hero.position = Vector2(732, hero_base_y)
 	hero.size = game.runner_art.CELL * 3
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -234,7 +240,7 @@ func run_setup_screen(panel: Control) -> void:
 			glow.size = Vector2(184, 152)
 			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			panel.add_child(glow)
-		story_screens.picture(panel, game.runner_art.still(id), Rect2(pos + Vector2(28, 0), Vector2(128, 152)), false, Color.WHITE if open else Color("1c2740"))
+		story_screens.picture(panel, game.runner_art.still(id), Rect2(pos + Vector2(28, -16), game.runner_art.STAND.size * 2), false, Color.WHITE if open else Color("1c2740"))
 		var title: String = game.runner_art.NAMES[id] if open else "LOCKED"
 		var pick := button_at(panel, title, pos + Vector2(-26, 156), Vector2(204, 38), game.choose_runner.bind(id), chosen)
 		pick.disabled = not open
@@ -256,18 +262,19 @@ func run_setup_screen(panel: Control) -> void:
 func settings_screen(panel: Control) -> void:
 	label_at(panel, "SYSTEM SETTINGS", Vector2(36, 69), 50)
 	label_at(panel, "Tune your signal.", Vector2(40, 131), 22, Color("91a8c6"))
-	button_at(panel, "MASTER AUDIO: " + ("ON" if game.sound_enabled else "OFF"), Vector2(14, 205), Vector2(440, 48), game.toggle_sound, true)
-	button_at(panel, "MUSIC: " + ("ON" if game.music_enabled else "OFF"), Vector2(14, 257), Vector2(440, 48), game.toggle_music)
-	button_at(panel, "MOTION: " + ("FULL" if game.motion_enabled else "REDUCED"), Vector2(14, 309), Vector2(440, 48), toggle_motion)
-	button_at(panel, "CREDITS    /    Creators & licenses", Vector2(14, 361), Vector2(440, 48), func(): game.state = "credits"; refresh())
-	button_at(panel, "ROUTE GHOST: " + ("ON" if game.ghost.enabled else "OFF"), Vector2(14, 414), Vector2(440, 48), game.toggle_ghost)
-	label_at(panel, "Best distance on the same route / this session only", Vector2(40, 470), 16, Color("91a8c6"))
-	label_at(panel, "MOVEMENT", Vector2(590, 210), 22, Color("3ef4f2"))
+	button_at(panel, "MASTER AUDIO: " + ("ON" if game.sound_enabled else "OFF"), Vector2(14, 176), Vector2(440, 46), game.toggle_sound, true)
+	button_at(panel, "MUSIC: " + ("ON" if game.music_enabled else "OFF"), Vector2(14, 226), Vector2(440, 46), game.toggle_music)
+	button_at(panel, "DISPLAY: " + ("FULLSCREEN" if game.fullscreen else "WINDOW") + "    /    F11", Vector2(14, 276), Vector2(440, 46), game.toggle_fullscreen).set_meta("focus_id", "display")
+	button_at(panel, "MOTION: " + ("FULL" if game.motion_enabled else "REDUCED"), Vector2(14, 326), Vector2(440, 46), toggle_motion)
+	button_at(panel, "CREDITS    /    Creators & licenses", Vector2(14, 376), Vector2(440, 46), func(): game.state = "credits"; refresh())
+	button_at(panel, "ROUTE GHOST: " + ("ON" if game.ghost.enabled else "OFF"), Vector2(14, 426), Vector2(440, 46), game.toggle_ghost)
+	label_at(panel, "Best distance on the same route / this session only", Vector2(40, 476), 16, Color("91a8c6"))
+	label_at(panel, "MOVEMENT", Vector2(590, 180), 22, Color("3ef4f2"))
 	var movement_keys := PackedStringArray()
-	for action in ["jump", "slide", "phase", "reload", "pause", "menu"]:
+	for action in ["jump", "slide", "grapple", "phase", "reload", "pause", "menu"]:
 		movement_keys.append(game.controls.caption(action).split(" / ")[0])
-	label_at(panel, "\n".join(movement_keys), Vector2(590, 250), 19, Color("91a8c6"))
-	label_at(panel, "Jump / tap again to wall-kick\nSlide / roll on landing\nEntanglement (Hush only)\nReload when armed / retry otherwise\nPause\nMain menu", Vector2(760, 250), 19)
+	label_at(panel, "\n".join(movement_keys), Vector2(590, 214), 19, Color("91a8c6"))
+	label_at(panel, "Jump / tap again to wall-kick\nSlide / roll on landing\nHold near an anchor to swing\nEntanglement (Hush only)\nReload when armed / retry otherwise\nPause\nMain menu", Vector2(760, 214), 19)
 	label_at(panel, "ENTANGLEMENT: for 2 seconds everything passes through Hush.\nThen 12 seconds of rest. Gaps are still dangerous.", Vector2(590, 433), 16, Color("91a8c6"))
 	label_at(panel, "ARMED STORY RUNNERS: %s fires. %s reloads.\nJump low attacks. Slide under high attacks." % [game.controls.caption("fire"), game.controls.caption("reload")], Vector2(590, 491), 16, Color("3ef4f2"))
 	button_at(panel, "BACK", Vector2(14, 535), Vector2(155, 44), go_back)
@@ -357,58 +364,77 @@ func credits_screen(panel: Control) -> void:
 	credits.add_theme_font_override("bold_font", HEADING)
 	credits.add_theme_font_size_override("normal_font_size", 19)
 	credits.add_theme_color_override("default_color", Color("d3e1f6"))
-	credits.text = "[color=#3ef4f2][b]CHARACTERS[/b][/color]\nVesper, Tether, Hush, Cinder, Parity, Dispatch and Switch are original characters made for Breakline.\n\n[color=#3ef4f2][b]WARPED CITY — LUIS ZUNO / ANSIMUZ[/b][/color]\nCity layers, tiles and props. Artwork: public domain / CC0.\nSource: https://opengameart.org/content/warped-city\n\n[color=#3ef4f2][b]MUSIC — PASCAL BELISLE / THETOADZ[/b][/color]\nTrack: sci_fi_platformer02, supplied in Warped City. Used with the author's permission for projects giving appropriate credit.\nhttps://www.patreon.com/thetoadz / https://www.soundcloud.com/thetoadz\n\n[color=#3ef4f2][b]KENNEY[/b][/color]\nFootsteps, impacts, interface sounds and music jingles. Creative Commons Zero (CC0).\nSource: https://kenney.nl/assets\n\n[color=#3ef4f2][b]RAJDHANI — INDIAN TYPE FOUNDRY[/b][/color]\nUI typeface. SIL Open Font License 1.1. Font license included with the game.\nSource: https://github.com/google/fonts/tree/main/ofl/rajdhani\n\n[color=#3ef4f2][b]GODOT ENGINE[/b][/color]\nCopyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. MIT license.\nEngine license and third-party notices: https://godotengine.org/license/\n\n[color=#91a8c6]Original asset licenses are preserved in assets/vendor/. Environment tiles are composed and tinted for this game.[/color]"
+	credits.text = "[color=#3ef4f2][b]CHARACTERS[/b][/color]\nVesper, Tether, Hush, Cinder, Parity, Dispatch and Switch are original characters made for Breakline.\n\n[color=#3ef4f2][b]CITY[/b][/color]\nThe endless city, the story districts, bosses and drones are original art made for Breakline.\n\n[color=#3ef4f2][b]WARPED CITY — LUIS ZUNO / ANSIMUZ[/b][/color]\nShot, impact and explosion frames, and two sound effects. Artwork: public domain / CC0.\nSource: https://opengameart.org/content/warped-city\n\n[color=#3ef4f2][b]MUSIC — PASCAL BELISLE / THETOADZ[/b][/color]\nTrack: sci_fi_platformer02, supplied in Warped City. Used with the author's permission for projects giving appropriate credit.\nhttps://www.patreon.com/thetoadz / https://www.soundcloud.com/thetoadz\n\n[color=#3ef4f2][b]KENNEY[/b][/color]\nFootsteps, impacts, interface sounds and music jingles. Creative Commons Zero (CC0).\nSource: https://kenney.nl/assets\n\n[color=#3ef4f2][b]RAJDHANI — INDIAN TYPE FOUNDRY[/b][/color]\nUI typeface. SIL Open Font License 1.1. Font license included with the game.\nSource: https://github.com/google/fonts/tree/main/ofl/rajdhani\n\n[color=#3ef4f2][b]GODOT ENGINE[/b][/color]\nCopyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. MIT license.\nEngine license and third-party notices: https://godotengine.org/license/\n\n[color=#91a8c6]Original asset licenses are included with the game.[/color]"
 	credits.text += "\n\n[color=#3ef4f2][b]WARDEN MECH — LUIS ZUNO / ANSIMUZ[/b][/color]\nMech Unit and Explosion, Sideview Sci-Fi Patreon Collection. CC0 / public domain.\nMirrored, scaled and animated with overdrive lighting for Breakline.\nhttps://opengameart.org/content/sideview-sci-fi-patreon-collection"
 	panel.add_child(credits)
+	scrolling = credits
 	button_at(panel, "BACK TO SETTINGS", Vector2(14, 535), Vector2(250, 44), go_back, true)
 
+## 1234567 becomes 1,234,567.
+func grouped(value: int) -> String:
+	var words := str(value)
+	var at := words.length() - 3
+	while at > 0:
+		words = words.insert(at, ",")
+		at -= 3
+	return words
+
+func stat_at(parent: Control, title: String, value: String, y: float, color: Color = Color("e4eeff")) -> void:
+	label_at(parent, title, Vector2(620, y), 18, Color("91a8c6"))
+	var right := paragraph_at(parent, value, Vector2(850, y - 2), 200, 21, color)
+	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
 func run_screen(panel: Control) -> void:
-	var title := "CATCH YOUR BREATH."
-	var detail := "Resume when you’re ready."
-	if game.state == "dead":
-		title = game.message.split("|")[0]
-		detail = game.message.split("|")[1]
-	label_at(panel, title, Vector2(36, 86), 48)
-	paragraph_at(panel, detail, Vector2(40, 158), 1000, 20, Color("e4eeff"))
-	rule_at(panel, Vector2(620, 219), 430, game.runner_color())
-	label_at(panel, "THIS RUN  /  " + game.mode_name() + "  /  " + game.runner_art.NAMES[game.runner_id()], Vector2(620, 234), 17, Color("91a8c6"))
-	label_at(panel, "%d" % int(game.progress.score), Vector2(620, 265), 52, game.runner_color())
-	label_at(panel, "STYLE POINTS", Vector2(620, 326), 15, Color("91a8c6"))
-	label_at(panel, "%d m   /   %d MOVE BEST FLOW" % [int(game.x / 10), game.progress.best_combo], Vector2(620, 365), 23)
-	var stats := "HIGH ROUTES  %d\nSHOTS DODGED  %d\nVAULTS  %d" % [game.routes_taken, game.shots_dodged, game.vaults]
-	label_at(panel, stats.replace("\n", "   /   "), Vector2(620, 398), 13, Color("91a8c6"))
-	label_at(panel, "SIGNALS %d  /  TRAILS %d  /  STREAK %d" % [game.signals.collected, game.signals.completed, game.signals.streak], Vector2(620, 420), 13, Color("ffbe51"))
-	var last_break := label_at(panel, "LAST BREAK  /  " + (game.last_break_reason if not game.last_break_reason.is_empty() else "No broken Flow"), Vector2(620, 447), 14, Color("91a8c6"))
-	last_break.clip_text = true
-	last_break.size.x = 430
-	last_break.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	last_break.tooltip_text = game.last_break_reason
-	label_at(panel, "BEST CLEAN  /  %d m   NEXT GOAL  /  %d m" % [int(game.best_clean_distance / 10), game.next_milestone()], Vector2(620, 481), 15, Color("91a8c6"))
-	label_at(panel, "ROUTE SEED  /  %d" % game.course_seed, Vector2(620, 508), 15, Color("3ef4f2"))
-	paragraph_at(panel, "BUILD  /  " + game.director.build_text(), Vector2(620, 534), 430, 15)
+	var dead: bool = game.state == "dead"
+	label_at(panel, game.message.split("|")[0] if dead else "PAUSED", Vector2(36, 86), 48)
+	if dead: paragraph_at(panel, game.message.split("|")[1], Vector2(40, 158), 560, 20, Color("e4eeff"))
+	var metres := int(game.x / 10)
+	var record: bool = game.run_best_distance > 0 and game.x / 10 > game.run_best_distance
+	label_at(panel, "%s  /  %s" % [game.runner_art.NAMES[game.runner_id()], game.mode_name()], Vector2(620, 96), 18, Color("91a8c6"))
+	label_at(panel, grouped(int(game.progress.score)), Vector2(620, 118), 60, game.runner_color())
+	label_at(panel, "POINTS", Vector2(620, 188), 18, Color("91a8c6"))
+	rule_at(panel, Vector2(620, 229), 430, game.runner_color())
+	stat_at(panel, "DISTANCE", grouped(metres) + " m", 246)
+	stat_at(panel, "NEW BEST" if record else "BEST", grouped(maxi(metres, int(game.run_best_distance))) + " m", 280, Color("ffbe51") if record else Color("e4eeff"))
+	stat_at(panel, "LONGEST FLOW", "%d moves" % game.progress.best_combo, 314)
+	stat_at(panel, "SPEED", "x%.1f" % game.tempo_at(game.x), 348)
+	if not game.director.upgrades.is_empty():
+		rule_at(panel, Vector2(620, 392), 430)
+		owned_upgrades(panel, Vector2(620, 410), 2)
 	if game.state == "paused":
 		button_at(panel, "RESUME", Vector2(14, 229), Vector2(440, 58), game.resume_run, true)
 	else:
 		button_at(panel, "RUN AGAIN", Vector2(14, 229), Vector2(440, 58), game.restart_run, true)
 	if game.state == "paused":
-		button_at(panel, "NEW ATTEMPT", Vector2(14, 298), Vector2(440, 52), game.restart_run)
+		button_at(panel, "NEW ROUTE", Vector2(14, 298), Vector2(440, 52), game.restart_run)
 	else:
 		button_at(panel, "RUNNER + DIFFICULTY", Vector2(14, 298), Vector2(440, 52), open_run)
 	button_at(panel, "RETRY THIS ROUTE", Vector2(14, 358), Vector2(440, 48), game.retry_route)
 	button_at(panel, "MAIN MENU", Vector2(14, 415), Vector2(440, 48), game.show_menu)
 	rule_at(panel, Vector2(40, 472), 414)
 
+## What this run has picked up so far. Used up ones are dark until the next district.
+func owned_upgrades(panel: Control, at: Vector2, columns: int) -> void:
+	for index in game.director.upgrades.size():
+		var id: String = game.director.upgrades[index]
+		var pos := at + Vector2((index % columns) * 220, floori(index / float(columns)) * 36)
+		var ready: bool = game.director.charged(id)
+		panel.add_child(ICON.new(id, pos, 2, game.runner_color() if ready else Color("526579")))
+		label_at(panel, game.director.upgrade_name(id), pos + Vector2(34, -2), 18, Color("e4eeff") if ready else Color("627084"))
+
 func upgrade_screen(panel: Control) -> void:
-	label_at(panel, "BUILD YOUR NEXT DISTRICT", Vector2(36, 78), 42)
-	label_at(panel, game.director.district_name() + "  /  CHOOSE ONE TEMPORARY UPGRADE", Vector2(40, 143), 20, Color("3ef4f2"))
-	paragraph_at(panel, "The run is frozen. Pick a tool for the road ahead. Your build resets each new run.", Vector2(40, 184), 1000, 20)
+	label_at(panel, game.director.district_name(), Vector2(40, 52), 20, Color("3ef4f2"))
+	label_at(panel, "CHOOSE AN UPGRADE", Vector2(36, 76), 48)
 	for index in game.director.offers.size():
 		var id: String = game.director.offers[index]
-		var pos := Vector2(40 + index * 535, 272)
-		rule_at(panel, pos + Vector2(0, -24), 470, game.runner_color())
-		button_at(panel, game.director.upgrade_name(id).to_upper(), pos - Vector2(26, 0), Vector2(495, 64), func(): game.director.choose_upgrade(id), index == 0)
-		paragraph_at(panel, game.director.upgrade_description(id), pos + Vector2(0, 83), 465, 23, Color("e4eeff"))
-	paragraph_at(panel, "CURRENT BUILD  /  " + game.director.build_text(), Vector2(40, 470), 1000, 18)
+		var pos := Vector2(40 + index * 370, 180)
+		rule_at(panel, pos, 320, game.runner_color())
+		panel.add_child(ICON.new(id, pos + Vector2(0, 26), 7, game.runner_color()))
+		button_at(panel, game.director.upgrade_name(id), pos + Vector2(-26, 122), Vector2(346, 56), func(): game.director.choose_upgrade(id), true)
+		paragraph_at(panel, game.director.upgrade_description(id), pos + Vector2(0, 192), 320, 22, Color("e4eeff"))
+	if game.director.upgrades.is_empty(): return
+	rule_at(panel, Vector2(40, 486), 1060)
+	owned_upgrades(panel, Vector2(40, 506), 5)
 
 func focus_id(button: Button) -> String:
 	return button.get_meta("focus_id", button.text.split(":")[0].split(" / ")[0].strip_edges())
@@ -430,6 +456,7 @@ func refresh() -> void:
 	navigation.clear()
 	volume_sliders.clear()
 	hero_view = null
+	scrolling = null
 	if game.state in STATE.ACTIVE: return
 	screen = Control.new()
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -454,6 +481,8 @@ func refresh() -> void:
 		story_screens.file_screen(panel)
 	elif game.state == "story_scene":
 		story_screens.scene_screen(panel)
+	elif game.state == "story_rank":
+		story_screens.rank_screen(panel)
 	elif game.state == "story_end":
 		story_screens.end_screen(panel)
 	elif game.story.active and game.state in ["paused", "story_result"]:
@@ -472,8 +501,8 @@ func refresh() -> void:
 		upgrade_screen(panel)
 	else:
 		run_screen(panel)
-	if game.state not in ["menu", "difficulty_select", "settings", "credits", "controls", "accessibility", "upgrade_select", "story_scene", "story_reset", "story_end", "black_file"]:
-		var settings_x := 14 if game.state in ["paused", "dead"] else 870
+	if game.state not in ["menu", "difficulty_select", "settings", "credits", "controls", "accessibility", "upgrade_select", "story_scene", "story_reset", "story_end", "story_rank", "black_file"]:
+		var settings_x := 14 if game.state in ["paused", "dead", "story_result"] else 870
 		button_at(panel, "SETTINGS", Vector2(settings_x, 535), Vector2(170, 35), open_settings)
 	link_navigation()
 	if not focused_action.is_empty():

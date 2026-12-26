@@ -66,7 +66,11 @@ const CHAPTER := {
 		["dispatch", "...Yes. It is.", "sad"],
 		["hush", "you knew. we will talk about that... who was the voice", "angry"],
 		["dispatch", "I don't know. I truly don't! But what a ward deletes, the Foundry burns, backups and all. Tonight's batch is already on the belt.", "panicked"],
-		["cinder", "Then chuck it here, kid! I used to STOKE that furnace!"]
+		["cinder", "Then chuck it here, kid! I used to STOKE that furnace!"],
+		["hush", "you burned us", "angry"],
+		["cinder", "...Yeah. We did. Nobody told us. That's not a sorry, that's just what happened", "sad"],
+		["dispatch", "Hush, please. The batch is on the belt. There is no time.", "panicked"],
+		["hush", "i am not giving it to them. i am putting it down", "angry"]
 	]
 }
 
@@ -279,8 +283,8 @@ func _draw_copy(copy: Dictionary, camera: float) -> void:
 	var art: Object = game.runner_art
 	var move: String = copy.move
 	# The last two slide frames are the low, settled ones.
-	var frame := 1
-	if move == "run": frame = posmod(int(game.clock * 12), 8) if game.motion_enabled else 0
+	var frame := 2
+	if move == "run": frame = art.run_frame(game.clock * 0.67) if game.motion_enabled else 0
 	elif move == "slide": frame = art.MOVES.slide[1] - 1 - (posmod(int(game.clock * 8), 2) if game.motion_enabled else 0)
 	var pos := Vector2(roundf(copy.x - camera), game.FLOOR - (32 if move == "jump" else 0))
 	var place_at := Rect2(pos - Vector2(art.CELL.x - art.FEET.x, art.FEET.y), Vector2(-art.CELL.x, art.CELL.y))

@@ -362,6 +362,24 @@ def doorway():
     b.box(0, 0, 47, 184, SLATE, 1)
     for y in (8, 66, 124): b.rect(6, y, 35, 50, NIGHT[1]); b.rect(6, y + 49, 35, 1, SLATE[3]); b.rect(40, y, 1, 50, SLATE[2])
     b.save("leaf")
+    # Shut, for the scene after it: the same frame with both leaves in.
+    c = Art(150, 210)
+    for x in range(150):
+        for y in range(210):
+            inside = 28 <= x < 122 and y >= 26
+            c.p[x, y] = b.p[(x - 28) % 47, y - 26] if inside else a.p[x, y]
+    c.save("doorway_shut")
+
+
+def cake():
+    """A slice on a plate, a bit squashed, saved for somebody."""
+    a = Art(30, 20); CREAM = ["c98a94", "f0c4c0", "fff0e2"]
+    a.rect(3, 16, 24, 2, SLATE[5]); a.rect(6, 18, 18, 1, SLATE[3])            # Plate
+    a.rect(7, 8, 17, 8, "b8743c"); a.rect(7, 11, 17, 2, CREAM[2])              # Sponge and filling
+    a.rect(6, 5, 18, 3, CREAM[2]); a.rect(8, 4, 15, 1, CREAM[2]); a.rect(6, 8, 2, 3, CREAM[2]); a.rect(13, 8, 2, 2, CREAM[1]); a.rect(20, 8, 2, 4, CREAM[1])
+    a.rect(23, 6, 1, 10, "8a5228"); a.rect(7, 15, 17, 1, "8a5228")
+    a.rect(17, 1, 4, 4, "e0344c"); a.dot(18, 2, "ffb0b8")                       # Cherry, off to one side
+    a.outline("03040a"); a.save("cake")
 
 
 def tank():
@@ -371,4 +389,4 @@ def tank():
 
 
 if __name__ == "__main__":
-    far(); mid(); near(); roof(); rubble(); deadcar(); fusebox(); shard(); cables(); deadsign(); shutter(); mattress(); substation(); doors(); lamps(); strikes(); tiles(); votes(); doorway(); tank()
+    far(); mid(); near(); roof(); rubble(); deadcar(); fusebox(); shard(); cables(); deadsign(); shutter(); mattress(); substation(); doors(); lamps(); strikes(); tiles(); votes(); doorway(); cake(); tank()

@@ -41,6 +41,7 @@ func finish_last(boss: String) -> void:
 	for frame in 9000:
 		if game.state != "running": break
 		bot.play()
+	if game.state == "story_rank": game.story.leave_rank()
 	check(game.state == "story_scene" and game.story.scene == "after" and game.story.completed == slot() + 1, "and finishing that clears the district")
 
 func until(done: Callable, duck: bool = false, limit: int = 1500) -> bool:
@@ -145,6 +146,9 @@ func playthroughs() -> void:
 			bot.press(input)
 			seconds += bot.STEP
 			if game.state == "running" and not game.radio.message.is_empty(): heard[game.radio.message] = true
+		var ranked: bool = game.state == "story_rank" or slot() == 6
+		if game.state == "story_rank": game.story.leave_rank()
+		if lag == 0: check(ranked and game.story.rank.best_of(district_id()) == 5, "a clean run earns a P: %s" % game.story.rank.result)
 		var won: bool = game.state == "story_scene" and game.story.scene == "after"
 		for line in retries: print("  retry: ", line)
 		check(won and retries.size() <= (0 if lag == 0 else 2), "bot with %d ms of lag: %s, %d retries, %.0f s, %d of %d collected" % [lag * 1000 / 60, "won" if won else "stuck in " + game.state, retries.size(), seconds, game.story.parcels, game.district_course.door_total()])

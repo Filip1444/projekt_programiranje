@@ -137,7 +137,7 @@ func _draw_run() -> void:
 	plate(330, false, color)
 	game.hud_text(str(int(game.progress.score)), Vector2(EDGE, 692), 32)
 	game.hud_text("x%d" % game.progress.multiplier(), Vector2(SLOT, 684), 26, color)
-	var duration := 8.0 if game.director.has_upgrade("flow") else 6.0
+	var duration: float = game.director.flow_time()
 	game.draw_rect(Rect2(SLOT, 692, 130, 5), DIM)
 	if game.progress.combo > 0: game.draw_rect(Rect2(SLOT, 692, 130 * game.progress.combo_time / duration, 5), color)
 	if _has_entangle():

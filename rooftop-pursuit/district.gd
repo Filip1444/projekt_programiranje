@@ -236,6 +236,7 @@ func take_hit() -> bool:
 	hurt_time = HURT_TIME
 	if game.story.absorb_hit(): return false
 	strikes -= 1
+	game.story.rank.hits += 1
 	if last != null: last.hurt()
 	return true
 

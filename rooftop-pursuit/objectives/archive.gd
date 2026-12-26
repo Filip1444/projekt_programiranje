@@ -13,15 +13,15 @@ const PAPER := Color("eadfbd")
 const INK := Color("0b0b10")
 ## Name, then [letter that goes, the wrong letter].
 const NAMES := [
-	["OREN", [[2, "I"]]], ["MIRELA", [[2, "N"], [4, "R"]]], ["INES", [[1, "R"], [3, "Z"]]], ["TOMAS", [[2, "B"], [4, "R"]]],
-	["PETRA", [[1, "I"], [3, "L"]]], ["LUKA", [[0, "D"], [2, "C"]]], ["NADIA", [[2, "V"], [3, "E"]]]
+	["OREN", [[2, "I"]]], ["MABEL", [[2, "T"], [4, "R"]]], ["INES", [[1, "R"], [3, "Z"]]], ["TOMAS", [[2, "B"], [4, "R"]]],
+	["EDITH", [[1, "M"], [3, "C"]]], ["TOBY", [[0, "R"], [2, "N"]]], ["NAOMI", [[2, "R"], [4, "E"]]]
 ]
 ## Who they are. Every file saved on the way brings one more of them back.
 const WHO := {
-	"OREN": "A welder on the Span. Tether still has his anchors.", "MIRELA": "She waves from a window on the Lowline.",
+	"OREN": "A welder on the Span. Tether still has his anchors.", "MABEL": "She waves from a window on the Lowline.",
 	"INES": "She tied the knots on the Span. Never missed one.", "TOMAS": "He mended radios and never charged for it.",
-	"PETRA": "She taught half a street to read.", "LUKA": "Nine years old. He drew a dog on his form.",
-	"NADIA": "She filed these names, until she filed her own."
+	"EDITH": "She taught half a street to read.", "TOBY": "Nine years old. He drew a dog on his form.",
+	"NAOMI": "She filed these names, until she filed her own."
 }
 var phase := "read"
 var phase_time := 0.0

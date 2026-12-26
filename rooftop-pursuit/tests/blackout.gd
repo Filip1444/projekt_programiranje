@@ -1,6 +1,9 @@
 extends "res://tests/district_test.gd"
 ## Rules of the Blackout course, the fight with HEXA, and the ending.
 
+var answered := -1.0
+var votes_then := 0
+
 func district_id() -> String: return "blackout"
 func slot() -> int: return 6
 ## The finale also walks through six other districts.
@@ -45,7 +48,7 @@ func shots() -> Array:
 	for time in [0.62, 0.8, 1.7, 3.2, 4.4, 4.95, 5.2, 5.6, 6.6]: list.append(["intro-%.2f" % time, func(_at) -> void:
 		intro()
 		until(func() -> bool: return level.mode_time > time)])
-	for moment in [["vote", 6.0], ["finish", 1.0], ["blow", 0.3], ["blow", 0.66], ["blow", 1.35], ["blow", 2.86], ["blow", 4.7], ["blow", 4.99], ["blow", 5.25], ["blow", 6.5], ["blow", 7.5], ["blow", 8.6], ["down", 0.8], ["door", 1.0], ["door", 2.7], ["out", 0.55], ["out", 2.5]]:
+	for moment in [["vote", 6.0], ["finish", 1.0], ["blow", 0.3], ["blow", 0.66], ["blow", 1.35], ["blow", 2.86], ["blow", 4.7], ["blow", 4.99], ["blow", 5.25], ["blow", 6.5], ["blow", 7.5], ["blow", 8.6], ["down", 0.8], ["door", 1.0], ["door", 2.7], ["out", 2.0], ["out", 3.7], ["out", 4.6], ["out", 5.5], ["out", 7.15], ["out", 9.7]]:
 		list.append(["%s-%.1f" % moment, func(_at) -> void:
 			vote()
 			until(func() -> bool:
@@ -337,11 +340,15 @@ func rules() -> void:
 	var announced := {}
 	var said := {}
 	until(func() -> bool:
+		if answered < 0 and game.radio.message == "Then you've lost. I still say no.":
+			answered = level.mode_time
+			votes_then = level.votes
 		announced[game.notice] = true
 		said[game.radio.message] = true
 		return level.mode == "finish")
 	check(level.VOTES.all(func(name: String) -> bool: return announced.has(name)), "every district is named")
 	check(said.has("Then you've lost. I still say no."), "Switch has the last word")
+	check(answered > level.VOTE_FROM and votes_then > 0, "after the city has begun to vote")
 	until(func() -> bool:
 		jump_when(level.mode == "finish" and level.mode_time > 1)
 		return level.mode != "finish", false, 120)
@@ -378,14 +385,32 @@ func rules() -> void:
 	game.controls.toggle_slide = false
 	check(level.boss_hint() == "You don't have to run." and level.hint() == "", "the hint is said once")
 	var from: float = game.x
-	until(func() -> bool: return level.mode != "door")
+	var lines: Array[String] = []
+	var heard := func() -> void:
+		if not game.radio.message.is_empty() and (lines.is_empty() or lines[-1] != game.radio.message): lines.append(game.radio.message)
+	until(func() -> bool:
+		heard.call()
+		return level.mode != "door")
+	check(level.in_doorway() and level.closed() == 0, "Vesper waits in the doorway, and the door is open")
 	check(level.mode == "out" and game.x < level.door_x - 150 and game.x > from + 700, "no input stops Switch in sight of the door")
 	var stopped: float = game.x
 	for frame in 60:
 		game.jump_buffer = 0.14
 		game.simulate(1.0 / 60, true, true)
 	check(level.mode == "out" and is_equal_approx(game.x, stopped) and is_equal_approx(game.y, game.FLOOR), "once the light is out, no key moves Switch")
-	until(func() -> bool: return game.state != "running", false, 400)
+	# From here it ends by itself, in under twelve seconds.
+	var order := {"held": true, "gone": -1.0, "closing": -1.0, "shut": -1.0, "dark": -1.0}
+	until(func() -> bool:
+		heard.call()
+		if level.closed() > 0 and level.in_doorway(): order.held = false
+		if order.gone < 0 and not level.in_doorway(): order.gone = level.mode_time
+		if order.dark < 0 and level.power() == 0.0: order.dark = level.mode_time
+		if order.closing < 0 and level.closed() > 0: order.closing = level.mode_time
+		if order.shut < 0 and level.closed() >= 1: order.shut = level.mode_time
+		return game.state != "running", false, 720)
+	check(order.held and order.gone > level.LAMPS + level.LAMPS_LAST and order.closing > order.gone and order.shut < level.KNOCKS[0], "the lamps go out, Vesper is through, and only then the door closes")
+	check(order.dark > 0 and order.dark < order.closing and level.OVER < 12 and level.OVER - level.KNOCKS[-1] >= 2, "the lights are out, and two silent seconds follow the last knock")
+	check(lines == (["Come ON, there's room", "I know. I'm staying. It's my vote."] as Array[String]), "Vesper asks and Switch answers: %s" % [lines])
 	check(game.state == "story_scene" and game.story.scene == "after" and game.story.completed == 7, "standing still ends the game")
 	check(game.runner_art.get_script() == load("res://runner_art.gd"), "the ordinary runner art is back")
 
@@ -395,18 +420,26 @@ func rules() -> void:
 		var rounds := 0
 		var closer: float = level.swarm_from
 		var fine := true
+		var calls := {"vesper": 0, "switch": 0}
+		var listen := func() -> void:
+			if game.radio.contact_id in calls and game.radio.shown == 0: calls[game.radio.contact_id] += 1
 		for frame in 2400:
 			var before: String = level.mode
 			if way == "jump" and frame % 50 == 0: game.jump_buffer = 0.14
 			game.simulate(1.0 / 60, way == "slide" and frame % 60 < 30)
+			listen.call()
 			if level.strikes != 3 or game.stumble > 0 or game.state != "running" or level.mode == "out": fine = false
 			if before == "again" and level.mode == "door":
 				rounds += 1
 				if level.swarm_from > closer or level.door_x - game.x < 1000: fine = false
 				closer = level.swarm_from
 		check(fine and rounds >= 4 and closer == level.SWARM_NEAR, "a %s every second: %d more tries, no stumble, no failure" % [way, rounds])
-		until(func() -> bool: return game.state != "running")
+		check(calls == {"vesper": 1, "switch": 0}, "Vesper calls once, however often it comes round: %s" % calls)
+		until(func() -> bool:
+			listen.call()
+			return game.state != "running")
 		check(game.state == "story_scene", "and standing still ends it then too")
+		check(calls == {"vesper": 1, "switch": 1}, "and Switch answers once: %s" % calls)
 	door()
 	until(func() -> bool: return level.pace() < 0.5)
 	game.jump_buffer = 0.14

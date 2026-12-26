@@ -223,7 +223,7 @@ func draw(camera: float) -> void:
 	fx.draw(camera)
 	# The armed run, crouch and airborne poses already contain their weapon.
 	if muzzle > 0:
-		var tip := Vector2(365, gun_y()) if game.slide else Vector2(373, gun_y() - 5)
+		var tip: Vector2 = Vector2(game.view_x, game.y) + game.runner_art.gun_tip(game)
 		if game.runner_id() == "cinder": game.draw_circle(tip, 8, Color(1, 0.42, 0.08, 0.55))
 		game.draw_circle(tip, 4, Color("ffdf8a"))
 

@@ -6,9 +6,13 @@ Double-click **Play.cmd** to play or **Edit.cmd** to open the project in Godot. 
 
 After cloning from GitHub, download Godot **4.7.2 for Windows** from the official Godot releases and extract its standard and console executables into `tools/godot/`. The launchers and test wrapper expect `Godot_v4.7.2-stable_win64.exe` and `Godot_v4.7.2-stable_win64_console.exe`. The engine, generated imports, local saves, and test artifacts are excluded from Git. You can also import `rooftop-pursuit/project.godot` in an installed compatible Godot editor. Running the scripts requires Python; the test runner also requires PowerShell. For Linux, see [docs/LINUX.md](docs/LINUX.md).
 
+To make a build for playtesters, put the official 4.7.2 export templates and `SHA512-SUMS.txt` in `tools/godot/` and run `py scripts/export-playtest.py`. The zip for Windows ends up in `artifacts/playtest/`. The build name shown in the main menu is `config/version` in `project.godot`.
+
 ## Modes
 
-**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `rooftop-pursuit/districts/`; the story is in [the story concept](docs/storyconcept.md).
+**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). The first time somebody is met, the scene stops for a big picture of them in a place of their own (`introduction.gd`). Everybody comes into it differently, and Dispatch does not get one yet. Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `rooftop-pursuit/districts/`; the story is in [the story concept](docs/storyconcept.md).
+
+Every finished district gets a **rank** from D to S, or a gold **P** for a perfect run: everything collected, no stumbles and no retries. Those three things are graded one by one and added up. Going on from a checkpoint costs a retry, also after quitting; restarting the district begins a clean attempt. The best rank stays next to the district in the story menu, even when the story is started over. The limits are at the top of `rank.gd`.
 
 **Run** is an endless chase over generated rooftops. Pick a runner and a difficulty:
 
@@ -22,16 +26,19 @@ After cloning from GitHub, download Godot **4.7.2 for Windows** from the officia
 
 - **Space / W / Up** jumps. Hold for height, tap for a lower arc. Hold **S / Down** to slide.
 - Hold jump near a magenta entry wall to wall-run onto a high route. Tap jump again during the wall run to **wall-kick**. A jump close to a low crate vaults it. Hold slide when landing from a raised route to **roll**.
-- Hold **Q / right click / LT** near an illuminated anchor to swing, and let go on the **RELEASE** prompt. A lower route is always available in Run.
+- Hold **Q / right click / LT** near an illuminated anchor to swing, and let go when the circle around the hand lights up. A lower route is always available in Run.
 - **E / Shift** uses **Entanglement**, which only Hush has: two seconds of passing through obstacles and shots, then twelve seconds of rest. Gaps and drone capture remain dangerous.
 - **F / left click** fires for armed story runners, **R** reloads. Otherwise **R** starts a fresh route.
+- **F11** or **Alt + Enter** switches between window and full screen. The run pauses by itself when you switch to another window or the controller disconnects.
 - **Escape** pauses, **M** returns to the main menu. Menus work with mouse, arrows / Tab and Enter, or a controller.
 
 **Settings → Controls** supports keyboard, mouse and controller remapping. **Accessibility** has separate volumes, HUD text size, hit flash, camera shake, high contrast hazard outlines and hold or toggle slide. **Motion: Reduced** disables decorative movement; warnings and timers stay visible. **Credits** contains authors, source links and licenses.
 
 ## How a run works
 
-Runs travel through **Signal Ward, The Foundry, Skybridge and Blackout**, with recovery, technical and pressure stretches. Each 1,200-metre district transition freezes the run for a choice of two temporary upgrades, up to four per run. District set pieces add billboards, crumbling panels, cranes, three-way forks with a live rail, and sky crossings with a grapple anchor.
+Runs travel through **Signal Ward, The Foundry, Skybridge and Blackout**, with recovery, technical and pressure stretches. Each 1,200-metre district transition freezes the run for a choice of three upgrades that last until the run ends: Double Jump, Shield, Lifeline, Breaker, Magnet, Overflow, Second Wind, Showoff and, on Hunted, Slow Motion. `run_director.gd` describes them. Shield and Lifeline recharge in every district. District set pieces add billboards, crumbling panels, cranes, three-way forks with a live rail, and sky crossings with a grapple anchor.
+
+The whole run speeds up as you go, and never stops: 8% of the starting speed per district on Easy, 12% on Normal and Hunted. Jumps cover the same distance at any speed, so only your time to react shrinks. Story levels keep a fixed speed.
 
 Mistakes slow you and let the Trace drone gain ground; clean clears restore some lead. Falling or capture ends the run. Clean moves earn **style points**. Chain them within six seconds to build **Flow**, a multiplier up to **x5**; varied moves pay more than repeated ones. Clean upper routes award a completion bonus. **Signal trails** are amber diamonds: each earns points, and a whole group counts as one Flow move.
 
@@ -47,4 +54,4 @@ Run **`./scripts/test-game.ps1`** for every test suite. It runs up to four at a 
 
 ## Art and sound
 
-The six runners, the districts, bosses, drones and story effects are original, drawn by `SPRITES-suggestions/source/`. The city, props and soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](rooftop-pursuit/assets/README.md) for contents, sources and licenses.
+The six runners, the endless city, the districts, bosses, drones and story effects are original, drawn by `SPRITES-suggestions/source/`. The shot and explosion frames, two sounds and the soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](rooftop-pursuit/assets/README.md) for contents, sources and licenses.

@@ -1,7 +1,11 @@
 extends RefCounted
 
 static func steer(game, level, input: Dictionary) -> void:
-	if not level.in_boss(): return
+	if not level.in_boss():
+		# Slide under what the drones fire.
+		for shot in game.gunplay.hostile_shots:
+			if shot.x > game.x - 30 and shot.x - game.x < 220 and game.grounded and not input.jump: input.duck = true
+		return
 	# In the prediction the pink lane is real: do the other thing.
 	for pair in [["warn", "strike", level.WARNING], ["guess", "answer", level.GUESS]]:
 		if level.mode not in [pair[0], pair[1]]: continue

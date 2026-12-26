@@ -46,5 +46,25 @@ func run() -> void:
 	await capture(game, "paused")
 	story.failed("SIGNAL LOST")
 	await capture(game, "failed")
+	# Ranks: one of each on the menu, then the screen itself.
+	story.completed = 7
+	story.black_file = true
+	for at in 7: story.rank.best[story.CHAPTERS.DISTRICTS[at]] = [5, 4, 3, 2, 1, 0, 5][at]
+	story.open_menu()
+	await capture(game, "ranks")
+	for shot in [[1, 7, 0, 0], [4, 6, 2, 1], [5, 3, 11, 6]]:
+		story.play_chapter(shot[0])
+		story.launch()
+		game.district_course.delivered = shot[1]
+		story.rank.hits = shot[2]
+		story.rank.retries = shot[3]
+		story.complete()
+		await capture(game, "rank-%d" % (shot[0] + 1))
+	story.rank.result = {"found": 7}
+	story.play_chapter(6)
+	story.launch()
+	story.complete()
+	story.show_end()
+	await capture(game, "end")
 	game.free()
 	quit()

@@ -54,9 +54,9 @@ const PLACES := {
 	"blackout": {"folk": [WALKER, WAVING, UMBRELLA, WAVING, PORTER], "tint": Color("b98f7c"), "far": Color("5b5478"), "light": Color("ffd76a"), "lit": true,
 		"roofs": [[4, 86, 140], [94, 148, 158], [156, 250, 126], [258, 322, 156], [330, 420, 136], [428, 474, 162], [482, 572, 130], [580, 636, 154]],
 		"air": [], "roads": [[246, 0.07, 66, 60]], "falls": [[9400, TANK], [18200, SCREEN], [27100, TANK]]},
-	# Run, over the original skyline.
-	"run": {"folk": [WALKER, GUARD, WAVING], "tint": Color("8d90c8"), "far": Color("565a96"), "light": Color("8ef0ff"), "wide": 1479.0, "scale": 3.0, "top": 5.0,
-		"roofs": [[14, 69, 55], [421, 488, 48]],
+	# Run, over the street in SPRITES-suggestions/source/city.py.
+	"run": {"folk": [WALKER, GUARD, WAVING], "tint": Color("8d90c8"), "far": Color("565a96"), "light": Color("8ef0ff"), "wide": 1920.0,
+		"roofs": [[502, 588, 126], [230, 304, 140], [866, 932, 70]],
 		"air": [[AIRSHIP, 116, 14, 0.04, 2.0, 900], [SHUTTLE, 168, -78, 0.07, 1.0, 200], [HAULER, 204, 44, 0.08, 1.0, 700], [ROTOR, 144, 60, 0.1, 1.0, 1300]],
 		"roads": [[284, 0.1, 72, 70], [302, 0.13, -58, 88]], "falls": []}
 }
@@ -76,7 +76,7 @@ func _init(owner_game: Node2D, id: String) -> void:
 
 func clock() -> float:
 	if not game.motion_enabled: return 0.0
-	if game.state == "story_scene": return game.story.stage.time
+	if game.state == "story_scene": return game.story.stage.scenery
 	return game.clock if game.state not in game.STATE.CITY_MENUS else game.ambience
 
 ## How far across the screen there is light. Everywhere, except in Blackout.
@@ -182,6 +182,8 @@ func draw_near(camera: float, tint: Color = Color.WHITE) -> void:
 			var room: float = (roof[1] - roof[0]) * scale - FOLK_CELL.x * 2
 			if from > 1290 or from + room < -30: continue
 			var crowd: int = int(room / 34) if place.has("queue") else 1 + int(room / 90.0) - at % 2
+			# The low roofs stay in sight under the radio card. In Blackout somebody is on each of them.
+			if place.has("lit") and game.state != "story_scene": crowd = maxi(1, crowd)
 			for i in crowd:
 				var one := _person(time, at * 7 + i, i, crowd, room)
 				var x := roundf(from + one.x)

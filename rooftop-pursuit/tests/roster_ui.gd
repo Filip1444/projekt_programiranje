@@ -46,6 +46,7 @@ func beat(game, at: int) -> void:
 	game.story.play_chapter(at)
 	game.story.finish_scene()
 	game.story.complete()
+	if game.state == "story_rank": game.story.leave_rank()
 
 func words(game) -> Array:
 	return game.menu.screen.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
@@ -53,7 +54,7 @@ func words(game) -> Array:
 func run() -> void:
 	clean()
 	var game = launch()
-	check(game.menu.navigation.map(func(button: Button) -> String: return button.text) == ["STORY", "RUN", "SETTINGS"], "the main menu has only Story, Run and Settings")
+	check(game.menu.navigation.map(func(button: Button) -> String: return button.text) == ["STORY", "RUN", "SETTINGS", "QUIT"], "the main menu has only Story, Run, Settings and Quit")
 	check(open(game) == ["vesper"] and picks(game).size() == 5, "a new player has Vesper and sees four locked runners")
 	check(not game.roster.choose("tether") and game.runner_id() == "vesper", "a locked runner cannot be chosen")
 	var expected := [["vesper"], ["vesper", "tether"], ["vesper", "tether", "hush"], ["vesper", "tether", "hush", "cinder"], ["vesper", "tether", "hush", "cinder"], ["vesper", "tether", "hush", "cinder", "parity"], ["vesper", "tether", "hush", "cinder", "parity"]]

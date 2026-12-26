@@ -11,6 +11,8 @@ const MUTED := Color("91a8c6")
 const BRIGHT := Color("e4eeff")
 const CYAN := Color("3ef4f2")
 const AMBER := Color("ffbe51")
+const PIXELS := preload("res://pixel_text.gd")
+const RANK := preload("res://rank.gd")
 const FILE := preload("res://objectives/archive.gd")
 var menu
 var game
@@ -18,14 +20,26 @@ var living: Array[AtlasTexture] = []
 var caption: Label
 var speaking: AtlasTexture
 
+## The rank screen: when each row appears, and when the letter hits the screen.
+const ROWS_AT := [0.3, 0.6, 0.9]
+const STAMP_AT := 1.4
+const DROP := 0.16
+var rank_shown := {}
+var rank_from := 0.0
+var rank_rows: Array[Control] = []
+var rank_after: Array[Control] = []
+var rank_stamp: Control
+var rank_landed := 0
+
 func _init(owner_menu) -> void:
 	menu = owner_menu
 	game = owner_menu.game
 
 func animate(time: float) -> void:
+	if game.state == "story_rank": _reveal()
 	if game.state == "story_scene" and is_instance_valid(caption): caption.visible_characters = game.story.stage.typed()
 	if game.state == "story_scene" and speaking != null and game.motion_enabled: speaking.region = PORTRAITS.area(game.story.line()[0], game.story.mood(), time)
-	for texture in living: texture.region.position.x = 24 + ART.CELL.x * posmod(int(time * 6), 6)
+	for texture in living: texture.region.position.x = ART.STAND.position.x + ART.CELL.x * posmod(int(time * 6), 6)
 
 func picture(parent: Control, texture: Texture2D, area: Rect2, flip: bool = false, tint: Color = Color.WHITE) -> void:
 	var view := TextureRect.new()
@@ -54,7 +68,7 @@ func speaker_color(who: String) -> Color:
 
 func menu_screen(panel: Control) -> void:
 	var story = game.story
-	menu.label_at(panel, "THE RELAY", Vector2(36, 52), 48)
+	menu.label_at(panel, "AGAINST THE CURRENT", Vector2(36, 52), 48)
 	menu.label_at(panel, "CHAPTER 1.  One packet. Five runners. Nobody gets to look inside.", Vector2(40, 114), 20, MUTED)
 	if story.pending_scene or not story.finished():
 		var next: int = story.completed - 1 if story.pending_scene else story.completed
@@ -73,6 +87,7 @@ func menu_screen(panel: Control) -> void:
 		var button: Button = menu.button_at(panel, level.title if open else "LOCKED", pos + Vector2(-26, 78), Vector2(262, 42), story.play_chapter.bind(at))
 		button.disabled = not open
 		button.set_meta("focus_id", "chapter:%d" % at)
+		if open and story.rank.best_of(level.id) >= 0: _letter(panel, story.rank.best_of(level.id), pos + Vector2(228, 56), 40)
 		if level.has("kept") and story.black_file:
 			var file: Button = menu.button_at(panel, "BLACK FILE 7 / 7", pos + Vector2(124, 6), Vector2(148, 28), func(): game.state = "black_file"; menu.refresh())
 			file.add_theme_font_size_override("font_size", 15)
@@ -96,7 +111,7 @@ func file_screen(panel: Control) -> void:
 
 func reset_screen(panel: Control) -> void:
 	menu.label_at(panel, "START THE STORY OVER?", Vector2(36, 80), 48)
-	menu.paragraph_at(panel, "This locks the districts after the first one again. Your runners and records are not affected.", Vector2(40, 158), 900, 22)
+	menu.paragraph_at(panel, "This locks the districts after the first one again. Your runners, ranks and records are not affected.", Vector2(40, 158), 900, 22)
 	menu.button_at(panel, "KEEP MY PROGRESS", Vector2(14, 250), Vector2(440, 58), game.story.open_menu, true)
 	menu.button_at(panel, "START OVER", Vector2(14, 325), Vector2(440, 52), game.story.begin_new)
 
@@ -105,8 +120,13 @@ func scene_screen(panel: Control) -> void:
 	var story = game.story
 	living.clear()
 	story.stage.sync()
+	if story.stage.card.busy():
+		speaking = null
+		menu.navigation_hint.text = ""
+		_whole_screen(panel, story.advance)
+		return
 	var who: String = story.line()[0]
-	menu.label_at(panel, "DISTRICT %d  /  %s" % [story.index + 1, story.chapter().title], Vector2(14, -32), 20, MUTED)
+	menu.label_at(panel, "DISTRICT %d  /  %s" % [story.index + 1, story.chapter().title] + (", LATER" if story.scene == "roof" else ""), Vector2(14, -32), 20, MUTED)
 	var note := ""
 	var color := MUTED
 	if story.scene == "before" and not story.chapter().edge.is_empty():
@@ -125,7 +145,7 @@ func scene_screen(panel: Control) -> void:
 	caption = menu.paragraph_at(panel, story.line()[1], Vector2(146, 526), WIDTH, 28, BRIGHT)
 	caption.visible_characters = story.stage.typed()
 	var words := "NEXT"
-	if story.last_line(): words = "RUN" if story.scene == "before" else ("CLOSE" if story.replaying or story.finished() else "NEXT DISTRICT")
+	if story.last_line(): words = "RUN" if story.scene == "before" else "NEXT" if story.last_chapter() and story.scene == "after" else ("CLOSE" if story.replaying or story.finished() else "NEXT DISTRICT")
 	menu.button_at(panel, words, Vector2(14, 612), Vector2(270, 44), story.advance, true)
 	menu.button_at(panel, "SKIP SCENE", Vector2(290, 612), Vector2(190, 44), story.finish_scene)
 	menu.button_at(panel, "AUTOPLAY: " + ("ON" if story.stage.auto else "OFF"), Vector2(486, 612), Vector2(210, 44), func():
@@ -133,9 +153,97 @@ func scene_screen(panel: Control) -> void:
 		menu.refresh())
 
 ## The picture is in chapter_end.gd.
-func end_screen(panel: Control) -> void:
-	menu.button_at(panel, "STORY MENU", Vector2(306, 558), Vector2(260, 50), game.story.open_menu, true)
-	menu.button_at(panel, "MAIN MENU", Vector2(586, 558), Vector2(260, 50), game.show_menu)
+func end_screen(panel: Control) -> void: _whole_screen(panel, game.story.ending.press)
+
+## The whole screen is one button that nobody sees.
+func _whole_screen(panel: Control, action: Callable) -> void:
+	var button: Button = menu.button_at(panel, "", -panel.position, Vector2(1280, 720), action, true)
+	button.self_modulate.a = 0
+	button.mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+# --- Rank ----------------------------------------------------------------
+
+## One rank letter around a point. The perfect one sits on a gold plate.
+func _letter(parent: Control, rank: int, middle: Vector2, size: int, stamped: bool = false) -> Control:
+	var view := Control.new()
+	view.position = middle
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	view.draw.connect(func() -> void: _draw_letter(view, rank, size, _rank_age() - STAMP_AT if stamped else 99.0))
+	parent.add_child(view)
+	return view
+
+func _draw_letter(view: Control, rank: int, size: int, age: float) -> void:
+	if age < 0: return
+	var real := size
+	# It falls onto the screen from very close, in whole pixel sizes.
+	if age < DROP: real += 20 * roundi((1 - age / DROP) * 10)
+	var unit := PIXELS.dot(real)
+	var words: String = RANK.LETTERS[rank]
+	var color: Color = RANK.COLORS[rank]
+	var wide: float = PIXELS.width(words, real)
+	var pen := Vector2(roundf(-wide / 2), 7 * unit)
+	var face := color
+	var side := color.darkened(0.65)
+	if rank == RANK.PERFECT:
+		view.draw_rect(Rect2(pen.x - 3 * unit, -10 * unit, wide + 5 * unit, 20 * unit), color)
+		face = Color("2a1606")
+		side = Color("c8873a")
+	var tears := 0.0 if age > 60 or not game.motion_enabled else (0.3 if age < 0.6 else 0.02)
+	PIXELS.draw(view, pen, words, real, Color(face, clampf(age / DROP, 0.3, 1)), side, 1, age, tears, size)
+
+func _rank_age() -> float: return menu.menu_time - rank_from if game.motion_enabled else 99.0
+
+func _reveal() -> void:
+	var age := _rank_age()
+	for at in rank_rows.size(): rank_rows[at].visible = age >= ROWS_AT[at]
+	for view in rank_after: view.visible = age >= STAMP_AT + DROP
+	rank_stamp.queue_redraw()
+	var due := ROWS_AT.filter(func(at: float) -> bool: return age >= at).size() + int(age >= STAMP_AT + DROP)
+	if due > rank_landed:
+		game.play_sound("land" if due > ROWS_AT.size() else "click")
+		if due > ROWS_AT.size() and game.story.rank.result.rank == RANK.PERFECT: game.play_sound("pickup")
+	rank_landed = due
+
+## The first press only shows everything, so that a late jump cannot skip the rank.
+func _rank_press(action: Callable) -> void:
+	if _rank_age() < STAMP_AT + DROP:
+		rank_from = menu.menu_time - STAMP_AT - DROP
+		_reveal()
+	else: action.call()
+
+func rank_screen(panel: Control) -> void:
+	var story = game.story
+	var result: Dictionary = story.rank.result
+	if not is_same(result, rank_shown):
+		rank_shown = result
+		rank_from = menu.menu_time
+		rank_landed = 0
+	rank_rows.clear()
+	rank_after.clear()
+	menu.label_at(panel, "DISTRICT %d" % (story.index + 1), Vector2(40, 52), 20, MUTED)
+	menu.label_at(panel, story.chapter().title, Vector2(36, 74), 52)
+	var parts := [[game.district_course.collect_name, "%d / %d" % [result.found, result.total]], ["STUMBLES", str(result.hits)], ["RETRIES", str(result.retries)]]
+	for at in parts.size():
+		var row := Control.new()
+		row.position = Vector2(40, 178 + at * 74)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(row)
+		menu.rule_at(row, Vector2.ZERO, 500)
+		menu.label_at(row, parts[at][0], Vector2(0, 21), 22, MUTED)
+		menu.label_at(row, parts[at][1], Vector2(250, 14), 30, BRIGHT)
+		_letter(row, result.grades[at], Vector2(470, 37), 40)
+		rank_rows.append(row)
+	rank_stamp = _letter(panel, result.rank, Vector2(850, 270), 280, true)
+	var note := ""
+	if result.before >= 0 and result.rank > result.before: note = "NEW BEST"
+	elif result.before > result.rank: note = "BEST  " + RANK.LETTERS[result.before]
+	var words: Label = menu.paragraph_at(panel, note, Vector2(650, 446), 400, 24, AMBER if result.rank > result.before else MUTED)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rank_after.append(words)
+	menu.button_at(panel, "STORY MENU" if story.last_chapter() else "CONTINUE", Vector2(14, 430), Vector2(440, 58), _rank_press.bind(story.leave_rank), true)
+	menu.button_at(panel, "RUN IT AGAIN", Vector2(14, 494), Vector2(440, 52), _rank_press.bind(story.run_again))
+	_reveal()
 
 func run_screen(panel: Control) -> void:
 	var story = game.story
@@ -151,7 +259,7 @@ func run_screen(panel: Control) -> void:
 	living.clear()
 	var texture := ART.still(level.runner)
 	living.append(texture)
-	picture(panel, texture, Rect2(Vector2(620, 215), Vector2(64, 76) * 3))
+	picture(panel, texture, Rect2(Vector2(620, 188), ART.STAND.size * 3))
 	menu.label_at(panel, "DISTRICT %d  /  %s" % [story.index + 1, level.title], Vector2(840, 235), 19, MUTED)
 	menu.label_at(panel, ART.NAMES[level.runner], Vector2(840, 266), 34, ART.COLORS[level.runner])
 	menu.paragraph_at(panel, level.objective, Vector2(840, 318), 290, 18, BRIGHT)

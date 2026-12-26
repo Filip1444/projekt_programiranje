@@ -13,8 +13,9 @@ const LEGS := [
 var marks: Array[float] = []
 var swarm := 700.0
 
-## The door scene follows without a cut.
+## The door scene follows without a cut: Parity reaches the mark, and Switch runs on.
 func leave_time() -> float: return 0.0
+func outro_time() -> float: return 0.0
 
 func configure() -> void:
 	name = "ONE LAST RELAY"
@@ -32,6 +33,7 @@ func _lay() -> void:
 	super()
 	if row == LEGS.size():
 		marks.append(cursor)
+		level.wire_from = cursor
 		rows = []
 
 func progress() -> float: return clampf((game.x - from) / 11650.0, 0, 1)
@@ -61,6 +63,7 @@ func draw_behind(camera: float) -> void:
 		var who: String = ORDER[k] if k < ORDER.size() else "switch"
 		var color: Color = level.COLORS[who]
 		game.draw_rect(Rect2(px - 2, game.FLOOR - 150, 4, 150), Color(color, 0.5))
+		if who == "switch": level.draw_crew_waiting(marks[k], camera)
 		for ring in 3: game.draw_circle(Vector2(px, game.FLOOR - 36), 30 + ring * 12, Color(color, 0.07))
 		var frame := int(time() * 5) % 6
 		if who == "switch": game.runner_art.glitch(game, game.runner_art.SHEETS[who], Vector2(px, game.FLOOR), game.runner_art.region("idle", frame), Color.WHITE, time())

@@ -61,6 +61,7 @@ func progress() -> float: return clampf(count / float(goal), 0, 1)
 func counter() -> String: return "%d / %d" % [count, goal]
 func finish() -> void: level.objective_done()
 func leave_time() -> float: return LEAVE
+func outro_time() -> float: return OUTRO
 func veil() -> float: return clampf((over_time - OUTRO) / (LEAVE - 0.25), 0, 1) if over and leave_time() > 0 else 0.0
 ## Over the backdrop / behind the runner / in front of the obstacles.
 func draw_back(_camera: float) -> void: pass
@@ -79,7 +80,7 @@ func update(dt: float, body: Rect2) -> void:
 	if over:
 		over_time += dt
 		step(dt, body)
-		if over_time >= OUTRO + leave_time() and (game.grounded or veil() >= 1): finish()
+		if over_time >= outro_time() + leave_time() and (game.grounded or veil() >= 1 or outro_time() == 0): finish()
 		return
 	while not rows.is_empty() and cursor < game.x + LAY_AHEAD: _lay()
 	step(dt, body)

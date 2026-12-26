@@ -26,17 +26,25 @@ func run() -> void:
 	g.x = 12101
 	g.director.update(0)
 	await capture(g, "district-upgrades")
+	g.director.upgrades.assign(["flow", "stunt", "recovery", "dodge", "shield", "line"])
+	g.director.recharge()
+	g.director.line_ready = false
+	g.director.offers.assign(["jump", "magnet", "breaker"])
+	g.menu.refresh()
+	await capture(g, "district-upgrades-late")
 	g.director.choose_upgrade(g.director.offers[0])
 	g.extend_course(16000)
 	g.x = 13700
 	g.lead = 130
 	g.run_best_distance = 1390
 	await capture(g, "district-gameplay")
-	g.director.upgrades.assign(["flow", "vault", "recovery", "dodge"])
+	g.director.upgrades.assign(["flow", "stunt", "recovery", "dodge", "shield", "line", "jump"])
 	g.progress.score = 123456
 	g.progress.best_combo = 37
-	g.best_clean_distance = 7500
 	g.last_break_reason = "LOW SHOT / JUMP BEFORE THE SHOT REACHES YOU"
+	g.state = "paused"
+	g.menu.refresh()
+	await capture(g, "replay-pause")
 	g.end_run("CAUGHT", "The pursuit caught up. Clean moves restore your lead.")
 	await capture(g, "replay-results")
 	g.queue_free()

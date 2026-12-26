@@ -10,11 +10,15 @@ const INK := Color("070b19")
 const CREAM := Color("e4eeff")
 const MINT := Color("3ef4f2")
 const DIFFICULTIES := [
-	{"id": "easy", "name": "EASY", "tag": "Find your flow", "start": 300.0, "cruise": 250.0, "pressure": 2.5, "catchup": 30.0, "reward": 14.0, "hit": 55.0, "stun": 0.55, "stumble": 85.0, "shoots": false},
-	{"id": "normal", "name": "NORMAL", "tag": "Precision under pressure", "start": 220.0, "cruise": 160.0, "pressure": 6.5, "catchup": 45.0, "reward": 10.0, "hit": 68.0, "stun": 0.35, "stumble": 110.0, "shoots": false},
-	{"id": "hunted", "name": "HUNTED", "tag": "Master the crossfire", "start": 205.0, "cruise": 135.0, "pressure": 8.0, "catchup": 55.0, "reward": 10.0, "hit": 80.0, "stun": 0.35, "stumble": 140.0, "shoots": true}
+	{"id": "easy", "name": "EASY", "tag": "Find your flow", "start": 300.0, "cruise": 250.0, "pressure": 2.5, "catchup": 30.0, "reward": 14.0, "rise": 0.08, "hit": 55.0, "stun": 0.55, "stumble": 85.0, "shoots": false},
+	{"id": "normal", "name": "NORMAL", "tag": "Precision under pressure", "start": 220.0, "cruise": 160.0, "pressure": 6.5, "catchup": 45.0, "reward": 10.0, "rise": 0.12, "hit": 68.0, "stun": 0.35, "stumble": 110.0, "shoots": false},
+	{"id": "hunted", "name": "HUNTED", "tag": "Master the crossfire", "start": 205.0, "cruise": 135.0, "pressure": 8.0, "catchup": 55.0, "reward": 10.0, "rise": 0.12, "hit": 80.0, "stun": 0.35, "stumble": 140.0, "shoots": true}
 ]
 var difficulty := 1
+## How fast a run plays. It climbs by "rise" every district and never stops.
+## Speeding up time instead of the runner keeps every jump the same length, so
+## any course stays possible; only the time to react shrinks.
+var tempo := 1.0
 ## An armed runner is on a story level.
 var combat_mode := false
 var gunplay = preload("res://gunplay.gd").new(self)
@@ -40,7 +44,6 @@ var ghost = preload("res://run_ghost.gd").new(self)
 var signals = preload("res://signal_trails.gd").new(self)
 var run_best_distance := 0.0
 var last_break_reason := "CLEAN RUN"
-var best_clean_distance := 0.0
 var clean_start_x := 100.0
 var personal_best_passed := false
 var terrain_patterns: Array[String] = []
@@ -112,6 +115,12 @@ var wallrun_timer := 0.0
 var notice := ""
 var notice_time := 0.0
 var ambience := 0.0
+## After a pause the city holds still for a moment, so nobody drops back in blind.
+const HOLD := 0.9
+var hold_time := 0.0
+var fullscreen := false
+## The window is behind another one.
+var away := false
 var progress = preload("res://progression.gd").new()
 var music_player: AudioStreamPlayer
 var music_enabled := true
@@ -153,6 +162,7 @@ func load_audio() -> void:
 	sounds = {
 		"drone_down": load(base + "warped-city/warped city files/demo/assets/sounds/explosion.ogg"),
 		"slam": preload("res://assets/effects/slam.wav"),
+		"thud": load(base + "impact-sounds/Audio/impactSoft_heavy_001.ogg"),
 		"slash": preload("res://assets/effects/slash.wav"),
 		"riser": preload("res://assets/effects/riser.wav"),
 		"boom": preload("res://assets/effects/boom.wav"),
@@ -280,7 +290,35 @@ func restart_run() -> void:
 	state = "running"
 	menu.refresh()
 
+func pause_run() -> void:
+	state = "paused"
+	controls.stop_rumble()
+	for player in audio_pool: player.stop()
+	menu.refresh()
+
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	if DisplayServer.get_name() == "headless": return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+func toggle_fullscreen() -> void:
+	set_fullscreen(not fullscreen)
+	save_progress()
+	if state == "settings": menu.refresh()
+
+func quit_game() -> void:
+	save_progress()
+	get_tree().quit()
+
+## Nobody should lose a run to another window. Filming and posed tests carry on.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN: away = false
+	if what != NOTIFICATION_APPLICATION_FOCUS_OUT or not Engine.get_write_movie_path().is_empty() or not is_physics_processing(): return
+	away = true
+	if state == "running": pause_run()
+
 func resume_run() -> void:
+	hold_time = HOLD
 	state = "running"
 	menu.refresh()
 
@@ -295,6 +333,7 @@ func _exit_tree() -> void:
 	city_audio.stop()
 
 func reset(seed_override: int = 0) -> void:
+	hold_time = 0.0
 	radio.clear()
 	gunplay.reset()
 	x = 100.0
@@ -302,6 +341,7 @@ func reset(seed_override: int = 0) -> void:
 	vy = 0.0
 	lead = DIFFICULTIES[difficulty].start
 	clock = 0.0
+	tempo = 1.0
 	stumble = 0.0
 	flash = 0.0
 	shake = 0.0
@@ -345,7 +385,6 @@ func reset(seed_override: int = 0) -> void:
 	drone_y = FLOOR - 42
 	takeoff_y = FLOOR
 	last_break_reason = "CLEAN RUN"
-	best_clean_distance = 0
 	clean_start_x = 100
 	personal_best_passed = false
 	var record_id := current_record_id()
@@ -378,10 +417,6 @@ func toggle_ghost() -> void:
 	ghost.enabled = not ghost.enabled
 	save_progress()
 	menu.refresh()
-
-func next_milestone() -> int:
-	# A visible, reachable target beyond the best distance captured at run start.
-	return int((floorf(maxf(run_best_distance, x / 10.0) / 250.0) + 1) * 250)
 
 func generate_course(seed_override: int = 0) -> void:
 	# Generate ahead, then retire old geometry as the endless run advances.
@@ -438,10 +473,10 @@ func announce(words: String, priority: int = 0) -> void:
 
 func award_style(label: String, points: int) -> void:
 	if level.active: return
-	if director.has_upgrade("vault") and label in ["VAULT", "WALL KICK"]: points += 100
-	if director.has_upgrade("route") and label == "HIGH ROUTE COMPLETE": points += 150
+	if director.has_upgrade("stunt") and label in director.STUNTS: points *= 3
+	if director.has_upgrade("flow"): progress.cap = 8
 	progress.add_style(label, points)
-	if director.has_upgrade("flow"): progress.combo_time = 8.0
+	progress.combo_time = director.flow_time()
 
 func can_entangle() -> bool: return runner_id() == "hush"
 func entangle_ready() -> bool: return can_entangle() and entangled_time <= 0 and entangle_wait <= 0
@@ -506,14 +541,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _controller_changed(id: int, connected: bool) -> void:
 	if connected: return
+	var with_pad: bool = controls.device == "pad"
 	for axis in controls.active_axes.keys():
 		if axis.x == id: controls.active_axes.erase(axis)
 	if Input.get_connected_joypads().is_empty():
 		controls.device = "key"
 		controls.slide_latched = false
 		if is_instance_valid(menu): menu.update_device_hint()
+	if state == "running" and with_pad: pause_run()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F11 or event.keycode == KEY_ENTER and event.alt_pressed):
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
 	var family := "pad" if pad else "key"
 	if event is InputEventJoypadMotion:
@@ -577,9 +618,10 @@ func handle_action(action: String, back: bool = false, confirm: bool = false) ->
 	if state in ["menu", "difficulty_select", "story_menu"]:
 		if back: show_menu()
 		return
-	if state in ["story_scene", "story_reset", "story_result", "story_end", "black_file"]:
+	if state in ["story_scene", "story_reset", "story_result", "story_end", "story_rank", "black_file"]:
 		if back: story.open_menu()
 		elif action == "reload" and state == "story_result": story.retry()
+		elif action == "reload" and state == "story_rank": story.run_again()
 		return
 	if state == "upgrade_select": return
 	if action == "fire" and state == "running":
@@ -591,10 +633,7 @@ func handle_action(action: String, back: bool = false, confirm: bool = false) ->
 		entangle()
 	if action == "pause":
 		if state == "running":
-			state = "paused"
-			controls.stop_rumble()
-			for player in audio_pool: player.stop()
-			menu.refresh()
+			pause_run()
 		elif state == "paused": resume_run()
 	if action == "jump":
 		if state == "ready": state = "running"
@@ -615,16 +654,30 @@ func slide_lock_at(at_x: float) -> bool:
 		if obstacle.kind == "beam" and at_x > obstacle.x - 110 and at_x < obstacle.x + 200: return true
 	return false
 
+func tempo_at(at_x: float) -> float:
+	if level.active: return 1.0
+	return 1.0 + DIFFICULTIES[difficulty].rise * maxf(0, at_x - 100) / director.LENGTH
+
+## One real tick. Extra steps keep each move as short as at normal speed.
+func advance_run(delta: float, holding_slide: bool, holding_jump: bool = false, variable_jump: bool = false, holding_grapple: bool = false) -> void:
+	tempo = tempo_at(x) * director.time_scale()
+	var steps := ceili(tempo)
+	for i in steps:
+		if state != "running": return
+		simulate(delta * tempo / steps, holding_slide, holding_jump, variable_jump, holding_grapple)
+
 func _physics_process(delta: float) -> void:
-	if state == "running":
-		simulate(delta, controls.slide_latched if controls.toggle_slide else controls.held("slide"), controls.held("jump"), true, controls.held("grapple"))
+	if state == "running" and hold_time > 0: hold_time -= delta
+	elif state == "running":
+		advance_run(delta, controls.slide_latched if controls.toggle_slide else controls.held("slide"), controls.held("jump"), true, controls.held("grapple"))
 		if controls.held("fire"): gunplay.fire()
 	queue_redraw()
 
 func _process(delta: float) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if state == "running" else Input.MOUSE_MODE_VISIBLE
 	if motion_enabled and state in STATE.CITY_MENUS: ambience += delta
-	if state == "story_end": story.ending.update(delta)
-	if state == "story_scene":
+	if state == "story_end" and not away: story.ending.update(delta)
+	if state == "story_scene" and not away:
 		story.stage.update(delta)
 		if story.stage.wants_next(): story.advance()
 	if is_instance_valid(music_player):
@@ -651,9 +704,32 @@ func try_wall_run(route: Dictionary, wall: float) -> void:
 	wallruns += 1
 	award_style("WALL RUN", 100)
 
+## A jump pressed just before landing is meant for the ground, not for the air.
+func about_to_land() -> bool:
+	if vy <= 0: return false
+	var reach := y + vy * 0.08
+	if has_roof(x) and y <= FLOOR and reach >= FLOOR: return true
+	for platform in raised_platforms():
+		if x >= platform.position.x and x <= platform.end.x and y <= platform.position.y and reach >= platform.position.y: return true
+	return false
+
+func smash(obstacle: Dictionary) -> void:
+	obstacle.hit = true
+	obstacle.passed = true
+	obstacle["smashed"] = true
+	cleared += 1
+	reward_flow()
+	award_style("CRATE SMASH", 125)
+	for i in 14:
+		particles.append({"pos": Vector2(obstacle.x + (i % 4) * 14, FLOOR - 8 - (i % 5) * 9), "vel": Vector2(260 + i * 37 % 330, -90 - i * 53 % 260), "life": 0.4 + (i % 3) * 0.1, "color": Color("ff4fa3") if i % 3 == 0 else CREAM})
+	if motion_enabled: shake = maxf(shake, 3)
+	play_sound("slam")
+
 func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variable_jump: bool = false, holding_grapple: bool = false) -> void:
 	if state not in STATE.ACTIVE: return
-	radio.advance(dt)
+	# Input grace, Flow, Entanglement and messages last the same real time at any tempo.
+	var real_dt := dt / tempo
+	radio.advance(real_dt)
 	if district() != null: move_view(dt, district_course.view())
 	var previous_centre := Vector2(x, y - (12.5 if slide else 32.5))
 	extend_course(x + 3500.0)
@@ -665,29 +741,32 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 	crossings.retire()
 	clock += dt
 	var had_flow: bool = progress.combo > 0
-	progress.tick(dt)
+	progress.tick(real_dt)
 	if had_flow and progress.combo == 0: last_break_reason = "FLOW EXPIRED / KEEP CHAINING MOVES"
 	roll_timer = maxf(0, roll_timer - dt)
 	wallkick_timer = maxf(0, wallkick_timer - dt)
 	landing_squash = maxf(0, landing_squash - dt)
 	spark_timer = maxf(0, spark_timer - dt)
 	var entangled := entangled_time > 0
-	if not entangled: entangle_wait = maxf(0, entangle_wait - dt)
-	entangled_time = maxf(0, entangled_time - dt)
-	entangle_pulse = maxf(0, entangle_pulse - dt)
+	if not entangled: entangle_wait = maxf(0, entangle_wait - real_dt)
+	entangled_time = maxf(0, entangled_time - real_dt)
+	entangle_pulse = maxf(0, entangle_pulse - real_dt)
 	damage_grace = maxf(0, damage_grace - dt)
 	vault_timer = maxf(0, vault_timer - dt)
 	wallrun_timer = maxf(0, wallrun_timer - dt)
-	notice_time = maxf(0, notice_time - dt)
-	hud.advance(dt)
-	jump_buffer = maxf(0.0, jump_buffer - dt)
+	notice_time = maxf(0, notice_time - real_dt)
+	hud.advance(real_dt)
+	director.advance(real_dt)
+	jump_buffer = maxf(0.0, jump_buffer - real_dt)
 	if jump_buffer > 0 and district() != null and district_course.takes_jump(): jump_buffer = 0.0
 	stumble = maxf(0.0, stumble - dt)
-	flash = maxf(0.0, flash - dt)
-	shake = maxf(0.0, shake - dt * 20)
+	flash = maxf(0.0, flash - real_dt)
+	shake = maxf(0.0, shake - real_dt * 20)
 	slide = (holding_slide or roll_timer > 0) and grounded
 	var was_grounded := grounded
-	if grounded: grace = 0.10
+	if grounded:
+		grace = 0.10
+		director.air_ready = director.has_upgrade("jump")
 	else: grace = maxf(0.0, grace - dt)
 	if jump_buffer > 0 and wallrun_timer > 0 and not grounded:
 		vy = -640
@@ -697,6 +776,13 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 		jump_buffer = 0
 		wallkicks += 1
 		award_style("WALL KICK", 125)
+	if jump_buffer > 0 and grace <= 0 and director.air_ready and not grapple.active and not about_to_land():
+		director.air_ready = false
+		vy = -620
+		jump_can_cut = variable_jump
+		jump_buffer = 0
+		burst(Vector2(x, y), 10, runner_color())
+		play_sound("jump")
 	if jump_buffer > 0 and grace > 0:
 		takeoff_y = y
 		roll_timer = 0
@@ -780,6 +866,7 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 		if entangled and body.intersects(rect) and not obstacle.get("ghosted", false):
 			obstacle["ghosted"] = true
 			obstacles_ghosted += 1
+		if obstacle.kind == "crate" and slide and not obstacle.hit and director.has_upgrade("breaker") and not entangled and body.intersects(rect): smash(obstacle)
 		if not obstacle.hit and not obstacle.get("vaulted", false) and not obstacle.get("ghosted", false) and body.intersects(rect):
 			obstacle.hit = true
 			var reason := "BILLBOARD  //  SLIDE THROUGH" if billboard else ("OBSTACLE HIT" if combat_mode else "OBSTACLE HIT  //  DRONE CLOSING")
@@ -817,7 +904,7 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 	elif not level.active: update_combat(dt, body, entangled)
 	grapple.after_move()
 	crossings.reward_exit(old_x)
-	signals.update(previous_centre)
+	signals.update(previous_centre, dt)
 	ghost.capture()
 	trails.append(Vector2(x, y))
 	if trails.size() > 180: trails.pop_front()
@@ -837,9 +924,9 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 		level.update(dt)
 		return
 	if lead < 38: end_run("CAUGHT", "The pursuit caught up.")
+	elif y > 700 and director.catch_fall(): pass
 	elif y > 850: end_run("LOST BELOW", "It is a long way down.")
 	if state in STATE.ACTIVE:
-		best_clean_distance = maxf(best_clean_distance, x - clean_start_x)
 		if not personal_best_passed and run_best_distance > 0 and x / 10.0 > run_best_distance:
 			personal_best_passed = true
 			announce("PERSONAL BEST", 2)
@@ -847,16 +934,15 @@ func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variab
 
 func reward_flow(clears_for_lead: int = 1) -> void:
 	var profile: Dictionary = DIFFICULTIES[difficulty]
-	lead = minf(profile.start, lead + clears_for_lead * profile.reward + (5.0 if director.has_upgrade("recovery") else 0.0))
+	lead = minf(profile.start, lead + clears_for_lead * profile.reward * (2.0 if director.has_upgrade("recovery") else 1.0))
 
 func take_hit(words: String, penalty: float, duration: float) -> void:
 	if district() != null:
 		if not district_course.take_hit(): return
 		if story.has_perk("quick"): duration = minf(duration, district_course.STUMBLE)
-	if director.has_upgrade("footing"): duration *= 0.67
+	elif director.block_hit(): return
 	grapple.cancel()
 	last_break_reason = words
-	best_clean_distance = maxf(best_clean_distance, x - clean_start_x)
 	clean_start_x = x
 	for route in routes:
 		if x >= route.start and x <= route.end: route["clean"] = false
@@ -911,7 +997,8 @@ func update_combat(dt: float, body: Rect2, entangled: bool) -> void:
 				var edge_distance: float = minf(absf(bullet.y - body.position.y), absf(bullet.y - body.end.y))
 				if edge_distance < (42 if director.has_upgrade("dodge") else 28):
 					near_misses += 1
-					award_style("NEAR MISS", 150 + (100 if director.has_upgrade("dodge") else 0))
+					award_style("NEAR MISS", 150)
+					director.slow_time()
 					burst(Vector2(x - 12, bullet.y), 12, runner_color())
 				else: award_style("SHOT DODGE", 80)
 	bullets = bullets.filter(func(b: Dictionary) -> bool: return b.x > x - 800 and b.x < x + 1600)
@@ -929,7 +1016,6 @@ func end_run(reason: String, detail: String) -> void:
 	if level.active:
 		level.fail(reason)
 		return
-	best_clean_distance = maxf(best_clean_distance, x - clean_start_x)
 	if reason in ["CAUGHT", "LOST BELOW"] and last_break_reason == "CLEAN RUN": last_break_reason = reason
 	state = "dead"
 	message = reason + "|" + detail

@@ -6,6 +6,8 @@ extends RefCounted
 var score := 0.0
 var combo := 0
 var best_combo := 0
+## Highest Flow multiplier. An upgrade raises it.
+var cap := 5
 var combo_time := 0.0
 var recent_moves: Array[String] = []
 var varied_moves := 0
@@ -18,6 +20,7 @@ func reset_run() -> void:
 	recent_moves.clear()
 	varied_moves = 0
 	score = 0
+	cap = 5
 	combo = 0
 	best_combo = 0
 	combo_time = 0
@@ -25,7 +28,7 @@ func reset_run() -> void:
 	last_break_reason = ""
 
 func multiplier() -> int:
-	return mini(5, 1 + int(combo * 0.25))
+	return mini(cap, 1 + int(combo * 0.25))
 
 func tick(dt: float) -> void:
 	combo_time = maxf(0, combo_time - dt)

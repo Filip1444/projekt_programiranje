@@ -11,7 +11,7 @@ func check(ok: bool, label: String) -> void:
 		push_error("FAIL: " + label)
 		failures += 1
 
-func drive(game, seconds: float) -> Array[String]:
+func drive(game, seconds: float, climbing: bool = false) -> Array[String]:
 	var hits: Array[String] = []
 	for frame in int(seconds * 60):
 		if game.state == "upgrade_select": game.director.choose_upgrade(game.director.offers[0])
@@ -25,8 +25,10 @@ func drive(game, seconds: float) -> Array[String]:
 			var distance: float = gap.x - game.x
 			if distance > 40 and distance < 65 and game.grounded: game.jump_buffer = 0.14
 		var before: float = game.stumble
-		game.simulate(1.0 / 60, duck)
-		if game.stumble > before:
+		var saved: int = game.director.saves
+		if climbing: game.advance_run(1.0 / 60, duck)
+		else: game.simulate(1.0 / 60, duck)
+		if game.stumble > before or game.director.saves > saved:
 			hits.append("x=%.1f y=%.1f lead=%.1f slide=%s cause=%s" % [game.x, game.y, game.lead, duck, game.last_break_reason])
 	return hits
 
@@ -76,6 +78,32 @@ func run() -> void:
 			check(false, failure_detail(game, hits))
 			break
 	if failures == 0: print("PASS: %d fixed Normal seeds sustain a clean ground run through Blackout" % seeds.size())
+	for difficulty in 3:
+		game.start_run(difficulty)
+		check(game.tempo_at(100) == 1.0, "a run starts at normal speed on difficulty %d" % difficulty)
+		var climbs := true
+		for district in 40:
+			if game.tempo_at(100 + (district + 1) * 12000.0) <= game.tempo_at(100 + district * 12000.0): climbs = false
+		check(climbs, "speed never stops climbing on difficulty %d" % difficulty)
+	game.start_run(1)
+	game.reset(25)
+	game.state = "running"
+	var fast_hits := drive(game, 210, true)
+	check(game.state == "running" and game.tempo > 2.0 and fast_hits.is_empty(), "the course stays clean at twice the speed (x%.2f)" % game.tempo + ("" if fast_hits.is_empty() else " " + failure_detail(game, fast_hits)))
+	game.start_run(1)
+	check(game.tempo == 1.0, "a new run starts slow again")
+	game.start_run(0)
+	game.director.district_index = 5  # No upgrade screen in the way.
+	game.x = 60100
+	game.entangled_time = 2.0
+	var from_x: float = game.x
+	game.advance_run(1.0 / 60, false)
+	check(game.x - from_x > game.SPEED / 60 * 1.35, "the runner covers more ground per second later on")
+	check(is_equal_approx(game.entangled_time, 2.0 - 1.0 / 60), "Entanglement still lasts two real seconds")
+	load("res://tests/empty_district.gd").open(game)
+	game.x = 60100
+	check(game.tempo_at(game.x) == 1.0 and game.tempo == 1.0, "story levels keep their own speed")
+	game.show_menu()
 	game.start_run(2)
 	check(game.difficulty == 2 and game.state == "running", "Hunted starts an armed endless run")
 	var before: float = game.x

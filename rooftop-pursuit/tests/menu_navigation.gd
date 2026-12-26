@@ -46,7 +46,8 @@ func run() -> void:
 	check(root.gui_get_focus_owner().text.begins_with("RUN"), "Down moves from Story to Run")
 	await key(KEY_UP)
 	await key(KEY_UP)
-	check(root.gui_get_focus_owner().text == "SETTINGS", "Up wraps to Settings")
+	check(root.gui_get_focus_owner().text == "QUIT", "Up wraps to Quit")
+	await key(KEY_UP)
 	await key(KEY_ENTER)
 	check(game.state == "settings", "Enter opens the focused menu action")
 	await key(KEY_DOWN)
@@ -55,7 +56,7 @@ func run() -> void:
 	await key(KEY_ENTER)
 	check(game.music_enabled != was_enabled and root.gui_get_focus_owner().text.begins_with("MUSIC"), "toggling Music preserves keyboard focus")
 	await key(KEY_ESCAPE)
-	check(game.menu.navigation.map(func(item: Button) -> String: return item.text) == ["STORY", "RUN", "SETTINGS"], "the main menu is Story, Run and Settings")
+	check(game.menu.navigation.map(func(item: Button) -> String: return item.text) == ["STORY", "RUN", "SETTINGS", "QUIT"], "the main menu is Story, Run, Settings and Quit")
 	game.story.furthest = 1
 	game.menu.open_run()
 	await process_frame
@@ -83,6 +84,13 @@ func run() -> void:
 	game.story.play_chapter(6)
 	game.story.show_end()
 	apart(game, "story_end")
+	for at in [0, 6]:
+		game.story.play_chapter(at)
+		game.story.launch()
+		game.story.complete()
+		game.story.show_rank()
+		apart(game, "story_rank %d" % at)
+	game.show_menu()
 	game.story.completed = 0
 	for checkpoint in [0, 2]:
 		for state in ["paused", "story_result"]:

@@ -68,7 +68,7 @@ func run() -> void:
 				var distance: float = gap.x - game.x
 				if distance > 40 and distance < 65 and game.grounded: game.jump_buffer = 0.14
 			game.simulate(1.0 / 60, duck)
-			if game.stumble > 0: clean = false
+			if game.stumble > 0 or game.director.saves > 0: clean = false
 		if game.state != "running" or game.x < 16000 or not clean:
 			push_error("FAIL: generated course %d not cleanly traversable at x=%.0f (%s)" % [i, game.x, game.state])
 			quit(1)

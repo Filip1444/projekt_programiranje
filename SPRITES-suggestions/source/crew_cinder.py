@@ -1,0 +1,57 @@
+"""Cinder, the stoker: the punch that was coming all along."""
+from wardrobe import *
+
+mat("rust", "2e0a16 68191e a5301f dc5a26 ffa862", rim="ffb347"); alias("rustL", "rust", 1.5, cuts=(.5, 1.1, 2, 2)); alias("rustB", "rust", 1., cuts=(.10, .26, .60, .9)); mat("inside", "1e060c 4a1014 8a2418 c9471e ffa040"); mat("iron", "12101a 2c2938 534e66 8d88a4 e0dcee", "metal", rim="ff8a3a"); mat("ironT", "2c2938 534e66 8d88a4 c4bfd6 f4f0ff", "metal", 1.9); mat("char", "0c0a12 1b1822 322d3e 544c66 8a8299", rim="d8622a"); alias("charL", "char", 1.6, cuts=(-1, -1, .5, 2)); mat("burnt", "0a0710 120b14 1f1119 341620 5a2424", weight=1.3); mat("ember", "ff9a2a", "emit", 2.2); mat("emberW", "ffe58a", "emit", 2.4); mat("emberD", "cf4a18", "emit", 1.7); mat("apron", "24120f 4c2a1c 7d4a2a b57840 e6b87a"); mat("visorC", "8a2c0c d85a12 ff8f22 ffbe4a fff0b0", "glass", cuts=(.10, .24, .62, 1.3))
+
+def scene():
+    S = Scene(236, 172, 112, 158)
+    b = Body((-2, 48, 0), (58, 8, 4), (54, 17, -2), (62, -2, 0), (52, 79, 32), (-46, 92, -8), (-47, 9, 20), (37, 8, -10), elbow_r=(-.3, -1, .1), elbow_l=(-.2, -1, -.3), knee_r=(.8, -.2, .6), knee_l=(1, .3, .1), lift_r=(4, -1, 3), lift_l=(-3, 1, 0), scale=1.02, shoulder=13.4); T = b.torso(more=.5); c, h, wu, w = b.chest, b.hips, b.chest.u, b.waist
+    # --- Coat skirts, alight along the hem.
+    hemf = ["rust", (edge(1.3, "low", "cut"), "ember"), (inner(1.3, 3.4, "low", "cut"), "burnt"), (inner(5., 6., "low", "cut"), "goldt"), (seam(.5), "rustL"), (edge(1., "left", "right"), "goldt")]; back = ["inside", (edge(1.3, "low", "cut"), "ember"), (inner(1.3, 3.4, "low", "cut"), "burnt"), (slant(5, .8, .4), "charL")]
+    S.add(cloth([[h(-3, 7, -8), V(-24, 58, -16), V(-46, 63, -20), V(-68, 70, -16)], [h(-7, 7, -3), V(-28, 48, -10), V(-52, 48, -12), V(-76, 52, -8)], [h(-8, 7, 2), V(-28, 40, -2), V(-52, 34, -2), V(-74, 34, 2)]]), hemf, disp=folds(2.3, 3.6, .1), cut=torn(12, 2, 3), back=back)
+    S.add(cloth([[h(-8, 7, 2), V(-26, 42, 0), V(-48, 34, 2), V(-68, 26, 2)], [h(-5, 7, 8), V(-22, 34, 4), V(-40, 24, 6), V(-58, 14, 6)], [h(1, 7, 10), V(-12, 28, 6), V(-24, 15, 8), V(-40, 3, 8)]]), hemf, disp=folds(2.2, 3.2, .5), cut=torn(12, 7, 3), back=back)
+    for i, (x, y, z, l, wd) in enumerate(((-70, 66, -14, 20, 9), (-72, 51, -6, 24, 10), (-68, 36, 4, 18, 8), (-64, 24, 6, 19, 8), (-54, 13, 8, 15, 7), (-41, 6, 9, 12, 6))): S.flame(V(x, y, z), V(-1, .55, 0), l, wd, 20 + i, 3)
+    # --- Under the coat.
+    S.add(T, "char", (-1, 2)); neck(S, b, "char", 3.8)
+    for q in "rl":
+        th, sh = b.thigh(q, r=(8., 8., 6.8, 5.4, 4.9)), b.shin(q, r=(4.9, 5.7, 5.3, 4.3, 3.8)); S.add(th, ["char", (seam(.25), "charL")], (-1, 2), disp=plus(wrinkles(.15, .8, 3), wrinkles(.95, .6, 3))); S.add(sh, "char", (-1, 2))
+        for u0 in (.42, .56): S.add(th, ["leather", (edge(.7, "top", "low"), "ink"), (lambda g: (np.abs(g.V - .1) * g.T < 1.5), "goldt")], (u0, u0 + .075), off=1.)
+        kn = b.kn[q]; pf = b.pole["l" + q]; fr = Frame(kn + pf * 2., pf, b.hip[q] - b.an[q]); S.add(ball(fr, 5.2, 6.8, 5.8), ["iron", (edge(1.1, "cut"), "ironT"), (lambda g: (np.abs(g.y + np.abs(g.z) * .8 - 1.2) < .75) & (np.abs(g.z) < 3), "ember")], (.05, .95), (-.27, .27), cut=lambda g: 6.8 - np.abs(g.y) * .95 - np.abs(g.z) * .7, back="ink")
+        S.add(sh, ["iron", (edge(1.), "ironT"), (lambda g: (np.abs(g.v - .5) * g.T < 3.2) & (g.u > .22) & (g.u < .74) & ((g.s % 3.4) < 1.3), "ember"), (lambda g: (np.abs(np.abs(g.v - .5) * g.T - 4.4) < .5), "dark"), (lambda g: (np.abs(np.abs(g.v - .5) - .36) * g.T < .9) & (np.abs(np.abs(g.u - .5) - .36) * g.S < .9), "goldt")], (.14, .92), (-.3, .3), off=1.7, disp=bulge(.4), back="ink")
+        for u0 in (.3, .55, .8): S.add(sh, ["leather", (edge(.5, "top", "low"), "ink")], (u0, u0 + .07), (.25, .75), off=1.0)
+    det = [(lambda g: g.U > .66, "ironT"), (lambda g: (g.U > .60) & (g.U < .66), "ember"), (lambda g: (np.minimum(g.V % 1, 1 - g.V % 1) < .16) & (g.U > .15) & ((g.s % 2.8) < 1.2), "goldt"), (lambda g: g.U < .05, "ironT")]
+    boot(S, b.an["r"], (.55, -.45, .65), "iron", "char", k=1.12, up=(.45, .85, .1), bend=26, detail=det); boot(S, b.an["l"], (1, 0, .22), "iron", "char", k=1.12, detail=det)
+    # --- Apron and belts.
+    S.add(cloth([[h(6, 6, 8.4), h(10, -8, 11), h(7, -22, 13) + V(-5, 0, 0), h(3, -33, 14) + V(-10, 0, 0)], [h(8.6, 6, 2), h(14, -8, 3), h(13, -23, 4) + V(-5, 0, 0), h(8, -36, 4) + V(-10, 0, 0)], [h(8, 6, -5), h(13, -8, -6), h(12, -21, -7) + V(-5, 0, 0), h(8, -32, -8) + V(-10, 0, 0)]]), ["apron", (edge(1.1), "goldt"), (inner(2.3, 3.1), "leather"), (lambda g: (np.hypot((g.u - .5) * g.S, (g.v - .5) * g.T) < 3.4) & (np.hypot((g.u - .5) * g.S, (g.v - .5) * g.T) > 2.2), "ember")], disp=folds(1.5, 1.3, .2), cut=torn(7, 3, 3), back="leather")
+    BT = b.torso(more=2.8); S.add(T, ["leather", (edge(.8, "top", "low"), "goldt")], (.25, .34), off=2.1); S.add(T, ["ink", (edge(.7, "top", "low"), "ironT")], (.17, .22), off=2.4, disp=lambda g: .4 * np.sin(g.V * 6.28)); o = surface_frame(BT, .295, .06, h.u); S.plate(Frame(o(.3), o.f, o.u), [(4.2 * math.cos(a), 4. * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1] + .39], ["gold", (lambda g: g.d > 1.3, "emberD"), (lambda g: g.d > 2.4, "emberW")], 1.4, 1.)
+    for v, m in ((.17, "leather"), (.25, "iron"), (.33, "leather"), (.9, "leather")): o = surface_frame(BT, .235, v, h.u); box(S, Frame(o(1.), o.f, o.u), 2.6, 3.6, 2., [m, (lambda g: g.Y > 1.2, "ink"), (lambda g: np.hypot(g.X, g.Y - .8) < .95, "goldt")])
+    # --- Coat body: double-breasted, high collar, embers in the seams.
+    cm = ["rustB", (seam(.30), "rustL"), (seam(.70), "rustL"), (lambda g: (np.abs(g.v - .5) * g.T < 3.4) & (g.u > .1) & (g.u < .84), "iron"), (lambda g: (np.abs(g.v - .5) * g.T < 1.7) & (g.u > .16) & (g.u < .78) & ((g.s % 3.6) < 1.5), "ember"), (edge(1.2, "left", "right"), "goldt"), (edge(1.2, "low"), "goldt")]
+    S.add(T, cm, (.335, .985), (.06, .94), off=2., disp=plus(lambda g: .8 * (1 - g.u) ** 2, wrinkles(.12, .5, 3)), back="inside")
+    S.add(T, ["inside", (edge(.9, "left", "right"), "goldt"), (lambda g: ((g.s % 4) < 1.4) & (np.abs(np.abs(g.v - .5) * g.T - 2.2) < .8), "gold")], (.35, .96), (-.06, .06), off=2.3)
+    S.add(T, ["leather", (edge(.7, "left", "right"), "ink")], (.36, .97), (.0, .5), off=2.7, cut=lambda g: 2. - np.abs((g.v - .06 - (1 - g.u) * .62) * g.T * .72)); o = surface_frame(b.torso(more=3.2), .62, .13, wu); buckle(S, Frame(o(.5), o.f, unit(o.u + o.s * .7)), 2.5, 2.2)
+    S.add(loft([c(-.4, -3), c(-1.2, 3), c(-2.6, 8.5)], [6.6, 7.6, 9.4], [7.6, 8., 9.4], front=c.f, up=1), ["rust", (edge(1.2, "cut", "left", "right"), "goldt"), (lambda g: (np.abs(g.v - .5) * g.T < .6), "rustL")], (0, 1), (.17, .83), cut=lambda g: (g.S - g.s) - 5 * np.abs(g.v - .5) * 2 + .4, back="inside")
+    # --- Arms: plated gauntlets with their own fires.
+    for q in "rl":
+        ur, fo = b.upper(q, r=(5.2, 5.4, 4.6, 4.)), b.fore(q, r=(4.4, 5.2, 5., 4.4)); S.add(ur, ["rust", (seam(.5), "rustL"), (edge(1.1, "low"), "goldt")], (-1, .92), off=1.1, disp=plus(wrinkles(.9, .8, 3), wrinkles(.35, .4, 2)), back="inside"); S.add(ur, "char", (-1, 2)); S.add(fo, "char", (-1, 2))
+        S.add(fo, ["iron", (edge(1.2, "top", "low"), "ironT"), (lambda g: (np.abs(g.u - .52) < .23) & (np.abs(((g.v * 6) % 1) - .5) < .27), "emberD"), (lambda g: (np.abs(g.u - .52) < .18) & (np.abs(((g.v * 6) % 1) - .5) < .15), "emberW")], (.10, 1.06), off=2., disp=lambda g: .7 * (g.u < .16) + .9 * (g.u > .86) + .5)
+        S.add(fo, ["leather", (lambda g: np.abs(((g.V * 4) % 1) - .5) < .16, "goldt")], (.0, .12), off=2.2)
+        for at, rr in ((.50, 6.6), (.12, 8.4)):
+            sf = b.limb("upper", q); fr = Frame(b.on("upper", q, at), unit(V(-.10, .66, .74) if q == "r" else V(-.2, .8, .5)), sf.u); S.add(ball(fr, rr, rr, rr), ["iron", (edge(1.2, "cut"), "ironT"), (lambda g, rr=rr: (np.abs(g.y + rr * .30) < .75) & (np.abs(g.z) < rr * .6), "ember"), (lambda g, rr=rr: np.hypot(np.abs(g.z) - rr * .5, g.y - 2.6) < .95, "goldt")], (.04, .96), (-.27, .27), cut=lambda g, rr=rr: np.minimum(rr * .74 + g.y, g.x - .8), back="ink")
+    dR = b.wr["r"] - b.el["r"]; dL = b.wr["l"] - b.el["l"]; hand(S, b.wr["r"], unit(dR) + V(.15, .02, .05), (-.25, -.1, -1), "iron", curl=(72, 74, 76, 80), spread=5, thumb=0, thumb_curl=30, k=2.0, back="iron"); hand(S, b.wr["l"], dL, (.6, .1, .8), "iron", curl=(38, 44, 52, 62), spread=12, thumb=40, side=-1, k=1.3, back="iron", tips="ember")
+    F = Frame(b.wr["r"], unit(dR) + V(.15, .02, .05), V(0, 1, .12)); S.plate(Frame(F(5.4, .3, 0) + V(0, 0, 4.6), V(.1, .15, 1), F.f), [(-4.6, -4.4), (4.6, -4.4), (5.2, 2.6), (3, 4.6), (-3, 4.6), (-5.2, 2.6)], ["iron", (lambda g: g.d < 1.05, "ironT"), (lambda g: (np.abs(g.X) < 2.6) & (np.abs(g.Y + .4) < .9), "ember")], 1.6, 1.4); [S.add(ball(Frame(F(10.6, 4. - i * 2.75, 0) + V(0, 0, 3.4), F.f, F.u), 2., 1.65, 2.2), "ironT") for i in range(4)]
+    p = b.wr["l"] + unit(dL) * 9; S.flame(p + V(1, -4, 5), V(-.55, 1, 0), 36, 17, 3, 5, z=3); S.flame(p + V(2, -3, 9), V(-.45, 1, 0), 19, 9, 9, 3, tones=("white", "f4", "f3", "f2"), z=5)
+    k = b.wr["r"] + unit(dR) * 9; [S.flame(b.on("fore", "r", .75 - i * .3) + V(-1, 6, 0), V(-1, .42 + i * .1, 0), 17 - i * 3, 7, 40 + i, 2, z=-4) for i in range(3)]
+    # --- Head: riveted cap, glowing plate, iron jaw.
+    H = b.head; S.add(ball(H, 8.4, 9.2, 8.), "char"); S.add(ball(H, 9.6, 9., 8.6), ["visorC", (mark(H.o, (8.8, 4.6), (3.4, -3.4), .8, (.36, .60)), "white")], (.1, .9), (-.31, .31), cut=lambda g: np.minimum(g.x - 1.2, g.y + 5))
+    S.add(ball(Frame(H(.3, -1), H.f, H.u), 10.4, 10., 9.2, lambda x, y, z: (x + 1.6 * (x > 0) * np.clip((-y - 2) / 6, 0, 1), y, z)), ["iron", (edge(1.1, "cut"), "ironT"), (lambda g: np.hypot(g.x - 3.2, g.y + 4.6) < 1., "goldt")], (.5, .95), (-.5, .5), cut=lambda g: np.minimum(-2.6 - g.y + np.clip(-g.x, 0, 4) * 1.2, g.x + 6), back="ink")
+    S.add(ball(H, 10.4, 10.6, 9.4), ["char", (lambda g: np.abs(g.z) < 1.3, "iron"), (lambda g: np.abs(np.abs(g.z) - 5.6) < .5, "charL"), (lambda g: (np.abs(g.y - 4.2) < 1.) & (g.x < 7), "goldt")], (0, .86), cut=lambda g: np.maximum(g.y - 3.2, np.minimum(1. - g.x, g.y + 7.5)), back="ink"); D = Frame(H(0, 3.6), H.f, H.u)
+    S.add(cloth([[D(math.cos(t) * 9.6, 1.4, math.sin(t) * 9.), D(math.cos(t) * 13.4, .6, math.sin(t) * 9.6), D(math.cos(t) * 17., -2.2, math.sin(t) * 8.4)] for t in np.linspace(-1.35, 1.35, 13)]), ["char", (edge(1., "low"), "goldt")], back="ink")
+    fr = Frame(H(-1.4, -1.8, 9.2), H.s, H.u); S.plate(fr, [(3. * math.cos(a), 3. * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], "iron", 1.4, 1.)
+    # The braid: a chain of fat links with a fuse at the end.
+    br = Curve([H(-8.5, 2.5, 1), H(-14, 8, 2), H(-22, 9, 3), H(-30, 15, 2), H(-39, 15, 0), H(-47, 22, -2)]); n = 9
+    for i in range(n):
+        u = (i + .4) / n; t = br.tangent(u); o = br(u); S.add(ball(Frame(o + V(0, (1 if i % 2 else -1) * 1., (1 if i % 2 else -1) * .8), unit(V(0, 0, 1)), unit(t + V(0, .55 if i % 2 else -.55, 0))), 3.6 - i * .16, 4.4 - i * .16, 3.3 - i * .14), ["char", (lambda g: np.abs(g.z - .2) < .5, "charL")])
+    e = br(1.0); S.add(loft([br(.93), br(1.)], 3., front=(0, 0, 1)), ["gold", (rows(1.6, .6), "goldt")], (-1, 2)); S.flame(e, br.tangent(.98) + V(0, .35, 0), 19, 9, 12, 4, z=2)
+    # Sparks off the fist.
+    K = k + V(8, 3, 4); S.pixels([K + V(*p, 0) for p in ((8, 4), (9, 4), (13, 7), (6, 11), (15, -2), (11, -7), (19, 3), (3, 15), (20, 11), (9, -11))], "ffb02e"); S.pixels([K + V(*p, 0) for p in ((6, 2), (10, 9), (13, -4), (17, 7), (7, -6))], "fff3b0"); return S, "5b5766"

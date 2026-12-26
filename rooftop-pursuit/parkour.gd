@@ -187,7 +187,7 @@ func draw_billboard(at_x: float) -> void:
 	var rect := Rect2(at_x, game.FLOOR - 166, 94, 132)
 	var tint := Color.WHITE if game.controls.contrast else CYAN
 	game.draw_rect(Rect2(rect.position - Vector2(8, 8), rect.size + Vector2(16, 8)), Color("12233a"))
-	game.art.sprite(game, "60", rect)
+	game.art.sprite(game, "billboard", rect)
 	game.draw_rect(rect, tint, false, 2)
 	game.draw_rect(Rect2(at_x + 5, game.FLOOR - 95, 84, 34), Color("102941"))
 	game.markers.chevron(Vector2(at_x + 47, game.FLOOR - 74), Vector2.DOWN, tint)
@@ -202,7 +202,7 @@ func draw(camera: float) -> void:
 			game.draw_rect(Rect2(px, y + 5, 6, 36), AMBER)
 			game.draw_rect(Rect2(px + PANEL_WIDTH - 6, y + 5, 6, 36), AMBER)
 			continue
-		game.art.sprite(game, "36", Rect2(px, y, PANEL_WIDTH, 16), Color("f3bf75"))
+		game.art.ledge(game, Rect2(px, y, PANEL_WIDTH, 16), Color("f3bf75"))
 		game.draw_rect(Rect2(px, y, PANEL_WIDTH, 16), AMBER, false, 2)
 		game.draw_polyline(PackedVector2Array([Vector2(px + 28, y), Vector2(px + 46, y + 7), Vector2(px + 61, y + 2), Vector2(px + 73, y + 11), Vector2(px + 103, y + 7), Vector2(px + 115, y + 16)]), Color("151021"), 2)
 		if panel.timer > 0:
@@ -220,7 +220,7 @@ func draw(camera: float) -> void:
 		game.draw_line(Vector2(px + 108, beam_y - 5), Vector2(px + 400, beam_y - 5), VIOLET, 2)
 		for attach in [14.0, deck.size.x - 14.0]:
 			game.draw_line(Vector2(deck.position.x + attach, beam_y), Vector2(deck.position.x + attach, deck.position.y), VIOLET, 2)
-		game.art.sprite(game, "36", deck, VIOLET)
+		game.art.ledge(game, deck, VIOLET)
 		game.draw_rect(deck, Color.WHITE if game.controls.contrast else VIOLET, false, 2)
 		game.draw_line(Vector2(px + 52, game.FLOOR - 4), Vector2(px + 78, game.FLOOR - 4), VIOLET, 4)
 		game.markers.chevron(deck.get_center(), Vector2.UP, VIOLET)

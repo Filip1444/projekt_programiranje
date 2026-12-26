@@ -316,4 +316,62 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 - U Black Fileu se ime broji čim je cijelo, dok se njegova priča još čita. Sedam priča može se ponovno pročitati klikom na BLACK FILE 7 / 7 u izborniku priče.
 - U modu Run zastavica tvog rekorda pojavi se na rubu nekoliko sekundi prije nego što do njega stigneš.
 
+### Ocjene kvartova
+
+- Svaki završeni kvart dobiva ocjenu: D, C, B, A, S ili zlatni P za savršen prolaz. Broje se skupljeni predmeti, spoticanja i ponovni pokušaji; vrijeme se ne broji jer trkač sam određuje tempo.
+- Nastavak s kontrolne točke broji se kao ponovni pokušaj, i nakon izlaska iz igre. Ponovno pokretanje kvarta počinje ispočetka.
+- Najbolja ocjena stoji uz kvart u izborniku priče i ostaje i kad se priča počne ispočetka. U Blackoutu ocjena dolazi na samom kraju, da ne prekida završetak.
+
+### Naslov na kraju i scena na krovu
+
+- Nakon zadnje scene na zaslonu piše samo CHAPTER 1 COMPLETED. Naslov sam prelazi dalje; pritisak ga ubrzava.
+- Zatim Cinder, Tether, Vesper, Hush i Parity sjede na rubu krova iznad Blackouta i pričaju o Switchu. Mjesto ispod lampe ostavili su prazno.
+- Svi trkači imaju novu animaciju sjedenja, svatko u svom stilu.
+
+### Prvi playtest build
+
+- Igra se može prebaciti na cijeli zaslon u postavkama, tipkom F11 ili Alt + Enter. Izbor se pamti.
+- Trčanje se samo pauzira kad se prebaciš na drugi prozor ili kad se kontroler isključi. Cutscene tada pričeka.
+- Nakon pauze grad miruje još 0,9 sekundi, da se stigneš snaći.
+- Glavni izbornik ima QUIT i oznaku verzije. Pokazivač miša skriven je dok trčiš.
+- Postavke pokazuju i tipku za hvataljku, a popis autora pomiče se strelicama.
+- `scripts/export-playtest.py` slaže zip za Windows s igrom, kratkim uputama i licencama.
+
+### Nova scena s vratima
+
+- Vesper kao zadnja osoba stane na vrata, okrene se i pruži ruku. Dok netko stoji na njima, vrata se ne mogu zatvoriti.
+- Switch stane, digne ruku i kaže da ostaje. Svjetlo uličnih lampi oteče u vrata, nježno odgurne Vesper i tek ih tada Switch zatvori.
+- S druge strane čuju se tri udarca i još jedan, pa tišina.
+- The H.E.X.A se pri eksploziji nakratko raspadne na šest dijelova, svaki u boji jednog Governora. Njezine pločice na kraju proguta pukotina u tlu.
+- Tri nove radio poruke u Blackoutu, a na nižim krovovima sada uvijek netko stoji.
+- Nove animacije za sve trkače: pružena i podignuta ruka.
+- Na kraju zadnje štafete Parity preda paket, a Switch odmah nastavi trčati. Ekipa čeka na istom mjestu i krene zajedno, svatko svojim tempom.
+- U završnoj sceni sada stoje ista vrata kao u igri.
+
+### Priča je jasnija
+
+- Predaja paketa u Signal Wardu više nije prijateljska. Hush spusti paket na krov i ode, a Cinder ga podigne bez ičije pomoći.
+- U Archiveu Dispatch i Switch objasne glasanje: zašto su ljudi izbrisani i zašto Governori moraju biti jednoglasni.
+- Prije Skybridgea cijela ekipa prvi put sjedi zajedno, uz tortu i Switchevu šalu. Zatim Tether pita Dispatch o potpisanim brisanjima.
+- Tether, Hush i Cinder vide se na rubu mosta kada se pojavi The H.E.X.A.
+- The H.E.X.A u Blackoutu sada jasno kaže da će nadglasati grad. Na krovu, ispod lampe, čeka komad torte.
+- Četiri imena u The Black Fileu zamijenjena su: Mabel, Edith, Toby i Naomi.
+- Trkači i Switch imaju nove portrete u stilu Dispatch: svatko ima svoj kvart u pozadini, svoj predmet i detalj koji se stalno miče.
+
+### Novi izgled cijele ekipe
+
+- Vesper, Tether, Hush, Cinder, Parity, Switch i Dispatch potpuno su preoblikovani, s puno više detalja i pravim sjenama. I dalje nitko nema lice.
+- Sve kretnje napravljene su ispočetka za svih sedmero. Trčanje sada ima 12 sličica, a šalovi, plaštevi i kaputi prate svaki pokret.
+- Switch umjesto glave ima uličnu svjetiljku i nosi štap lampaša. Dispatch ima svoje kretnje, ali se u igri i dalje vidi samo kao tamna silueta.
+- Portreti u razgovorima, izbornik, pauza i scene koriste novi izgled. Raspoloženje se vidi po držanju glave i svjetlu na viziru.
+- Bljesak pištolja, uže i paket sada stoje točno u ruci.
+- Hush opet ima šiljastu kapuljaču. Sada je tamniji lik, gotovo bez ružičaste, a široki plašt s ovratnikom prepoznaje se u svakoj kretnji.
+
+### Predstavljanje likova
+
+- Kad se netko prvi put pojavi u priči, scena stane i pokaže veliku sliku tog lika s imenom, u njegovu prostoru: Vesper na krovovima u sumrak, Tether na nedovršenom mostu, Hush u dvorani zaslona, Cinder pred peći, Parity u oluji i Switch među svjetiljkama. Dispatch se još ne predstavlja.
+- Svatko ulazi na svoj način: Vesper dotrči i zakoči, Tether doleti na užetu, Hush se sastavi od kvadratića, Cinder izroni iz iskri, Parity se pojavi uz udar munje, a za Switch se svjetiljke pale jedna po jedna.
+- Slika traje oko pet sekundi i sama nestaje. Pritisak je ubrzava, a replika iza nje počinje tek kad slika ode.
+- Uz smanjeno kretanje slika miruje. Potresanje i bljeskovi poštuju postavke.
+
 Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/LINUX.md).
