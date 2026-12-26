@@ -22,6 +22,9 @@ if args[:1] == ["--release-exe"]:
     if not engine.is_relative_to(workspace) or engine.suffix.lower() != ".exe" or not engine.is_file():
         raise SystemExit("--release-exe requires an existing .exe inside the workspace.")
     args = args[2:]
+if "--script" in args:
+    # The game starts in fullscreen. Tests and tools must not take over the screen.
+    args = ["--windowed", *args]
 lock = runtime / "import.lock"
 if "--import" in args:
     # Only one import at a time; a lock older than three minutes was left by a crash.

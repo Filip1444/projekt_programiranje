@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b0p1613jvierb"
+path="res://.godot/imported/hurt.ogg-24ca48a1eaf775061b27a49a8e10ef6a.oggvorbisstr"
+
+[deps]
+
+source_file="res://global/assets/vendor/warped-city/warped city files/demo/assets/sounds/hurt.ogg"
+dest_files=["res://.godot/imported/hurt.ogg-24ca48a1eaf775061b27a49a8e10ef6a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

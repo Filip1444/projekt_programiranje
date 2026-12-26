@@ -7,7 +7,7 @@ Choose More info, then Run anyway. Only do that if you got the file straight fro
 You need 64-bit Windows and a graphics card with OpenGL 3.3.
 
 GOOD TO KNOW
-F11 switches between window and full screen.
+The game starts in full screen. F11 switches between window and full screen.
 Keys can be changed under Settings, Controls. A controller works too.
 If you get stuck in a district, pause: the pause screen has a hint.
 The game saves by itself, so you can stop whenever you like.

@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/trailer"
 RAW = OUT / "raw"
 GAME = ROOT / "rooftop-pursuit"
-VENDOR = GAME / "assets/vendor"
+VENDOR = GAME / "global/assets/vendor"
 FPS, W, H, RATE = 60, 1920, 1080, 48000
 LEVEL = "alimiter=limit=0.6:level=false:attack=4:release=80"  # Room for the peaks AAC adds.
 INK, CREAM, MINT, PINK = (4, 6, 16), (228, 238, 255), (62, 244, 242), (255, 62, 110)
 
-# Folder: what tests/record_demo.gd films. Shots follow each other in one folder.
+# Folder: what global/tests/record_demo.gd films. Shots follow each other in one folder.
 FILM = {
     "c0": "0 8150:4.5 18550:4.5 35200:4.5", "c1": "1 13900:2.5 35000:2.5 36400:3 53150:4.5",
     "c2": "2 12850:3 23800:3 35900:3.5", "c3": "3 22950:4.5 35450:2.5 51300:3.5",
@@ -76,7 +76,7 @@ def film(name):
         old.unlink()
     result = subprocess.run(
         [sys.executable, str(ROOT / "scripts/run-godot.py"), "--path", "rooftop-pursuit", "--write-movie", str(folder / "f.png"),
-         "--fixed-fps", str(FPS), "--disable-vsync", "--script", "tests/record_demo.gd", "--", "shots", *FILM[name].split()],
+         "--fixed-fps", str(FPS), "--disable-vsync", "--script", "global/tests/record_demo.gd", "--", "shots", *FILM[name].split()],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     log = result.stdout + result.stderr
     (RAW / f"{name}.log").write_text(log, encoding="utf-8")
@@ -158,7 +158,7 @@ def title(number, name, who, color):
 
 
 def logo(width):
-    art = Image.open(GAME / "assets/branding/night-velocity.png").convert("RGBA").crop((40, 150, 2140, 600))
+    art = Image.open(GAME / "global/assets/branding/night-velocity.png").convert("RGBA").crop((40, 150, 2140, 600))
     return art.resize((width, round(width * art.height / art.width)), Image.LANCZOS)
 
 
@@ -255,7 +255,7 @@ def soundtrack():
         clip[-480:] *= fade[::-1]
         begin = int(starts[i] * RATE)
         mix[begin:begin + len(clip)] += clip * 2.2
-    effects = {name: sound(GAME / f"assets/effects/{name}.wav") for name in ("boom", "slam", "riser")}
+    effects = {name: sound(GAME / f"global/assets/effects/{name}.wav") for name in ("boom", "slam", "riser")}
 
     def hit(name, when, volume):
         begin = int(when * RATE)

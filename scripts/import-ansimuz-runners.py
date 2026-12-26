@@ -6,7 +6,7 @@ import hashlib
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / 'rooftop-pursuit/assets/vendor/ansimuz-runners'
+DEST = ROOT / 'rooftop-pursuit/global/assets/vendor/ansimuz-runners'
 CACHE = ROOT / 'tools/asset-downloads'
 PACKS = {
     'gunner': ('warped-city-2', 'https://opengameart.org/content/warped-city-2',

@@ -6,7 +6,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
-	var game = load("res://main.tscn").instantiate()
+	var game = load("res://global/main.tscn").instantiate()
 	game.persist_records = false
 	game.sound_enabled = false
 	root.add_child(game)
@@ -15,7 +15,8 @@ func run() -> void:
 	DisplayServer.window_move_to_foreground()
 	await physics_frame
 	var problems := 0
-	if DirAccess.dir_exists_absolute("res://tests"): problems += 1; printerr("The tests are in the build")
+	for folder in ["global", "chapter_1", "chapter_2", "chapter_3"]:
+		if DirAccess.dir_exists_absolute("res://%s/tests" % folder): problems += 1; printerr("The tests are in the build")
 	for screen in ["settings", "controls", "accessibility", "credits", "difficulty_select"]:
 		game.state = screen
 		game.menu.refresh()

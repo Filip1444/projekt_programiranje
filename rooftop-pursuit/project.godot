@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="BREAKLINE — Rooftop Pursuit"
 config/version="playtest 1"
-run/main_scene="res://main.tscn"
+run/main_scene="res://global/boot.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
 boot_splash/show_image=false
@@ -14,6 +14,7 @@ boot_splash/bg_color=Color(0.02, 0.025, 0.065, 1)
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode=3
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"

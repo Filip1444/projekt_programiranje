@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $workspace = Split-Path -Parent $PSScriptRoot
 $archiveDirectory = Join-Path $workspace 'tools/asset-downloads'
-$assetDirectory = Join-Path $workspace 'rooftop-pursuit/assets/vendor'
+$assetDirectory = Join-Path $workspace 'rooftop-pursuit/global/assets/vendor'
 New-Item -ItemType Directory -Path $archiveDirectory -Force | Out-Null
 New-Item -ItemType Directory -Path $assetDirectory -Force | Out-Null
 $packs = @(

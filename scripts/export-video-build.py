@@ -79,7 +79,7 @@ def package_builds(executable, linux):
         "GODOT-LICENSE.txt": WORK / "GODOT-LICENSE.txt",
         "GODOT-COPYRIGHT.txt": WORK / "GODOT-COPYRIGHT.txt",
         "ASSET-CREDITS.md": PROJECT / "assets/README.md",
-        "docs/BREAKLINE - Tehnicka dokumentacija.docx": ROOT / "docs/BREAKLINE - Tehnicka dokumentacija.docx",
+        "docs/BREAKLINE - Tehnicka dokumentacija.docx": ROOT / "docs/global/BREAKLINE - Tehnicka dokumentacija.docx",
     }
     for folder in ("warped-city", "warden-mech", "rajdhani", "ui-audio", "impact-sounds", "music-jingles"):
         vendor = PROJECT / "assets/vendor" / folder
@@ -95,7 +95,7 @@ def package_builds(executable, linux):
                 return info
             return set_mode
         archive.add(linux, arcname=package_root + linux.name, filter=mode(0o755))
-        archive.add(ROOT / "docs/LINUX.md", arcname=package_root + "README.md", filter=mode(0o644))
+        archive.add(ROOT / "docs/global/LINUX.md", arcname=package_root + "README.md", filter=mode(0o644))
         archive.add(ROOT / "CHANGELOG.md", arcname=package_root + "CHANGELOG.md", filter=mode(0o644))
         for name, file in notices.items():
             archive.add(file, arcname=package_root + name, filter=mode(0o644))

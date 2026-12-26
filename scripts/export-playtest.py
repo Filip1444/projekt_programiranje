@@ -15,7 +15,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "rooftop-pursuit"
-VENDOR = GAME / "assets/vendor"
+VENDOR = GAME / "global/assets/vendor"
 TEMPLATES = ROOT / "tools/godot/Godot_v4.7.2-stable_export_templates.tpz"
 OUT = ROOT / "artifacts/playtest"
 # Packs the game no longer uses stay in the repository, but not in the build.
@@ -44,8 +44,8 @@ def template():
 
 
 def preset(base):
-    unused = [f"assets/vendor/{folder.name}/*" for folder in VENDOR.iterdir() if folder.is_dir() and folder.name not in USED]
-    left_out = ",".join(["tests/*", "assets/vendor/warped-city/__MACOSX/*", *sorted(unused)])
+    unused = [f"global/assets/vendor/{folder.name}/*" for folder in VENDOR.iterdir() if folder.is_dir() and folder.name not in USED]
+    left_out = ",".join(["global/tests/*", "chapter_*/tests/*", "global/assets/vendor/warped-city/__MACOSX/*", *sorted(unused)])
     return "\n".join([
         "[preset.0]", 'name="Playtest"', 'platform="Windows Desktop"', "runnable=true", 'export_filter="all_resources"',
         'include_filter=""', f'exclude_filter="{left_out}"', "", "[preset.0.options]",
@@ -77,7 +77,7 @@ def main():
         archive.write(exe, f"{name}/BREAKLINE.exe")
         archive.writestr(f"{name}/README.txt", (ROOT / "scripts/playtest-readme.txt").read_text(encoding="utf-8").replace("\n", "\r\n"))
         archive.write(licenses, f"{name}/licenses/GODOT-LICENSES.txt")
-        archive.write(GAME / "assets/README.md", f"{name}/licenses/ASSET-CREDITS.md")
+        archive.write(GAME / "global/assets/README.md", f"{name}/licenses/ASSET-CREDITS.md")
         for folder in CREDITED:
             for path in (VENDOR / folder).rglob("*.txt"):
                 if ("license" in path.name.lower() or path.name == "OFL.txt") and "__MACOSX" not in path.parts:

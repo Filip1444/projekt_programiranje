@@ -181,7 +181,7 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 
 - Izrađen prijedlog sedam poglavlja koji povezuje First Delivery, novu vježbu njihanja, postojeće četvrti, Freightline Rush i završnu borbu protiv Wardena.
 - Dokumentirani su predloženi tijek priče, način ponovne uporabe misija i radijskih poruka, odvojeno spremanje napretka po poglavljima te redoslijed implementacije i kriteriji provjere.
-- Plan je dostupan u [docs/story-mode-plan.md](docs/story-mode-plan.md), a prijedlog podataka o poglavljima u [docs/story-chapters.json](docs/story-chapters.json). Implementacija načina priče predviđena je za sljedeću razvojnu fazu.
+- Plan je dostupan u [docs/story-mode-plan.md](docs/chapter_1/story-mode-plan.md), a prijedlog podataka o poglavljima u [docs/story-chapters.json](docs/chapter_1/story-chapters.json). Implementacija načina priče predviđena je za sljedeću razvojnu fazu.
 
 ## 25. prosinca 2026. — Pouzdanije spremanje i ispravci
 
@@ -374,4 +374,35 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 - Slika traje oko pet sekundi i sama nestaje. Pritisak je ubrzava, a replika iza nje počinje tek kad slika ode.
 - Uz smanjeno kretanje slika miruje. Potresanje i bljeskovi poštuju postavke.
 
-Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/LINUX.md).
+Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/global/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/global/LINUX.md).
+
+### Prozor i početni ekran
+
+- Igra se pokreće preko cijelog zaslona. Tko radije igra u prozoru, može ga uključiti u postavkama ili tipkom F11, i izbor se pamti.
+- Prozor ima vlastitu naslovnu traku s gumbima za smanjivanje, cijeli zaslon i zatvaranje. Preko cijelog zaslona traka se u izbornicima pojavi kad miš dotakne gornji rub.
+- Dok se igra učitava, Vesper trči po crti svjetla. Zatim se otvara grad s naslovom, a bilo koja tipka vodi u izbornik.
+- Skriveni pokazivač tijekom trčanja više ne može pritisnuti gumbe naslovne trake. F11 radi i dok se igra učitava.
+
+### Dorada prvog poglavlja
+
+- Upute u pauzi prate postavku klizanja i trenutačni položaj trkača.
+- Sljedeća tenda je označena dok je netko prvi put ne iskoristi. TRACE ostane zaglavljen u onome što udari, a pri svakom sudaru otpadne mu jedna ploča.
+- Kuka ima čeljusti koje se zatvore i kliknu kada je vrijeme za puštanje. Tether na pojasu nosi vitlo, a isto vrijedi i za Switch u Tetherovu obliku.
+- Na GANTRYJEVOJ dizalici vide se četiri vijka. Dobro puštanje izvuče vijak dopola, a čist doskok izbaci ga do kraja. Krak se svaki put objesi sve niže.
+- Nakon pogreške sljedeća kuka pokaže samo ono što nije uspjelo: hvatanje, puštanje ili doskok.
+- Switch na vrijeme objasni da The H.E.X.A pamti zadnji potez, i nakon ponovnog pokušaja. Crveni duh pokazuje koji potez očekuje.
+- Skok koji The H.E.X.A očekuje više ne može preskočiti njezin udar.
+- Opis QUICK FEET sada točno kaže da vrijedi za prepreke.
+- REGISTRAROVE kopije iscrtane su u crtama s prazninama, a samo pravi lik ostavlja trag na krovu. U okviru iznad njega vidi se poza koju je skener uzeo.
+- Traka za Entanglement jasno razlikuje spremno, aktivno i punjenje. Pronađeni ljudi na trenutak stanu, a zatim odšeću.
+- CRUCIBLE se vidljivo raspada: prvo pukne cijev, zatim se savije oklop, na kraju se vidi vatra. Tri brave drže vrata peći, a izbijena brava više se ne vraća dok su vrata zatvorena.
+- Hici se od željeza odbijaju, a pun spremnik ima svoj znak i zvuk. Mjerač tlaka pokaže koliko je ventil skinuo ili promašaj dodao.
+- REDACTOR nakon pogreške pokaže koje je mjesto bilo krivo, ali ne i što je ondje stajalo.
+- Parityjev oklop vidljivo se rasprsne pri prvom udarcu. WARDENOV štit troši se ploču po ploču.
+- Naredba COME HOME sada je crta koja vuče Parity prema WARDENU. Pukne samo ako nikoga nije uhvatila, inače Parity odvuče bliže.
+- U štafeti nitko više ne može naslijediti uže ili uključeno klizanje.
+- Prvo poglavlje je zamrznuto za probno igranje. Do prvih igrača popravljaju se samo stvarne greške. Provjereno je da postavke kretanja, bljeska, potresanja i kontrasta ostaju iste nakon ponovnog pokušaja i ponovnog pokretanja.
+
+### Uređenje projekta
+
+- Igra, crteži i dokumenti razvrstani su u iste četiri mape: `global`, `chapter_1`, `chapter_2` i `chapter_3`. Igra se pritom nije promijenila, a spremljeni napredak ostaje isti.
