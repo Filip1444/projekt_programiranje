@@ -2,26 +2,45 @@
 
 An original Godot rooftop parkour game inspired by chase games such as Vector, set in a neon cyberpunk city. It does not use Vector artwork, branding or audio.
 
-Double-click **Play.cmd** to play or **Edit.cmd** to open the project in Godot. The portable engine is in `tools/godot`; the editable project is `project.godot`.
+In `NECESSARY`, double-click **Play.cmd** to play or **Edit.cmd** to open the project in Godot. The portable engine is in `NECESSARY/engine`; the editable project is `NECESSARY/project.godot`.
 
-After cloning from GitHub, download Godot **4.7.2 for Windows** from the official Godot releases and extract its standard and console executables into `tools/godot/`. The launchers and test wrapper expect `Godot_v4.7.2-stable_win64.exe` and `Godot_v4.7.2-stable_win64_console.exe`. The engine, generated imports, local saves, and test artifacts are excluded from Git. You can also import `project.godot` in an installed compatible Godot editor. Running the scripts requires Python; the test runner also requires PowerShell. For Linux, see [docs/LINUX.md](global/docs/LINUX.md).
+After cloning from GitHub, download Godot **4.7.2 for Windows** from the official Godot releases and extract its standard and console executables into `NECESSARY/engine/`. The launchers and test wrapper expect `Godot_v4.7.2-stable_win64.exe` and `Godot_v4.7.2-stable_win64_console.exe`. The engine, generated imports, local saves, and test artifacts are excluded from Git. You can also import `NECESSARY/project.godot` in an installed compatible Godot editor. Running the scripts requires Python; the test runner also requires PowerShell. For Linux, see [docs/LINUX.md](DEBUG/docs/global/LINUX.md).
 
-To make a build for playtesters, put the official 4.7.2 export templates and `SHA512-SUMS.txt` in `tools/godot/` and run `py scripts/export-playtest.py`. The zip for Windows ends up in `artifacts/playtest/`. The build name shown in the main menu is `config/version` in `project.godot`.
+To make a build for playtesters, put the official 4.7.2 export templates and `SHA512-SUMS.txt` in `DEBUG/tools/godot/` and run `py DEBUG/scripts/export-playtest.py`. The zip for Windows ends up in `DEBUG/artifacts/playtest/`. The build name shown in the main menu is `config/version` in `NECESSARY/project.godot`.
 
 ## Folders
 
+**`NECESSARY/` is the game.** It is the whole Godot project, so `res://` in code means this folder. It runs without `DEBUG/`.
+
 | Folder | What is in it |
 |---|---|
-| `global/` | What every chapter uses: movement, menus, saves, the endless Run, the characters, sounds and downloaded packs |
-| `c1/` | Chapter 1: the seven districts, their bosses, objectives, scenes and introductions |
-| `c2/` | Chapter 2: story drafts and the first pictures. Nothing in the game yet |
-| `c3/` | Chapter 3: empty so far |
+| `global/app/` | Starting up, the window, the loading screen, controls, saves |
+| `global/player/` | Running, jumping, the hook, weapons, the runners and how they are drawn |
+| `global/run/` | The endless Run: its route, upgrades, ghost, signal trails |
+| `global/story/` | What every story district uses: the base district, cutscenes, radio, ranks, set pieces |
+| `global/ui/` | Menus, the display during a run, the pixel letters |
+| `global/city/` | The city behind the roofs and its sounds |
+| `global/assets/` | Pictures, sounds, fonts and the downloaded files the game loads, with licenses |
+| `c1/` | Chapter 1: `districts/`, `objectives/`, `scenes/`, `hexa/` (the last boss and the ending) and `assets/` |
+| `engine/` | The portable Godot. Not in Git |
+| `WIP/` | Made, but not in the game yet: Chapters 2 and 3, the city map, the splash pictures |
 
-Inside each: `assets/` and `tests/` belong to the game, `art/` has the drawings and the scripts in `art/source/` that make them, and `docs/` has the documents. `scripts/` has the test runner and the exporters. Older reports in `global/docs/superpowers/` and the Chapter 1 plans name files as they were called at the time.
+**`DEBUG/` is everything around it.**
+
+| Folder | What is in it |
+|---|---|
+| `tests/` | The test suites and the bots that play the story, in `global/` and `c1/` |
+| `scripts/` | The engine wrapper, the test runner, the exporters |
+| `art/` | The drawing scripts (`source/`) that make the game's pictures, with previews and concepts |
+| `docs/` | Story, design and technical documents, old plans and reports, and the [changelog](DEBUG/docs/CHANGELOG.md) |
+| `vendor/` | The complete downloaded packs, also those the game no longer uses |
+| `artifacts/`, `tools/` | Screenshots, logs, builds, export templates. Not in Git |
+
+`README.md`, `AGENTS.md`, `.gitignore` and `.github/` stay at the top because Git, GitHub and the assistants look for them there. Older plans and reports name files as they were called at the time.
 
 ## Modes
 
-**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). The first time somebody is met, the scene stops for a big picture of them in a place of their own (`introduction.gd`). Everybody comes into it differently, and Dispatch does not get one yet. Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `c1/districts/`; the story is in [the story concept](c1/docs/storyconcept.md).
+**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). The first time somebody is met, the scene stops for a big picture of them in a place of their own (`introduction.gd`). Everybody comes into it differently, and Dispatch does not get one yet. Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `NECESSARY/c1/districts/`; the story is in [the story concept](DEBUG/docs/c1/storyconcept.md).
 
 Every finished district gets a **rank** from D to S, or a gold **P** for a perfect run: everything collected, no stumbles and no retries. Those three things are graded one by one and added up. Going on from a checkpoint costs a retry, also after quitting; restarting the district begins a clean attempt. The best rank stays next to the district in the story menu, even when the story is started over. The limits are at the top of `rank.gd`.
 
@@ -61,10 +80,10 @@ Progress is saved locally in `progress.cfg`. The previous complete save is kept 
 
 ## Development
 
-`scripts/run-godot.py` keeps runtime saves, logs and temporary data inside `artifacts/runtime`. All task file edits must remain within this project; see `AGENTS.md`.
+`DEBUG/scripts/run-godot.py` keeps runtime saves, logs and temporary data inside `DEBUG/artifacts/runtime`. All task file edits must remain within this project; see `AGENTS.md`.
 
-Run **`./scripts/test-game.ps1`** for every test suite. It runs up to four at a time (`-Jobs 1` runs them one by one, `-Suites hud,parkour` picks some), reports every failure at the end, and rejects runtime and script errors even when Godot exits with code zero. A single suite: `py scripts/run-godot.py --headless --path . --script global/tests/<name>.gd` (or `c1/tests/<name>.gd`. A bot plays every story chapter from start to finish. `*_screens.gd` and `screens.gd` in those folders capture screenshots in a window. GitHub Actions runs the same suites on pushes to `main` and on pull requests.
+Run **`./DEBUG/scripts/test-game.ps1`** for every test suite. It runs up to four at a time (`-Jobs 1` runs them one by one, `-Suites hud,parkour` picks some), reports every failure at the end, and rejects runtime and script errors even when Godot exits with code zero. A single suite: `py DEBUG/scripts/run-godot.py --headless --script DEBUG/tests/global/<name>.gd` (or `DEBUG/tests/c1/<name>.gd`). A bot plays every story chapter from start to finish. `*_screens.gd` and `screens.gd` in those folders capture screenshots in a window. GitHub Actions runs the same suites on pushes to `main` and on pull requests.
 
 ## Art and sound
 
-The six runners, the endless city, the districts, bosses, drones and story effects are original, drawn by the scripts in each `art/source/`. The shot and explosion frames, two sounds and the soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](global/assets/README.md) for contents, sources and licenses.
+The six runners, the endless city, the districts, bosses, drones and story effects are original, drawn by the scripts in each `source/` folder of `DEBUG/art/`. The shot and explosion frames, two sounds and the soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](NECESSARY/global/assets/README.md) for contents, sources and licenses.

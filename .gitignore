@@ -1,9 +1,10 @@
-tools/*
-!tools/.gdignore
-.godot/
+# The engine is downloaded, see README.md.
+NECESSARY/engine/*
+!NECESSARY/engine/.gdignore
+NECESSARY/.godot/
+DEBUG/artifacts/
+DEBUG/tools/
 *.log
-artifacts/*
-!artifacts/.gdignore
 __pycache__/
 *.py[cod]
 .env

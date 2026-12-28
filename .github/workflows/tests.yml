@@ -21,15 +21,15 @@ jobs:
           Invoke-WebRequest 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -OutFile $zip
           $expected = '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993'
           if ((Get-FileHash $zip -Algorithm SHA512).Hash -ne $expected) { throw 'Godot checksum mismatch' }
-          Expand-Archive $zip -DestinationPath tools/godot
+          Expand-Archive $zip -DestinationPath NECESSARY/engine
       - name: Import assets
         shell: pwsh
-        run: py scripts/run-godot.py --headless --path . --import
+        run: py DEBUG/scripts/run-godot.py --headless --import
       - name: Run test suites
         shell: powershell
-        run: ./scripts/test-game.ps1
+        run: ./DEBUG/scripts/test-game.ps1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: test-logs
-          path: artifacts/*-test.log
+          path: DEBUG/artifacts/*-test.log
