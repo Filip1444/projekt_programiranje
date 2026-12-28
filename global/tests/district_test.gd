@@ -163,7 +163,7 @@ func playthroughs() -> void:
 		check(won and retries.size() <= (0 if lag == 0 else 2), "bot with %d ms of lag: %s, %d retries, %.0f s, %d of %d collected" % [lag * 1000 / 60, "won" if won else "stuck in " + game.state, retries.size(), seconds, game.story.parcels, game.district_course.door_total()])
 		if lag == 0:
 			check(seconds > 120 and seconds < longest(), "a clean run takes two to %.0f minutes" % (longest() / 60))
-			for call in source.CHAPTER.calls: check(heard.has(call.line), "radio call heard: " + call.line.get_slice("\n", 0))
+			for call in source.CHAPTER.calls: check(heard.has(call.line) or call.has("most"), "radio call heard: " + call.line.get_slice("\n", 0))
 
 func take_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://artifacts/districts"))

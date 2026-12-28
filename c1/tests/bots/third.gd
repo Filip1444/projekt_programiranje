@@ -9,6 +9,7 @@ static func steer(game, last, input: Dictionary) -> void:
 				for one in last.people:
 					# Clear of the roof when it gets here, near the top of the jump.
 					if one.up and one.x - game.x > 90 and one.x - game.x < 125 and game.grounded: input.jump = true
+		"span": input.swing = not last.next_section().is_empty() and (last.hooked.is_empty() or last.hooked.y > 4)
 		"foundry": _aim(game, last.next_wheel(), "level", input)
 		"skybridge": _aim(game, last.next_cell(), "at", input)
 		"archive":

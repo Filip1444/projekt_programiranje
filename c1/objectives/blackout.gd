@@ -10,6 +10,8 @@ const LEGS := [
 	[2100, [[0, "shape", "cinder"], [760, "drone"], [1400, "gap", 170], [1750, "drone"]]],
 	[2300, [[0, "shape", "parity"], [560, "snare"], [1080, "deadsign"], [1600, "heavy"]]]
 ]
+## How near the one with the packet is when the next one turns round for it.
+const TAKES := 320.0
 var marks: Array[float] = []
 var swarm := 700.0
 
@@ -33,7 +35,6 @@ func _lay() -> void:
 	super()
 	if row == LEGS.size():
 		marks.append(cursor)
-		level.wire_from = cursor
 		rows = []
 
 func progress() -> float: return clampf((game.x - from) / 11650.0, 0, 1)
@@ -65,9 +66,12 @@ func draw_behind(camera: float) -> void:
 		game.draw_rect(Rect2(px - 2, game.FLOOR - 150, 4, 150), Color(color, 0.5))
 		if who == "switch": level.draw_crew_waiting(marks[k], camera)
 		for ring in 3: game.draw_circle(Vector2(px, game.FLOOR - 36), 30 + ring * 12, Color(color, 0.07))
-		var frame := int(time() * 5) % 6
-		if who == "switch": game.runner_art.glitch(game, game.runner_art.SHEETS[who], Vector2(px, game.FLOOR), game.runner_art.region("idle", frame), Color.WHITE, time())
-		else: game.draw_texture_rect_region(game.runner_art.SHEETS[who], Rect2(Vector2(roundf(px), game.FLOOR) - game.runner_art.FEET, game.runner_art.CELL), game.runner_art.region("idle", frame))
+		# A hand out for the packet as it comes near.
+		var near: float = px - game.view_x
+		var turned := near < TAKES
+		var area: Rect2 = game.runner_art.region("reach", 1 + clampi(int((TAKES - near) / 40), 0, 1)) if turned else game.runner_art.region("idle", int(time() * 5) % 6)
+		if who == "switch": game.runner_art.glitch(game, game.runner_art.SHEETS[who], Vector2(px, game.FLOOR), area, Color.WHITE, time(), -1 if turned else 1)
+		else: level._draw_one(game.runner_art.SHEETS[who], Vector2(px, game.FLOOR), area, Color.WHITE, -1 if turned else 1, 1.0, 0.0)
 
 func draw_over(_camera: float) -> void:
 	level.FRAGMENTS.pour(game, 340 - swarm, game.FLOOR, time(), 0.58, 200)

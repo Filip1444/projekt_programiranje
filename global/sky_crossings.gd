@@ -88,7 +88,8 @@ func draw(camera: float) -> void:
 func draw_anchor(pivot: Vector2, tint: Color, attached: bool) -> void:
 	# Suspended pulley with a striped industrial housing.
 	for side in [-1, 1]:
-		var top := pivot + Vector2(side * 58, -110)
+		# It hangs from something far above, so the cables run out of the picture.
+		var top := pivot + Vector2(side * 58, -110) * maxf(1, (pivot.y + 8) / 110)
 		game.draw_line(top, pivot, DARK, 8)
 		game.draw_line(top, pivot, STEEL, 4)
 	game.draw_rect(Rect2(pivot - Vector2(40, 35), Vector2(80, 17)), DARK)
@@ -158,6 +159,9 @@ func _draw_winch(grip: Vector2, tint: Color) -> void:
 	var drum := Vector2(game.view_x - 12, game.y - 34).round()
 	game.draw_line(drum + Vector2(8, 0), grip, DARK, 5)
 	game.draw_line(drum + Vector2(8, 0), grip, tint, 2)
+	draw_drum(drum)
+
+func draw_drum(drum: Vector2) -> void:
 	game.draw_rect(Rect2(drum - Vector2(10, 8), Vector2(20, 16)), DARK)
 	game.draw_rect(Rect2(drum - Vector2(8, 6), Vector2(16, 12)), GOLD)
 	var turn := int(game.clock * 16) % 4 if game.motion_enabled else 0

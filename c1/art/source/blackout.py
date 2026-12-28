@@ -39,6 +39,7 @@ def far():
 def window(a, lit, x, y, w, h, on, wall, rng):
     a.rect(x - 1, y - 1, w + 2, h + 2, NIGHT[0]); a.rect(x, y, w, h, mix(rgb(wall), rgb(NIGHT[0]), .45)); a.rect(x, y, w, 1, mix(rgb(wall), rgb(NIGHT[5]), .22))
     if not on: return
+    lit.windows = getattr(lit, "windows", []) + [(x, y)]
     c = rgb(on); lit.rect(x, y, w, h, c); lit.rect(x, y, w, 1, mix(c, rgb("fff0a8"), .5)); lit.rect(x + w // 2, y, 1, h, mix(c, rgb("4a2230"), .6)); lit.rect(x, y + h // 2, w, 1, mix(c, rgb("4a2230"), .35)); lit.rect(x - 1, y + h + 1, w + 2, 1, mix(c, rgb("4a2230"), .55))
     if rng.random() < .3: lit.rect(x, y + 1, w // 2, h - 1, mix(c, rgb("7e3d32"), .55))  # Half a curtain
 
@@ -79,6 +80,18 @@ def near():
         a.sag(x0, y0, x1, y1, 10, "1a1e3c"); ys = a.sag(x0, y0 + 4, x1, y1 + 4, 15, "141833")
         for x in range(x0 + 9, x1 - 4, 13): a.rect(x, ys[x] + 1, 3, 4, "1a1e3c"); lit.rect(x, ys[x] + 1, 3, 4, "ffc85c"); lit.rect(x + 1, ys[x] + 2, 1, 2, "fff0a8")
     a.save("near"); lit.save("near_lit")
+    # Somebody stands at every other window. Two frames: half of them wave.
+    rng = random.Random(41)
+    spots = [(x, y, rng.choice("wwwstc"), rng.randrange(2)) for x, y in lit.windows if rng.random() < .62]
+    for frame in range(2):
+        folk = Art(640, 270, True); c = "1a0c18"
+        for x, y, kind, late in spots:
+            low = 3 if kind == "c" else 0; up = (frame + late) % 2
+            folk.rect(x + 3, y + 2 + low, 4, 4, c); folk.rect(x + 2, y + 6 + low, 6, 6 - low, c); folk.rect(x + 4, y + 5 + low, 2, 1, c)
+            if kind == "w": folk.rect(x + 8, y + 4, 1, 3, c); folk.rect(x + (9 if up else 7), y + 1, 1, 4, c); folk.dot(x + 8, y + 4, c)
+            if kind == "t": folk.rect(x, y + 6, 2, 6, c); folk.rect(x, y + 4, 2, 2, c)  # With a child
+            if kind == "c": folk.rect(x + (1 if up else 0), y + 4, 1, 4, c); folk.rect(x + 8, y + (4 if up else 6), 1, 4, c)
+        folk.save(f"near_folk_{frame}")
 
 
 def roof():

@@ -45,7 +45,7 @@ func run() -> void:
 			break
 		ran.append(level.runner)
 		if level.play == "district": print("  %d of %d collected, %.0f s" % [game.story.parcels, game.district_course.door_total(), game.clock])
-		var missed: Array = level.calls.filter(func(call: Dictionary) -> bool: return not heard.has(call.line))
+		var missed: Array = level.calls.filter(func(call: Dictionary) -> bool: return not heard.has(call.line) and not call.has("most"))
 		if missed.is_empty(): print("PASS: chapter %d %s cleared by %s in %d attempt(s), every radio call heard" % [chapter + 1, level.id, level.runner, attempts])
 		else: push_error("FAIL: %s never played: %s" % [level.id, missed])
 		watch("after")

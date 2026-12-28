@@ -387,7 +387,7 @@ func outcomes() -> void:
 
 func rules() -> void:
 	enter(0)
-	check(level.door_total() == 7 and level.strikes == 3 and level.mode == "away" and level.boss_armor == 4, "seven bolts, three stumbles, four pieces of armor")
+	check(level.door_total() == 6 and level.strikes == 3 and level.mode == "away" and level.boss_armor == 4, "six names, three stumbles, four pieces of armor")
 	var anchors := [0, 0, 0]
 	for item in level.course:
 		if item[1] == "anchor": anchors[level.section_at(item[0])] += 1

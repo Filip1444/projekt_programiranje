@@ -12,6 +12,7 @@ import hexa
 from hexa import CORE, GLOW, H, HOT, Part, W, dead, hexagon, ring
 from artkit import ROOT, CHAPTER, pose_sheet
 import forge
+forge.FLAT, forge.BULGE = True, 0.
 
 VEINS = ["ff7a66", "f6b73c", "d58bff", "ff8a2e", "4fd3cc"]
 CHEST = (172, 218)

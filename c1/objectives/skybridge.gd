@@ -18,6 +18,8 @@ var path: Array[Dictionary] = []
 ## Where each follower is, in steps behind; starts far back and catches up.
 var line: Array[Dictionary] = []
 var lost: Array[Dictionary] = []
+## Whoever was knocked out of the line. They get up again and catch up when it is over.
+var behind: Array[int] = []
 var freed := 0
 
 func configure() -> void:
@@ -55,10 +57,21 @@ func shot_at(sweep: Rect2) -> bool:
 		return true
 	return false
 
+## No cell is still shut, and nobody stays on the bridge.
+func _complete() -> void:
+	super()
+	cells = cells.filter(func(cell: Dictionary) -> bool: return cell.open >= 0)
+	for k in behind.size():
+		var seen: Array = lost.filter(func(one: Dictionary) -> bool: return one.who == behind[k])
+		line.append({"who": behind[k], "x": minf(game.x - 380 - k * 60, seen[0].x if not seen.is_empty() else INF), "joined": true})
+	lost.clear()
+	behind.clear()
+
 func hurt() -> void:
 	if line.is_empty() or over: return
 	var last: Dictionary = line.pop_back()
 	lost.append({"x": last.x, "who": last.who, "age": 0.0})
+	behind.append(last.who)
 	game.burst(Vector2(last.x, game.FLOOR - 40), 10, DANGER)
 	count = maxi(0, count - 1)
 
@@ -69,9 +82,11 @@ func step(dt: float, _body: Rect2) -> void:
 		if cell.open >= 0: cell.open += dt
 		elif cell.x < game.x: cell.passed = true
 	cells = cells.filter(func(cell: Dictionary) -> bool: return cell.x > game.x - 900)
+	# At the end they close up, so that the last one is on the screen as well.
+	var apart: float = minf(SPACING, 290.0 / maxi(1, line.size())) if over else SPACING
 	for k in line.size():
 		var one: Dictionary = line[k]
-		var want: float = game.x - SPACING * (k + 1)
+		var want: float = game.x - apart * (k + 1)
 		# A courier waits at the cell until the runner comes past.
 		if not one.joined and one.x <= want + 4: one.joined = true
 		if one.joined: one.x = move_toward(one.x, want, maxf(absf(want - one.x) * 6, 420) * dt)

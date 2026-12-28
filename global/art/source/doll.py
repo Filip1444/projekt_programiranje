@@ -67,7 +67,8 @@ def keys(*poses):
 
 _ring = {n: CubicSpline(np.arange(9), v + v[:1], bc_type="periodic") for n, v in STRIDE.items()}
 _lift = CubicSpline(np.arange(9), (1, 0, 1, 4) * 2 + (1,), bc_type="periodic")
-RUN = 12
+# Ten drawings a stride: twelve looked smoother than everything around them. Even, so that both legs do the same.
+RUN, RUN_FPS = 10, 22.5
 
 def run_pose(i, style):
     t = i / RUN * 8; out = dict(phase=i / RUN, lift=float(max(_lift(t % 8), 0)), lean=style["lean"], head=-style["lean"] * .85, stream=style.get("stream", 1.), chest=.4 - .4 * math.cos(math.tau * t / 4))
@@ -82,7 +83,7 @@ def moves(style):
     """name: (poses, frames a second, loops, groups). A group is (first, last, where its loop starts or None), for the cloth."""
     ride = style.get("ride", {}); bob = [.5 - .5 * math.cos(math.tau * i / 6) for i in range(6)]; own = style.get("idle", {})
     idle = [dict(own, phase=i / 6, chest=.9 * bob[i], nupper=own.get("nupper", REST["nupper"]) + 2 * bob[i], fupper=own.get("fupper", REST["fupper"]) - 2 * bob[i], stream=.24) for i in range(6)]
-    run = [run_pose(i, style) for i in range(RUN)]; shoot = [aim(p, 10 * max(0, math.cos(math.tau * (i / 6 - .17)))) for i, p in enumerate(run)]
+    run = [run_pose(i, style) for i in range(RUN)]; shoot = [aim(p, 10 * max(0, math.cos(math.tau * (i / RUN * 2 - .17)))) for i, p in enumerate(run)]
     pair = lambda p: [dict(p, phase=0), dict(p, phase=.5)]
     jump = pair(RISE) + pair(APEX) + pair(FALL)
     wall = [dict(mix(WALL_A, WALL_B, .5 - .5 * math.cos(math.tau * i / 8)), phase=i / 8, dy=-abs(math.sin(math.tau * i / 8))) for i in range(8)]
@@ -98,7 +99,7 @@ def moves(style):
     for p in reach + lift + idle:
         if style.get("holds"): p.update(style["holds"])
     pull = keys(LAND, SETTLE)
-    out = {"idle": (idle, 6, True, [(0, 6, 0)]), "run": (run, 27, True, [(0, RUN, 0)]), "run_shoot": (shoot, 27, True, [(0, RUN, 0)]),
+    out = {"idle": (idle, 6, True, [(0, 6, 0)]), "run": (run, RUN_FPS, True, [(0, RUN, 0)]), "run_shoot": (shoot, RUN_FPS, True, [(0, RUN, 0)]),
            "jump": (jump, 10, False, [(0, 2, 0), (2, 4, 2), (4, 6, 4)]), "jump_shoot": ([aim(APEX), aim(APEX, 12)], 8, False, [(0, 2, None)]), "land": ([pull(t) for t in (0, .5, 1)], 24, False, [(0, 3, None)]),
            "slide": (slide, 12, True, [(0, 6, 2)]), "wall_run": (wall, 18, True, [(0, 8, 0)]), "wall_kick": (kick, 21, False, [(0, 6, None)]), "vault": (vault, 15, False, [(0, 6, None)]),
            "roll": (roll, 21, False, [(0, 8, None)]), "swing": (swings, 8, False, [(0, 5, None)]), "hurt": (old["hurt"][0], 8, False, [(0, 2, None)]), "sit": (sit, 6, True, [(0, 6, 0)]),

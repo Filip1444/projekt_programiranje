@@ -50,14 +50,14 @@
     },
     "run": {
       "row": 1,
-      "frames": 12,
-      "fps": 27,
+      "frames": 10,
+      "fps": 22.5,
       "loop": true
     },
     "run_shoot": {
       "row": 2,
-      "frames": 12,
-      "fps": 27,
+      "frames": 10,
+      "fps": 22.5,
       "loop": true
     },
     "jump": {

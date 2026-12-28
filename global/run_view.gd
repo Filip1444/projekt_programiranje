@@ -60,7 +60,7 @@ func draw() -> void:
 	game.crossings.draw(camera)
 	for gap in game.gaps:
 		var gx: float = gap.x - camera
-		if gx > -220 and gx < 1400:
+		if gx > -220 and gx < 1400 and (last == null or last.jumpable(gap)):
 			game.draw_line(Vector2(gx - 60, game.FLOOR - 3), Vector2(gx - 12, game.FLOOR - 3), Color.WHITE if game.controls.contrast else game.MINT, 7 if game.controls.contrast else 4)
 	for obstacle in game.obstacles:
 		var ox: float = obstacle.x - camera

@@ -481,3 +481,43 @@ Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](global/docs/BRE
 - Tether se u uvodu više ne njiše na užetu, nego se sastavi na mjestu poput mosta: rešetka, dijelovi, lanac i kuka.
 - CRUCIBLE se u drugoj fazi preobrazi: vrata peći odlete, trbuh se rastvori oko golog srca, a preko njega se sklopi šest čeljusti. Svaki pogodak zauvijek otkine jednu. Prozora, brava i oznake za metu u toj fazi više nema.
 - Prepreke su nacrtane plošnije. Šest upravitelja (TRACE, GANTRY, REGISTRAR, CRUCIBLE, REDACTOR i WARDEN) ima puno, zaobljeno sjenčanje i nove animacije.
+
+### Priča se slaže s igrom
+
+- Crni spis u završnoj sceni Archivea ovisi samo o tome koliko je spisa skupljeno u tom prolasku. Značka ostaje i kad se distrikt ponovi.
+- Novi pokušaj drugog oblika The H.E.X.A više ne ponavlja njezin pozdrav iz prvog.
+- Vesper se u Archiveu ljuti zbog spasenih spisa samo ako je koji spasio. Inače se ljuti zbog imena pod crnom bojom.
+- Kuriri koji na Skybridgeu padnu ustanu i stignu ostale prije kraja, a nijedna ćelija ne ostane zatvorena.
+- Hush spominje Orena i Ines, a Parity zadnju svjetiljku samo ako ih je igrač stvarno pokupio.
+- Hush se začudi točno kad se izbrisani prvi put pojave.
+- Vesper na kraju Blackouta stigne izgovoriti svoju rečenicu prije nego što mu Switch odgovori.
+- Mabel stoji na svom prozoru i maše, a TRACE u prvom distriktu preleti krovove kad ga Dispatch najavi.
+- U Lowlineu stvarno nestane struje, i grad ostane mračan do kraja distrikta i u završnoj sceni.
+- Kamere koje Switch okrene u Signal Wardu vidljivo gledaju u stranu, a preša koju uspori u Foundryju prvo lupa, a zatim zapne.
+- Nad pećima u Foundryju visi traka sa spisima, a na osvijetljenim prozorima Blackouta stoje ljudi.
+- U Blackoutu paket ide iz ruke u ruku, a Switch ga na vratima baci Vesperu.
+- Parity zaustavlja Vespera na Skybridgeu, a ne u Archiveu.
+- Na Spanu se skupljaju pločice s imenima, njih šest: petero iz Tetherove ekipe i on sam.
+- Na kraju Skybridgea vidi se kako The H.E.X.A uzima ekipu: svih petero padne pokraj zatvorenih vrata, a Dispatchu se veza prekine usred riječi.
+- Nakon Blackouta ekipa se budi na Skybridgeu, točno ondje gdje je pala.
+- Hush u Signal Wardu objašnjava što znači biti izbrisan: prvo nestane ime, a onda prva vrata koja ga zatraže uzmu i ostatak. Zato Mabel ne izlazi iz svoje zgrade.
+
+### Trkači, puška i Tetherov most
+
+- Trčanje svih likova ima deset sličica po koraku umjesto dvanaest, pa se bolje slaže s ostatkom igre. Brzina koraka ista je.
+- Cinderina sačmarica ima domet: zrna se u letu gase jedno po jedno, a dalje od toga nema ničega. Oznaka na zidu od otpada i na ventilu pojavi se tek kad ih puška može dosegnuti. CRUCIBLE se pri otvaranju nagne bliže.
+- Cinder kod zidova od otpada jasnije kaže što treba: po jedan hitac, i to izbliza.
+- Spisi u Foundryju padaju na traku iz okna koje dolazi s kata iznad.
+- Treći dio Spana potpuno je nov: šest komada mosta visi prenisko, a Tether ih u trku diže vitlom. Pusti uže kad je komad u ravnini i on postane cesta.
+- Kuke na Spanu i u Blackoutu vise na užadi koja izlazi iz slike, a ne počinje u zraku.
+- Tko na kraju Skybridgea požuri dalje, svejedno čuje kako se Dispatchu prekine veza.
+
+### Cinderine ruke, novi H.E.X.A i Switchov kraj
+
+- Cinder više ne drži sačmaricu: njezina je ruka oružje. Pri pucanju se šaka sklopi, a iz podlaktice izađu dvije cijevi.
+- Prvi oblik H.E.X.A-e ima potpuno nov model: gomila punih šesterokutnih blokova sa svjetlom, sjenama i užarenom jezgrom, željeznim ovratnikom i maskom u sredini.
+- Laser drugog oblika više nije odrezan: izlazi iz dlana, rebara ili jezgre i ide do ruba slike. Redovi pločica imaju cijele krajeve.
+- Drugi oblik ima šest pogodaka umjesto pet. Petero uzme pet, a zadnji pripada Switchu: ostali ga udaraju, ali pogodak padne tek kad Switch prođe kroz jezgru.
+- Nakon pobjede posada se razdvoji. Petero jedno za drugim izađe iz Switcha, a Switch zadrži svoje tijelo.
+- Na vratima Switch zidom statike zadržava roj dok svi ne izađu i dok se vrata ne zatvore. Tek tada zid popusti, roj zatrpa Switcha i sve nestane u eksploziji.
+- Više se ne vidi da Switch odlazi u žice.

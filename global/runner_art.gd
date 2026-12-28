@@ -40,14 +40,14 @@ const SWING_HANDS := [Vector2(13, -65), Vector2(11, -67), Vector2(9, -69), Vecto
 ## How far the rope has swung when the next swing frame begins.
 const SWING_TURNS := [-0.35, 0.0, 0.35, 0.75]
 ## Tip of the pistol in each frame of the armed run, and in the air.
-const GUN_TIPS := [Vector2(36, -44), Vector2(36, -47), Vector2(36, -45), Vector2(35, -44), Vector2(35, -45), Vector2(35, -41)]
+const GUN_TIPS := [Vector2(36, -44), Vector2(36, -47), Vector2(36, -44), Vector2(35, -45), Vector2(35, -42)]
 const GUN_TIPS_AIR := [Vector2(33, -47), Vector2(33, -52)]
 ## Where the packet hangs: from the front hand, measured from the feet.
 const CARRY := {"idle": Vector2(13, -30), "land": Vector2(24, -19), "jump": Vector2(22, -50), "sit": Vector2(14, -27), "reach": Vector2(26, -48), "raise": Vector2(18, -62)}
-const CARRY_RUN := [Vector2(23, -44), Vector2(23, -44), Vector2(22, -39), Vector2(17, -34), Vector2(11, -32), Vector2(6, -29), Vector2(5, -29), Vector2(6, -30), Vector2(11, -31), Vector2(17, -35), Vector2(22, -41), Vector2(23, -42)]
+const CARRY_RUN := [Vector2(23, -44), Vector2(23, -43), Vector2(20, -37), Vector2(13, -33), Vector2(7, -29), Vector2(5, -29), Vector2(7, -30), Vector2(13, -32), Vector2(20, -39), Vector2(23, -42)]
 # Row and frame count, in the order of global/art/animations.json.
 const MOVES := {
-	"idle": [0, 6], "run": [1, 12], "run_shoot": [2, 12],
+	"idle": [0, 6], "run": [1, 10], "run_shoot": [2, 10],
 	# Two frames each to rise, hang and fall.
 	"jump": [3, 6], "jump_shoot": [4, 2], "land": [5, 3],
 	"slide": [6, 6], "wall_run": [7, 8], "wall_kick": [8, 6], "vault": [9, 6], "roll": [10, 8], "swing": [11, 5], "hurt": [12, 2], "sit": [13, 6],
@@ -58,7 +58,7 @@ const MOVES := {
 }
 
 ## Sprint: a full stride every 0.44 seconds.
-const RUN_FPS := 27.0
+const RUN_FPS := 22.5
 const JUMP_FPS := 10.0
 const SLIDE_FPS := 12.0
 ## The slide's first frames drop into it, the rest loop.

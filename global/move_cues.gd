@@ -19,6 +19,7 @@ func known(action: String) -> bool:
 	# The two halves of a swing after the hook has caught. Only explained once they went wrong.
 	if action in ["letgo", "deck"]: return true
 	if learned.has(action): return true
+	if action == "haul": return false
 	if not game.story.active: return game.story.furthest > 0 or game.progress.best_scores.values().max() > 0
 	return game.story.furthest > game.story.index or action in ["jump", "slide", "pad"] and game.story.index > 0
 
@@ -76,6 +77,10 @@ func draw() -> void:
 	if game.state != "running": return
 	if game.grapple.active:
 		if not known("letgo"): _draw_key("grapple", -172, 3.0 if held() else -4.0)
+		return
+	var last = game.district_course.last if game.district() != null else null
+	if last != null and last.cue() != "":
+		_draw_key("grapple", -128, 3.0 if last.cue_held() else -4.0)
 		return
 	var action := needed()
 	if not action.is_empty(): _draw_key(action, -128, 3.0 if game.motion_enabled and fmod(game.clock, 0.7) < 0.2 else 0.0)

@@ -60,7 +60,7 @@ timeout 60 py scripts/run-godot.py --path . --script c1/tests/<id>.gd -- --shots
 | `"pad"` | Bounce surface, 150 wide |
 | `"tower"` | Too tall to jump. Must be at `pad x + 237` |
 | `"climb"` | Wall and two upper platforms, 1100 px long. Contains its own low obstacle and gap; put nothing else on the ground there |
-| `"door", height` | A collectable. Height 0 on the roof, 124 on a climb (`climb x + 300` or `+ 730`), 300 above a pad (`pad x + 272`). Exactly **seven** per district |
+| `"door", height` | A collectable. Height 0 on the roof, 124 on a climb (`climb x + 300` or `+ 730`), 300 above a pad (`pad x + 272`). Exactly **seven** per district (the Span has six: five of Tether's crew and himself) |
 | `"snare"` | Falls in front of the runner, then is a low obstacle |
 | `"sealed"` | High and low obstacle together: needs Entanglement, so only in Hush's stretches. Leave at least 5000 px between two (2 s + 12 s of rest) |
 | `"flood"`, `"collapse"`, `"scan"`, `"lift"`, `"junction"`, `"convoy"` | Set pieces. A lift is an open platform on chains that goes the way its arrows point as soon as somebody stands on it. The walls on the split tracks of `"junction"` are the Archive's own rolling cabinets (`wall_low.png`, `wall_high.png`). Values are listed at the top of `set_pieces.gd`. The course tables below predate them; the district files are current |
@@ -118,6 +118,8 @@ Original pixel art, as refined as the Lowline's. Light from the upper right. Sam
 
 Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 
+A call starts at a place (`"x"`), at a boss state (`"done"`, `"left"`) or in the third objective (`"last"`). Three more keys keep a line true: `"door": x` waits until the pickup at that x is taken, `"least"` and `"most"` limit how many pickups were found in this run, and `"when"` asks a method of the third objective (`"met"` in Signal Ward: the first erased person is visible).
+
 ## Done means
 
 1. `c1/tests/<id>.gd` ends with `0 failures`. It already checks art sizes, text, all four checkpoints and full runs with 0, 66 and 133 ms of lag. Add 5 to 10 checks of your own in `rules()`: every boss attack against the right and wrong answer, armor breaking, armor not breaking, and the ending.
@@ -134,7 +136,7 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 
 **Look:** early night above a sea of clouds, half-built bridges, tower cranes, scaffolding, empty concrete frames that will never be homes. Steel blue and slate with safety-yellow. A thin orange line of the last dusk far below. The "roof" is a bridge deck on girders.
 **Skins:** low `girders`, `barrel`, `winch`; high `hookblock`, `netting`, `beam`. Pad `tarp`. No tower. Snare `rivet` (a falling steel block).
-**Collectable:** `BOLTS`, "NAME FOUND": welded nameplates of Tether's crew. The `door` art is a girder post with a dark plate, lit warm when found.
+**Collectable:** `NAMES`, "NAME FOUND": six welded nameplates, five of Tether's crew and his own. The icon is a nameplate, not a bolt: the bolts belong to GANTRY. The `door` art is a girder post with a dark plate, lit warm when found.
 **Sections:** THE UNFINISHED DECK (one anchor early, over a short warning hint), THE CREW'S LINE (three anchors), NO GROUND (two pairs of anchors, narrow decks, snares).
 
 **GANTRY:** a huge walking crane, ahead of the runner on the right (centre about screen x 960), facing left: a cab with the hexagon light, a long boom, four legs, a hook. Sheet rows: walk 6, slam 4 (hook comes down), sweep 4 (boom swings low overhead), stagger 4, fall 2.
@@ -162,6 +164,8 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 - tether: How long have you been standing there?
 - hush: Part of me? Six years. Give me the packet. I know the way in.
 
+**Third objective, RAISE THE DECK** (`c1/objectives/span.gd`): GANTRY took the supports with it, and six sections of the deck hang low on their cables. Holding the grapple key 760 px or less before the hole puts Tether's winch on the next one: it comes up while the key is held and sinks when it is not. Let go while it is level (from 22 px above to 16 below: the clamps turn cyan and a click is heard) and it locks and is the road. Held too long, the cable slips off the wheel. Not level when he gets there: he falls, one stumble, and another section comes. The winch gets faster with every section; there are obstacles to clear with the cable on, two short sections in a row, and loads that ride up and then stand in the way.
+
 ## Signal Ward (id `signal_ward`, slot 2)
 
 **Runner** `hush`. **Boss** REGISTRAR, id `registrar`. **Perks** `[]`, kit `[]`. Unarmed. Title `SIGNAL WARD`. Edge: `ENTANGLEMENT  /  Here and not here: for 2 seconds, nothing touches Hush.`
@@ -181,6 +185,7 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 - dispatch: Hush. I need you to tell me what that ward does. Exactly.
 - hush: You sit. It copies your face. It asks your name, very politely.
 - hush: Then it takes you off every list. Job. Door. Bank. Your friends' phones.
+- hush: You can live like that, behind a door. Until one of its gates asks your name, and you have none. Then it takes the rest.
 - dispatch: And you?
 - hush: The power failed halfway. The city lost my face. I kept the rest. Mostly.
 - dispatch: Its archive will have a row for everybody it took. Find it.
@@ -221,7 +226,7 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 - cinder: It's got a Governor for a stove now. CRUCIBLE. It'll take some persuading.
 - cinder: Hold the packet? No. I'll put it down where I can see it.
 
-**Calls:** cinder "Slide under the crushers. They only\never look down when they're angry." / cinder "Scrap walls. One round each.\nDon't be shy." / cinder "That belt's tonight's batch. Grab what\nyou can reach." / unknown "...slowed the next crusher down.\nDon't thank me. Don't stop." / cinder "Somebody just saved my life, Dispatch.\nWas that you?" / dispatch "No. The same voice as in the ward.\nIt keeps helping us." / (boss) cinder "Three tanks keep it cool.\nLet's see it sweat." / (boss, 2 armor left) cinder "Belly's cracked. When it opens,\ngive it everything."
+**Calls:** cinder "Slide under the crushers. They only\never look down when they're angry." / cinder "Scrap walls! Give 'em one round each!\nThese arms hate distance, so get CLOSE!" / cinder "That belt's tonight's batch. Grab what\nyou can reach." / unknown "...slowed the next crusher down.\nDon't thank me. Don't stop." / cinder "Somebody just saved my life, Dispatch.\nWas that you?" / dispatch "No. The same voice as in the ward.\nIt keeps helping us." / (boss) cinder "Three tanks keep it cool.\nLet's see it sweat." / (boss, 2 armor left) cinder "Belly's cracked. When it opens,\ngive it everything."
 **After**
 - crucible: FUEL... FUEL... FU...
 - cinder: It's out. First dark night this district's ever had.
@@ -304,7 +309,8 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 - dispatch: You're a Governor.
 - switch: I'm what's left of one. They locked me in Blackout and cast my vote for me. I'm sorry. I should have said.
 - vesper: You voted no. That's good enough.
-- switch: Vesper, that was the sixth. It's whole now. Get off the bridge. Get off the bridge!
+- switch: Vesper, that was the sixth. It's whole now. Get off the bridge. Get off the bridge! (all five fall where they stand)
+- dispatch: Vesper? Vesper, get up. Somebody get up. Please. I can't hear any of you, I can't h— (cut off)
 
 ## Blackout (id `blackout`, slot 6)
 
@@ -321,7 +327,9 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 (Since added: before each round of the second form The H.E.X.A rebuilds past districts with their set pieces, see `RECALLS` and `PLACES` in `c1/districts/blackout.gd`. A place comes in as six-sided pieces that turn over one ring after the other, starting where The H.E.X.A is, and leaves the same way.)
 (The loose tiles are `c1/fragments.gd`: plates that tumble, alone or together as one rolling wave, `pour()`. They have no legs. The second form puts itself together from them, core first, in the twenty frames of `hexa_build.png`.)
 
-(Since built, the fight has two phases: the six sides are armor 11 to 6, then `_change()` and the second form with armor 5 to 1. See `c1/districts/blackout.gd`.)
+(Since built, the fight has two phases: the six sides are armor 12 to 7, then `_change()` and the second form with armor 6 to 1. The five runners take five of those. The last one belongs to Switch: two attacks, the vote, and the dive in `c1/hexa_show.gd` that takes it. See `c1/districts/blackout.gd`.)
+
+(Since built, the end: in "down" the five step out of Switch one after the other (`SPLIT`), then the relay. At the door Switch holds the swarm with a wall until Vesper is out and the door is shut, is buried, and is gone with it. All of that is drawn in `c1/last_stand.gd`, on the clock of the mode "out". Nothing shows Switch getting away.)
 
 (Since added: The H.E.X.A borrows more of the others' moves, see `c1/hexa_moves.gd`: TRACE's lock, GANTRY's swinging load, castings from CRUCIBLE and WARDEN's long beam. Which attacks come is left to chance (`ROUNDS`, `SECOND_ROUNDS`), and from the third side on a raised claw can be a feint. TRACE's side now sends a hound on a leash of plates after the runner. Lured into the substation, it sends the charge back up the leash. Tests fix the chances with `fixed_dice`.)
 
@@ -341,11 +349,11 @@ Useful `perks`: `cable` (longer grapple), `plating` (first hit absorbed).
 - vesper: Then let's run.
 
 **Calls** (all speakers are inside Switch): switch "Lamps come on behind us. I used to do\nthat for everyone, every night." / tether "My turn. Feet off the ground.\nTrust the cable." / hush "I am only half here.\nIt has never been so useful." / cinder "Oh, I like having two good arms." / parity "Two hundred and thirteen.\nI am adding you, Switch." / dispatch "I'm here too. I don't know the way.\nI never thought I'd say that." / vesper "Listen to us. That's one voice." / (boss) hexa "We are not cruel. We are the average\nof everything you have ever done." / (boss, 3 armor left) switch "It knows what you did last.\nSo don't do it again." / (boss, 0 armor) hexa "The vote must be unanimous." / (0 armor, a few seconds later, by calling `game.radio.receive("switch", ...)` yourself) switch "Then you've lost. I still say no."
-**After**
+**After** (on Skybridge, where they fell)
 - vesper: Switch? (then nobody says anything for a while)
 - tether: I'm here. Cinder's here. Hush is... yeah. All of her.
-- parity: Six awake. I count six.
-- dispatch: It's shut in. Every tile of it. The door only locks from the inside.
+- parity: Five here. One on the radio. I count six.
+- dispatch: Nothing is moving in there. Not one tile. And the door only locks from the inside.
 - dispatch: They were in there for six years. They were free for one night.
 - cinder: Look up. All of you, look up.
 - tether: Oren. Ines. Forty metres tall. All of them. There must be thousands.

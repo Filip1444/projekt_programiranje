@@ -22,7 +22,7 @@ var was := false
 func configure() -> void:
 	name = "WALK THEM OUT"
 	brief = "Press {phase} to see the erased. Run and jump through them."
-	done_words = "Nobody is left in the rows."
+	done_words = "Nobody is left in this row."
 	goal = 18
 	rows = [
 		[1650, [[0, "kiosk"], [560, "scangate"], [1100, "barrier"]]],
@@ -44,6 +44,15 @@ func step(dt: float, body: Rect2) -> void:
 			game.burst(spot(one), 8, VIOLET)
 			one_more()
 	people = people.filter(func(one: Dictionary) -> bool: return one.x > game.x - 700 and (one.found >= 0 or now))
+
+## Whoever is still standing there comes along with the last one.
+func _complete() -> void:
+	super()
+	for one in people:
+		if one.found < 0: one.found = 0.0
+
+## The erased have shown themselves.
+func met() -> bool: return bursts > 0
 
 func entangle_rest() -> float: return WAIT
 

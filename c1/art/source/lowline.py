@@ -17,10 +17,34 @@ class Art(artkit.Art):
 
 
 # --- Backdrops, drawn at half size -----------------------------------------
+# Each is drawn twice: at dusk, and after the power has gone. Then the sun is down as well.
+OUT_OF_POWER = False
+
+def after_dark(a, keep=()):
+    """Everything turns the blue of night, but the colors in keep."""
+    keep = {rgb(c) for c in keep}; a.p = a.im.load()
+    for y in range(a.h):
+        for x in range(a.w):
+            r, g, b, alpha = a.p[x, y]
+            if alpha and (r, g, b) not in keep:
+                v = (r * .3 + g * .5 + b * .2) / 255; a.p[x, y] = mix(mix((r, g, b), rgb("060814"), .55), mix(rgb("070a18"), rgb("56608f"), min(1, v * 1.25)), .72) + (alpha,)
+
+
+def finish(a, name, keep=()):
+    if OUT_OF_POWER: after_dark(a, keep)
+    a.save(name + ("_dark" if OUT_OF_POWER else ""))
+
+
+def lights_out():
+    global OUT_OF_POWER
+    OUT_OF_POWER = True
+    for draw in (far, mid, near, roof): draw()
+    OUT_OF_POWER = False
 
 def far():
     a = Art(640, 270, True)
     stops = [(0, "110a26"), (45, "231038"), (66, "44194c"), (86, "7a2b50"), (102, "b0474a"), (116, "dd7142"), (128, "f0914c"), (165, "8a3946"), (270, "2a1236")]
+    if OUT_OF_POWER: stops = [(0, "05060f"), (50, "0b0d22"), (90, "161633"), (116, "28203f"), (132, "3a2744"), (165, "1d1836"), (270, "0c0b1c")]
     for y in range(270):
         for x in range(640):
             v = y + (BAYER[y % 4][x % 4] / 16 - .5) * 9; v = max(0, min(269, int(v / 7) * 7))
@@ -29,12 +53,12 @@ def far():
     rng = random.Random(5)
     for _ in range(46): a.dot(rng.randrange(640), rng.randrange(62), "b58ab0", rng.choice((70, 110, 170)))
     # Low sun, cut by smog.
-    for y in range(-23, 24):
+    for y in range(-23, 24 if not OUT_OF_POWER else -23):
         half = int((23 * 23 - y * y) ** .5)
         if y in (5, 10, 11, 16, 17, 18): continue
         a.rect(438 - half, 106 + y, half * 2, 1, "ffc070" if y < 0 else "fba75c", 225)
     for x0, y0, w in ((60, 74, 120), (110, 79, 90), (300, 68, 150), (350, 73, 70), (520, 82, 110), (470, 94, 90), (10, 97, 100), (200, 91, 110)):
-        for k in range(3): a.rect(x0 + k * 9, y0 - k, w - k * 26, 1, "f08a5c", 80)
+        for k in range(3): a.rect(x0 + k * 9, y0 - k, w - k * 26, 1, "4a3a66" if OUT_OF_POWER else "f08a5c", 80)
     # HEXA's towers stand over everything, six-sided at the crown.
     for tone, seed, lo, hi, base in (("8a3a4e", 11, 118, 142, 0), ("5a2448", 12, 128, 160, 1)):
         rng = random.Random(seed); x = 0
@@ -51,7 +75,7 @@ def far():
             for y in range(top + 34, 190, 12): a.rect(cx - w // 2 + 3, y, w - 6, 1, "32143a", 120)
             a.mark(cx, top + 20, 6, "d04a66", "f0808a")
     for y in range(190, 270): a.rect(0, y, 640, 1, "24102f", min(230, (y - 190) * 5))
-    a.save("far"); return a
+    finish(a, "far", ("d04a66", "f0808a")); return a
 
 
 def tank(a, x, y, ramp):
@@ -85,7 +109,7 @@ def mid():
         for y in range(top + 11, 236, 14):
             for wx in range(x + 7, x + w - 7, 11):
                 k = rng.random(); glow = "d9854a" if k < .13 else ("b05a48" if k < .24 else ("8a3f58" if k < .28 else None))
-                window(a, wx, y, glow if y < 172 else None, wall)
+                window(a, wx, y, glow if y < 172 and not OUT_OF_POWER else None, wall)
             if rng.random() < .3: a.rect(x + 5, y + 9, w - 12, 1, mix(rgb(wall), rgb("d07a62"), .22))
         if i % 3 == 0: tank(a, x + 9, top - 24, ramp)
         if i % 3 == 1: aerial(a, x + w // 2, top, 17, "2c1437")
@@ -95,9 +119,11 @@ def mid():
     for x, y in ((290, 131), (513, 127)):
         a.rect(x - 15, y - 12, 31, 25, "150920"); a.rect(x - 13, y - 10, 27, 21, "4a1534"); a.rect(x - 13, y - 10, 27, 1, "7e2544")
         for k in range(y - 8, y + 10, 3): a.rect(x - 13, k, 27, 1, "3e102e")
-        a.mark(x, y, 7, "c23a5c", "ee7c86"); a.rect(x - 1, y + 13, 2, 7, "150920"); a.glow(x, y, 24, "c23a5c", .16)
+        if not OUT_OF_POWER: a.mark(x, y, 7, "c23a5c", "ee7c86")
+        a.rect(x - 1, y + 13, 2, 7, "150920")
+        if not OUT_OF_POWER: a.glow(x, y, 24, "c23a5c", .16)
     for y in range(168, 270): a.rect(0, y, 640, 1, "190b26", min(215, (y - 168) * 7))
-    a.save("mid"); return a
+    finish(a, "mid"); return a
 
 
 def wash(a, x0, y0, x1, y1, drop, seed, tones):
@@ -115,7 +141,7 @@ def wash(a, x0, y0, x1, y1, drop, seed, tones):
 
 def lantern(a, x, y, c="e8803f"):
     a.rect(x, y - 3, 1, 3, "3a1b42"); a.rect(x - 2, y, 5, 1, "4e2430"); a.rect(x - 3, y + 1, 7, 5, c); a.rect(x - 1, y + 1, 1, 5, mix(rgb(c), rgb("5e1d35"), .4))
-    a.rect(x + 1, y + 2, 2, 3, "ffcf7c"); a.rect(x - 2, y + 6, 5, 1, "7e3d32"); a.dot(x, y + 7, "7e3d32")
+    a.rect(x + 1, y + 2, 2, 3, c if OUT_OF_POWER else "ffcf7c"); a.rect(x - 2, y + 6, 5, 1, "7e3d32"); a.dot(x, y + 7, "7e3d32")
 
 
 def near():
@@ -131,14 +157,14 @@ def near():
                 a.rect(wx, y, 11, 13, "140820")
                 for k in range(2, 13, 3): a.rect(wx + 1, y + k, 9, 1, "20112e")
         if top < 145:
-            wx = x + rng.randrange(20, w - 30); a.rect(wx, top + 9, 9, 8, "3a1626"); a.rect(wx + 1, top + 10, 7, 6, "a85a3c"); a.rect(wx + 1, top + 10, 7, 1, "d58a52"); a.rect(wx + 4, top + 10, 1, 6, "5e2a30")
+            wx = x + rng.randrange(20, w - 30); a.rect(wx, top + 9, 9, 8, "3a1626"); a.rect(wx + 1, top + 10, 7, 6, "1a0c28" if OUT_OF_POWER else "a85a3c"); a.rect(wx + 1, top + 10, 7, 1, "241230" if OUT_OF_POWER else "d58a52"); a.rect(wx + 4, top + 10, 1, 6, "5e2a30")
     for x, y in ((22, 142), (182, 128), (360, 138), (520, 132)): tank(a, x, y - 24, ["12081c", "1f102d", "2b1739", "5a2c46"])
     for x, base, tall in ((70, 142, 26), (232, 128, 22), (402, 138, 28), (556, 132, 24), (110, 160, 14), (440, 164, 16)): aerial(a, x, base, tall, "241230")
     tones = ("8a4048", "a2654e", "6b3a5c", "9c7a68", "7c3040")
     wash(a, 70, 119, 164, 113, 9, 1, tones); wash(a, 246, 112, 338, 119, 9, 2, tones); wash(a, 402, 114, 488, 112, 10, 3, tones)
     ys = a.sag(556, 112, 711, 120, 12, "4e2742")
     for x in range(568, 706, 17): lantern(a, x, ys[x] + 3, "d9703c" if x % 2 else "c4524a")
-    a.save("near"); return a
+    finish(a, "near"); return a
 
 
 def roof():
@@ -154,7 +180,7 @@ def roof():
             a.rect(x, y, 1, 7, "150a21")
             if rng.random() < .16: a.rect(x + 1, y + 1, 11, 6, rng.choice(("251334", "190d26", "22112f")))
             if rng.random() < .25: a.rect(x + 1, y + 1, 11, 1, "2c1839")
-    for y, lit in ((36, True), (104, False)):
+    for y, lit in ((36, not OUT_OF_POWER), (104, False)):
         a.rect(14, y - 3, 30, 40, "0f0717"); a.rect(12, y + 36, 34, 3, "38203f"); a.rect(12, y + 36, 34, 1, "553050")
         a.rect(17, y, 24, 33, "47202f" if lit else "170c22"); a.rect(28, y, 2, 33, "0f0717"); a.rect(17, y + 15, 24, 2, "0f0717")
         if lit:
@@ -164,7 +190,26 @@ def roof():
             for k in range(2, 33, 4): a.rect(17, y + k, 24, 1, "211230")
     a.rect(74, 16, 5, 184, "2a1838"); a.rect(78, 16, 1, 184, "4a2a48"); a.rect(74, 16, 1, 184, "140a1e")
     for y in (40, 96, 152): a.rect(72, y, 9, 4, "38203f"); a.rect(72, y, 9, 1, "5a3450")
-    a.im = a.im.convert("RGBA"); a.save("roof"); return a
+    a.im = a.im.convert("RGBA"); finish(a, "roof"); return a
+
+
+def mabel():
+    """Old Mabel at her window, one floor below the roof. Four frames of one long wave."""
+    sheet = Art(26 * 4, 32)
+    for k in range(4):
+        a = Art(26, 32); up = (0, 1, 2, 1)[k]
+        a.rect(1, 0, 24, 29, "2c1437"); a.rect(1, 0, 24, 1, "7e3d32"); a.rect(3, 2, 20, 25, "ffc070"); a.rect(3, 2, 20, 3, "ffe0a0"); a.rect(3, 21, 20, 6, "e8944c")
+        for x, w in ((3, 3), (20, 3)): a.rect(x, 2, w, 19, "a8453f"); a.rect(x + w - 1, 2, 1, 19, "c65140")  # Curtains, tied back
+        a.rect(3, 20, 2, 7, "a8453f"); a.rect(21, 20, 2, 7, "a8453f")
+        dark = "2a1030"
+        a.rect(9, 9, 6, 7, dark); a.rect(8, 10, 8, 5, dark); a.rect(7, 7, 4, 4, dark); a.rect(6, 8, 6, 2, dark)  # Head, and a bun at the back of it
+        a.poly([(7, 27), (7, 19), (9, 16), (14, 16), (17, 19), (17, 27)], dark); a.rect(9, 17, 5, 1, "7a3b4a")  # A shawl
+        # The arm from the elbow up.
+        a.line(16, 19, 18, 16, dark); a.line(16, 20, 19, 16, dark); tip = (17, 19, 21)[up]
+        a.line(18, 16, tip, 10, dark); a.line(19, 16, tip + 1, 10, dark); a.rect(tip - 1, 7, 3, 4, dark)
+        a.rect(0, 27, 26, 3, "4e2430"); a.rect(0, 27, 26, 1, "c07048"); a.rect(2, 23, 5, 4, "7e3d32"); a.rect(3, 20, 1, 3, "3f6a44"); a.rect(5, 21, 1, 2, "5f8a4c")
+        sheet.im.alpha_composite(a.im, (k * 26, 0))
+    sheet.save("mabel")
 
 
 # --- Things to jump, 48x53 --------------------------------------------------
@@ -480,7 +525,7 @@ def scene():
 
 def main():
     GAME.mkdir(parents=True, exist_ok=True)
-    for draw in (far, mid, near, roof, stall, turnstile, aircon, net, wire, laundry, scanner, sign, transformer, awning, parcel, wreck, watertank): draw()
+    for draw in (far, mid, near, roof, stall, turnstile, aircon, net, wire, laundry, scanner, sign, transformer, awning, parcel, wreck, watertank, mabel, lights_out): draw()
     door(False); door(True); scene()
 
 

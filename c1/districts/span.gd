@@ -108,7 +108,7 @@ const COURSE := [
 	[18080, "hookblock"], [18560, "gap", 170], [19250, "climb"], [19980, "door", 124], [20900, "anchor"],
 	# No ground: short decks, falling steel, and two pairs of anchors.
 	[22400, "collapse", 145, [[220, 24], [210, 60], [200, 100], [220, 60], [210, 24]]], [24480, "netting"],
-	[25000, "anchor"], [25750, "anchor"], [26080, "door", 100], [26550, "barrel"], [26970, "snare"], [27400, "beam"], [27830, "gap", 180],
+	[25000, "anchor"], [25750, "anchor"], [26550, "barrel"], [26970, "snare"], [27400, "beam"], [27830, "gap", 180],
 	[28400, "pad"], [28560, "gap", 280], [28672, "door", 300], [29300, "hookblock"], [29720, "snare"],
 	[30300, "anchor"], [31050, "anchor"], [31850, "girders"], [32250, "netting"]
 ]
@@ -205,7 +205,7 @@ func configure() -> void:
 		"beam": [["sway", Rect2(0, 24, 94, 142), 2, 3.7], ["drip", Vector2(20, 164), Color("bcd2dd"), 56, 2.9]],
 		"tarp": [["sway", Rect2(10, 16, 130, 29), 2, 2.7]]
 	}
-	collect_name = "BOLTS"
+	collect_name = "NAMES"
 	stumble_words = "THE SPAN THREW YOU OFF"
 	boss_armor = 4
 	boss_stumble = "GANTRY KNOCKED YOU DOWN"

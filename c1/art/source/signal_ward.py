@@ -181,6 +181,23 @@ def camera():
     a.outline(); a.save("camera"); return a
 
 
+def camera_away():
+    """The same one looking the other way: halfway round, then with its back to you and every light off."""
+    for name in ("camera_turn", "camera_off"):
+        a = Art(48, 53)
+        a.box(5, 47, 38, 6, SLATE, 3); a.box(12, 41, 24, 7, WHITE, 2); a.box(20, 30, 9, 12, SLATE, 3); a.rect(26, 31, 1, 10, SLATE[5])
+        a.rect(16, 44, 3, 1, SLATE[1]); a.rect(21, 44, 10, 1, WHITE[1])
+        if name == "camera_turn":  # Straight at you, for a moment
+            a.box(13, 3, 22, 25, WHITE, 3); a.rect(14, 21, 20, 6, WHITE[2]); a.box(11, 1, 26, 4, WHITE, 4); a.rect(11, 5, 26, 1, WHITE[1]); a.box(15, 7, 18, 19, SLATE, 2)
+            a.hexagon(24, 16, 8, SLATE[4], INK); a.hexagon(24, 16, 5, SLATE[3], SLATE[0]); a.line(26, 29, 32, 37, SLATE[3])
+        else:
+            a.box(1, 3, 35, 25, WHITE, 2); a.rect(2, 21, 33, 6, WHITE[1]); a.rect(2, 4, 33, 3, WHITE[3]); a.box(1, 1, 38, 4, WHITE, 3); a.rect(2, 5, 37, 1, WHITE[1])
+            for x in (5, 9, 13): a.rect(x, 11, 2, 9, WHITE[0]); a.rect(x + 2, 11, 1, 9, WHITE[4])
+            a.box(35, 6, 12, 21, SLATE, 1); a.rect(35, 6, 12, 2, SLATE[3]); a.rect(44, 9, 3, 15, INK); a.rect(45, 11, 1, 11, SLATE[2])
+            a.line(22, 29, 12, 37, SLATE[3]); a.line(12, 37, 12, 42, SLATE[3])
+        a.outline(); a.save(name)
+
+
 # --- Things to slide under, 94x166 -------------------------------------------
 
 def hangers(a, xs, foot=80):
@@ -373,5 +390,5 @@ def identity(): return seal(), bolt(), lock(), void(), ticket()
 
 
 if __name__ == "__main__":
-    for draw in (far, mid, near, roof, kiosk, barrier, camera, scangate, screen, lightbar, mast, canopy, parcel, identity): draw()
+    for draw in (far, mid, near, roof, kiosk, barrier, camera, camera_away, scangate, screen, lightbar, mast, canopy, parcel, identity): draw()
     door(False); door(True)

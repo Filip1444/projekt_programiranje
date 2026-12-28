@@ -35,6 +35,13 @@ Chapter 1 is built and in the game. Chapters 2 and 3 are story only.
 
 **Blackout** is two things on top of each other: a real district with streets and lamps, and the deleting dimension the Governors built inside it, where erased people are kept.
 
+**Being erased** happens in two steps:
+
+1. The city takes your name off every list: job, door, bank, your friends' phones. You are still there, but officially nobody.
+2. The first gate that asks your name finds none, and takes the rest of you into Blackout.
+
+Whoever stays behind a door is safe from the second step. That is why Mabel is on the list and still waves from her window, and has not left her block in six years. Tether's crew asked for a permit, so they were taken the same day. Hush is stuck halfway, because the power failed during the second step. She explains the rule at the start of Signal Ward.
+
 **The other side** is what lies beneath both. It is far older than the city, and it is outside time.
 
 ---
@@ -50,7 +57,7 @@ A secret chain of couriers, **the Breakline**, works against them. In one night 
 3. **Signal Ward.** Hush returns to the place that erased her. She finds forty thousand blank rows, her own at number nine, and beats **REGISTRAR**. A strange voice on the radio turns the cameras away. **This handover goes wrong.** Cinder cheerfully says she used to stoke the furnace. Hush has just found out what was burned in it. *"you burned us."* Hush won't hand over the packet. She puts it on the ground and walks away.
 4. **The Foundry.** Cinder puts out **CRUCIBLE**, but a drone takes the packet. The voice gives its name, **Switch**, and a warning. Breaking a Governor only breaks its body. The mind goes home to the merge.
 5. **The Archive.** Vesper takes the packet back from a moving train. Dispatch, who once signed deletions here, guides Vesper past **REDACTOR** from memory. The packet is a voters' roll. The erased can still vote.
-6. **Skybridge.** The whole crew is in one place for the first time (see *Waiting on the bridge*). Then Parity breaks **WARDEN**, the jailer that built them. That was the sixth. The H.E.X.A is whole, and it drags the crew's minds into Blackout. Their bodies stay on the bridge.
+6. **Skybridge.** The whole crew is in one place for the first time (see *Waiting on the bridge*). Then Parity breaks **WARDEN**, the jailer that built them. That was the sixth. The H.E.X.A is whole, and it drags the crew's minds into Blackout. Their bodies fall where they stand, next to the closed door that WARDEN was guarding. Dispatch calls them on the radio until he is cut off as well: he is the sixth.
 7. **Blackout.** The H.E.X.A expects six minds to fade one by one. Switch holds them together, and for one night they are a single being.
 
 | The H.E.X.A | The merged crew |
@@ -83,7 +90,7 @@ The way out is open. Behind them the pieces of The H.E.X.A come rolling along th
 
 1. The six reach the door and **stop**. Vesper turns back and holds out a hand.
 2. The door won't close while Vesper stands in it.
-3. The player wins, as now, by **standing still**. But this time Switch raises a hand, and the light runs out of every lamp in the district and into the door.
+3. The player wins, as now, by **standing still**. But this time Switch turns round and holds the pieces back, and the light runs out of every lamp in the district, through Switch and into the door.
 
 - **vesper:** Come ON, there's room
 - **switch:** I know. I'm staying. it's my vote
@@ -91,11 +98,11 @@ The way out is open. Behind them the pieces of The H.E.X.A come rolling along th
 4. The light pushes Vesper gently through. The door shuts **from Switch's side**.
 5. Vesper hammers on it. Then silence.
 
-Switch holds the pieces down until the other side has swallowed all six. The Governors are gone, and there is nothing left to merge.
+Switch holds the pieces back until everybody is out. Only then does the wall give way. The wave buries Switch, something beats twice under the heap, and it is blown apart. The Governors are gone, and there is nothing left to merge. Switch is gone too. The player sees nothing that says otherwise.
 
 ## Dawn
 
-The deleting dimension disappears with the minds that made it. The erased walk home. The crew wake up on the bridge, and forty thousand names fill the city's screens. One row is blank, and it is Vesper's.
+The deleting dimension disappears with the minds that made it. The erased walk home. The crew wake up on the bridge, where they fell, by the door that stays shut, and forty thousand names fill the city's screens. One row is blank, and it is Vesper's.
 
 > **dispatch:** There is one row left, Vesper. It's yours. Tell me what to write.
 >
@@ -110,6 +117,8 @@ Everybody believes Switch died. In truth Switch got out, but only as electricity
 ---
 
 # Chapter 2: seven junctures
+
+> **Outdated.** The current Chapter 2 is [chapter-2-final-story.md](../../c2/docs/chapter-2-final-story.md). Where the two differ, follow that one.
 
 A juncture is a moment where the city's story could have gone another way.
 
@@ -273,6 +282,23 @@ Outside, a harbour bell is ringing. This city has no harbour. There is water in 
 
 # Chapter 3: seven paradoxes
 
+> **Needs rework.** This was outlined for the older Chapter 2, where Meridian was Switch. In the current one they are separate beings.
+
+**Decided on 28 December:**
+
+- **The mouse arrives here**, as a second input beside the keyboard: dragging, aiming, drawing. By now the player is used to moving and parrying, and the world is broken enough to grab.
+- **Everybody reaches full power here**, each by answering their own paradox. **Except Vesper.** He fails his, so he gets nothing until he finally stops running.
+
+Ideas for the powers, not decided:
+
+| Runner | Full power |
+|---|---|
+| Tether | Hooks onto anchors that don't exist yet |
+| Hush | Runs two routes at once |
+| Cinder | One shot that removes exactly what she chooses |
+| Parity | Rebuilds themselves from whatever is around them |
+| Malachi | Takes back the last few seconds, and draws routes for the others |
+
 Without Meridian nothing holds the city's days in order. Past, present and future run together, and then space goes too, because "here" means nothing without "now". Streets join up wrongly. Things break before they are hit.
 
 ## Having them back
@@ -381,5 +407,7 @@ It flickers twice.
 - A few radio lines in Blackout: that it was once a real district, who the people in the windows are, and that something older and warm lies underneath.
 - The H.E.X.A visibly comes apart into **six**, and the other side swallows them.
 - One spark that gets out.
+- Why the packet stays shut, in the Lowline. **dispatch:** *There is one rule: never look inside. If you're caught, you can't tell them what you don't know.*
+- How Switch knows where the packet is going, in the Foundry. It is also a clue that they were a Governor. **switch:** *it goes to the Archive. recovered f-files always get filed first. it's procedure* / **dispatch:** *...It is. How do you know that?*
 
 The roof scene stays exactly as it is.

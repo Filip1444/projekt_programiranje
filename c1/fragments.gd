@@ -22,18 +22,19 @@ static func tumble(canvas: CanvasItem, at: Vector2, kind: int, phase: float, tin
 static func hold(canvas: CanvasItem, at: Vector2, kind: int, sway: float, tint: Color = Color.WHITE, size: float = 1.0) -> void:
 	_draw(canvas, posmod(kind, TUMBLERS), sway / 12, Rect2((at - CELL * size / 2).round(), CELL * size), tint)
 
+## Where one plate of the wave is. steep: how high it stands right behind its front, when something holds it there.
+static func poured(i: int, front_x: float, floor_y: float, clock: float, slope: float, cap: float, steep: float = 0.0) -> Vector2:
+	var back := fposmod(i * 0.618034 * POUR_LONG - clock * POUR_SPEED, POUR_LONG)
+	var crest := 0.85 + 0.22 * sin(clock * 5 + back * 0.026)
+	return Vector2(front_x - back, floor_y - 13 - i % POUR / float(POUR) * minf(cap, 14 + back * slope + steep * minf(1, back / 46)) * crest)
+
 ## All of them as one wave that rolls to the right behind front_x: low at the front, higher the further
-## back, with crests running forward through it. falls: how long ago the ground opened under its front.
-static func pour(canvas: CanvasItem, front_x: float, floor_y: float, clock: float, slope: float, cap: float, falls: float = -1.0) -> void:
+## back, with crests running forward through it.
+static func pour(canvas: CanvasItem, front_x: float, floor_y: float, clock: float, slope: float, cap: float, steep: float = 0.0) -> void:
 	for i in range(POUR - 1, -1, -1):
-		var level := i / float(POUR)
-		var back := fposmod(i * 0.618034 * POUR_LONG - clock * POUR_SPEED, POUR_LONG)
-		if front_x - back < -40: continue
-		var crest := 0.85 + 0.22 * sin(clock * 5 + back * 0.026)
-		var pos := Vector2(front_x - back, floor_y - 13 - level * minf(cap, 14 + back * slope) * crest)
-		var late := falls - back / POUR_LONG * 2.2
-		if falls >= 0 and late > 0: pos.y += 340 * late * late
-		if pos.y > floor_y + 4: continue
+		var pos := poured(i, front_x, floor_y, clock, slope, cap, steep)
+		var back := front_x - pos.x
+		if pos.x < -40: continue
 		# Neighbours are nearly in step, so it reads as one thing. What is deep inside is darker.
 		var shade := Color.WHITE.lerp(Color("6f6796"), 0.0 if i % 3 else 0.7)
-		tumble(canvas, pos, i, clock * 1.5 + back * 0.006 + level * 0.4, shade, clampf(back / 26, 0.25, 1.0))
+		tumble(canvas, pos, i, clock * 1.5 + back * 0.006 + i / float(POUR) * 0.4, shade, clampf(back / 26, 0.25, 1.0))

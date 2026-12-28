@@ -54,7 +54,13 @@ var sixths := 0
 var screens := -1.0
 var opened := -1.0
 var embers := -1.0
+## Since The H.E.X.A took the minds of whoever lies there, and since a radio voice was cut off.
+var taken := -1.0
+var cutoff := -1.0
 var platform_end := INF
+## Another district behind the scene, after a cut to a place outside this one.
+var elsewhere: RefCounted
+var other: Variant = null
 var platform: Texture2D
 var train := 0.0
 var from := 0.0
@@ -96,6 +102,7 @@ func sync() -> void:
 		line_time = 0
 		quiet = 0
 		asked = false
+		cutoff = -1
 		_finish_waiting()
 		card.clear()
 		for cue in game.story.with_kept(script_now().cues, "cues")[shown]:
@@ -130,6 +137,8 @@ func _clear() -> void:
 	screens = -1
 	opened = -1
 	embers = -1
+	taken = -1
+	cutoff = -1
 	platform_end = INF
 	platform = null
 	train = 0
@@ -139,6 +148,9 @@ func _clear() -> void:
 	asked = false
 	card.clear()
 	from = script_now().get("from", 0.0)
+	elsewhere = null
+	# Loaded before the scene opens, so that the cut does not wait for it.
+	if script_now().has("then_in") and (other == null or other.chapter != script_now().then_in): other = {"chapter": script_now().then_in, "level": load("res://c1/districts/%s.gd" % script_now().then_in).new(game)}
 
 func _finish_waiting(keep_blinks: bool = false) -> void:
 	for cue in waiting:
@@ -173,7 +185,7 @@ func _settle(keep_blinks: bool = false) -> void:
 	shake = 0
 	flash = 0
 	fade = 0
-	for name in ["loom", "screens", "opened", "embers"]:
+	for name in ["loom", "screens", "opened", "embers", "taken", "cutoff"]:
 		if get(name) >= 0: set(name, 99.0)
 
 func _remove(id: String) -> void:
@@ -230,6 +242,11 @@ func _start(cue: Array) -> void:
 			actors[cue[1]].pose = cue[2]
 			actors[cue[1]].since = time
 			actors[cue[1]].erase("then")
+		"collapse", "wake":
+			# Down like somebody who has lost, or up again the same way.
+			actors[cue[1]].pose = cue[0]
+			actors[cue[1]].since = time
+			actors[cue[1]]["then"] = "lying" if cue[0] == "collapse" else "idle"
 		"halt":
 			# Stops dead, or at the end of the way if still coming in.
 			var one: Dictionary = actors[cue[1]]
@@ -255,8 +272,12 @@ func _start(cue: Array) -> void:
 			goal = Vector2(cue[1], cue[2])
 			cam = goal
 			fade = 1.0
+		"elsewhere":
+			elsewhere = other.level
+			from = cue[1]
 		"hold": packet = {"by": cue[1]}
 		"put": packet = {"at": Vector2(cue[1], floor_y() - 14 + (cue[2] if cue.size() > 2 else 0))}
+		"slip": packet = {"at": Vector2(cue[1], floor_y() - 14), "pass": 0.0, "start": _packet_place()}
 		"pass": packet = {"by": cue[2], "pass": 0.0, "start": _packet_place()}
 		"lose": packet = {}
 		"open": opened = 0.0
@@ -273,6 +294,8 @@ func _start(cue: Array) -> void:
 			sixths = cue[1]
 		"screens": screens = 0.0
 		"embers": embers = 0.0
+		"taken": taken = 0.0
+		"cutoff": cutoff = 0.0
 		"platform":
 			platform_end = float(cue[1])
 			platform = _art(cue[2] + "/roof")
@@ -304,7 +327,7 @@ func update(dt: float) -> void:
 	shake = maxf(0, shake - dt * 9)
 	flash = maxf(0, flash - dt * 1.8)
 	fade = maxf(0, fade - dt * 1.3)
-	for name in ["loom", "screens", "opened", "embers"]:
+	for name in ["loom", "screens", "opened", "embers", "taken", "cutoff"]:
 		if get(name) >= 0: set(name, get(name) + dt)
 	if packet.has("pass"):
 		packet.pass += dt / 0.55
@@ -348,6 +371,9 @@ func _move(id: String, one: Dictionary, dt: float) -> void:
 	if one.pose == "land" and one.has("then") and time - one.since > 0.24:
 		one.pose = one.then
 		one.erase("then")
+	if one.pose in ["collapse", "wake"] and time - one.since > ART.MOVES.defeat[1] / ART.DEFEAT_FPS:
+		one.pose = one.then
+		one.erase("then")
 	if one.x != one.to and one.speed > 0:
 		one.x = move_toward(one.x, one.to, one.speed * dt)
 		if one.x == one.to and one.has("then"):
@@ -372,9 +398,11 @@ func typed() -> int: return 0 if card.busy() else -1 if still() else int(line_ti
 ## The last line waits: starting a level is always the player's choice.
 func wants_next() -> bool:
 	if card.busy() or blinking(): return false
-	if asked: return quiet <= 0 or line_time > quiet_until()
+	if asked: return (quiet <= 0 or line_time > quiet_until()) and not cutting() and (cutoff < 0 or cutoff > 0.5 or still())
 	return auto and not game.story.last_line() and line_time > reading()
 func quiet_until() -> float: return quiet + (0.0 if still() else game.story.line()[1].length() / TYPING)
+## A voice that has not been cut off yet, although it is going to be.
+func cutting() -> bool: return waiting.any(func(cue: Array) -> bool: return cue[1][0] == "cutoff")
 ## An early press waits for the silence to end. A second one goes on at once.
 func keeps_quiet() -> bool:
 	if shown != game.story.beat: return false
@@ -384,6 +412,12 @@ func keeps_quiet() -> bool:
 			var first: float = waiting.filter(func(cue: Array) -> bool: return cue[2]).map(func(cue: Array) -> float: return cue[0]).min()
 			for cue in waiting:
 				if cue[2]: cue[0] -= maxf(0, first - 0.15)
+		asked = true
+		return true
+	if cutting():
+		# An early press is what cuts it off, so nobody misses that it was.
+		var left: float = waiting.filter(func(cue: Array) -> bool: return cue[1][0] == "cutoff")[0][0]
+		for cue in waiting: cue[0] -= maxf(0, left - 0.05)
 		asked = true
 		return true
 	if quiet <= 0 or asked or line_time > quiet_until(): return false
@@ -400,7 +434,7 @@ func draw() -> void:
 	card.draw()
 
 func _draw_scene() -> void:
-	var level = game.district_course
+	var level = elsewhere if elsewhere != null else game.district_course
 	var zoom := cam.y
 	var jolt := Vector2(sin(time * 110), cos(time * 91)) * shake if game.controls.use_shake else Vector2.ZERO
 	# The roof stays on one line of the screen, however close the camera is.
@@ -423,6 +457,7 @@ func _draw_scene() -> void:
 		for id in order:
 			if actors[id].kind == kind: _draw_actor(id, actors[id])
 	if embers >= 0: _draw_embers()
+	if taken >= 0: _draw_taken()
 	_draw_packet()
 	for spark in sparks:
 		var at := Vector2(_px(spark.at.x), spark.at.y).round()
@@ -473,6 +508,11 @@ func _draw_runner(id: String, x: float, one: Dictionary, tint: Color) -> void:
 		"crouch":
 			move = "land"
 			frame = 0
+		"collapse", "wake", "lying":
+			var last: int = ART.MOVES.defeat[1] - 1
+			frame = last if move == "lying" else ART.defeat_frame(time - one.since)
+			if move == "wake": frame = last - frame
+			move = "defeat"
 		"sit": frame = posmod(int(scenery * 5 + one.x * 0.07), 6) if not still() else 0  # Not all at once.
 		_: frame = _frame(ART.MOVES[move][1], 10.0)
 	var area := ART.region(move, frame)
@@ -483,7 +523,7 @@ func _draw_runner(id: String, x: float, one: Dictionary, tint: Color) -> void:
 	if flicker and int(time * 13) % 5 == 0: foot.x += 5
 	if ART.RIMS.has(one.sheet): _stamp(ART.RIMS[one.sheet], foot, area, one.face, Color(tint, 0.8 * tint.a))
 	# In the dark a thin edge of light keeps them readable.
-	if dark > 0.2 or game.district_course.backdrop_fill == Color("04050d"):
+	if dark > 0.2 or (elsewhere if elsewhere != null else game.district_course).backdrop_fill == Color("04050d"):
 		for step in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1)]: _stamp(sheet_of(one.sheet), foot + step, area, one.face, Color(6, 6.5, 9, 0.4 * tint.a))
 	if one.sheet == "switch": ART.glitch(game, ART.SHEETS.switch, foot, area, tint, 0.0 if still() else time, one.face)
 	else: _stamp(sheet_of(one.sheet), foot, area, one.face, tint)
@@ -587,6 +627,8 @@ func _draw_call() -> void:
 	if not RADIO.CHANNELS.has(who) or script_now().get("hide", "") == who: return
 	var channel: Dictionary = RADIO.CHANNELS[who]
 	var grow := 1.0 if still() else clampf(line_time / 0.22, 0, 1)
+	if cutoff >= 0: grow *= 1 - cutoff / 0.18
+	if grow <= 0: return
 	var host := Vector2(640, line_y() - 60 * cam.y)
 	for id in order:
 		if actors[id].kind != "runner" or actors[id].to_alpha < 0.5: continue
@@ -625,10 +667,12 @@ func _draw_train(world: float) -> void:
 	game.draw_rect(Rect2(edge - 4, floor_y(), 4, 200), Color("05070f"))
 
 ## HEXA getting up behind the skyline.
+func loom_up() -> float: return 1.0 - pow(1.0 - clampf(loom / 3.4, 0, 1), 3)
+func loom_middle() -> Vector2: return Vector2(_px(1000) * 0.6 + 640 * 0.4, floor_y() + 210 - 420 * loom_up())
 func _draw_loom() -> void:
-	var up := 1.0 - pow(1.0 - clampf(loom / 3.4, 0, 1), 3)
+	var up := loom_up()
 	var size := HEXA_CELL * 1.15
-	var middle := Vector2(_px(1000) * 0.6 + 640 * 0.4, floor_y() + 210 - 420 * up)
+	var middle := loom_middle()
 	for ring in 6: game.draw_circle(middle, 150 + ring * 34, Color(1, 0.16, 0.36, 0.05 * up))
 	game.draw_texture_rect_region(HEXA, Rect2((middle - size / 2).round(), size), Rect2(Vector2(_frame(6, 6.0), 0) * HEXA_CELL, HEXA_CELL), Color(0.72, 0.55, 0.75))
 	if still(): return
@@ -637,6 +681,21 @@ func _draw_loom() -> void:
 		var angle := i * 2.4
 		var at := middle + Vector2(cos(angle), sin(angle)) * (320 * (1 - part) + 90)
 		FRAGMENTS.tumble(game, at + Vector2(12, 12), i, part * 2 + i * 0.17, Color(1, 1, 1, sin(part * PI)), 0.7)
+
+## What it takes of them: a string of lights in their own colour, from where they lie into its mask.
+func _draw_taken() -> void:
+	if still(): return
+	var to := loom_middle() - Vector2(0, 40)
+	for k in order.size():
+		var one: Dictionary = actors[order[k]]
+		if one.kind != "runner" or one.pose not in ["collapse", "lying"]: continue
+		var start := Vector2(_px(one.x) + 14, one.y - 18)
+		for i in 12:
+			var part := (taken - 0.25 - k * 0.09 - i * 0.05) / 1.1
+			if part <= 0 or part >= 1: continue
+			var at := start.lerp(to, part * part) - Vector2(0, sin(part * PI) * 60)
+			var wide := 6.0 - floorf(i / 3.0)
+			game.draw_rect(Rect2((at - Vector2(wide, wide) / 2).round(), Vector2(wide, wide)), Color(ART.COLORS[order[k]], 1 - i * 0.06))
 
 ## People's names on every wall of the city. No faces up close, only their light.
 func _draw_screens() -> void:

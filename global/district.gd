@@ -136,6 +136,9 @@ func unmasked() -> bool: return false
 ## Return true if a fall was dealt with here.
 func fell() -> bool: return last != null and last.fell()
 
+## Whether a radio call already belongs to the past when the runner starts here.
+func was_said(radio_call: Dictionary) -> bool: return radio_call.get("x", INF) < game.x
+
 ## Running speed multiplier.
 func pace() -> float: return last.pace() if last != null else 1.0
 func runner() -> String: return game.story.chapter().runner
@@ -159,7 +162,7 @@ func setup(from: int, carried: int) -> void:
 	section = clampi(from, 0, boss_section())
 	strikes = STRIKES
 	hurt_time = 0
-	delivered = maxi(0, carried)
+	delivered = clampi(carried, 0, door_total())
 	pads.clear()
 	towers.clear()
 	doors.clear()
@@ -392,6 +395,9 @@ func hint() -> String:
 
 # --- Drawing -------------------------------------------------------------
 
+## On top of one layer of the backdrop, before the life in front of it.
+func draw_layer(_layer: String, _offset: float, _camera: float) -> void: pass
+
 func draw_back(camera: float) -> void:
 	var late := clampf(game.x / sections[-1], 0, 1) if game.state != "story_scene" else 0.0
 	game.draw_rect(Rect2(0, 0, 1280, 720), backdrop_fill)
@@ -400,6 +406,7 @@ func draw_back(camera: float) -> void:
 		var tint := Color.WHITE.lerp(late_tint, late * 0.6)
 		if layer[0] == "near": life.draw_middle(camera, tint)
 		for copy in 2: game.draw_texture_rect(sprites[layer[0]], Rect2(roundf(copy * 1280.0 - offset), 0, 1280, 540), false, tint)
+		draw_layer(layer[0], offset, camera)
 		if layer[0] == "far": life.draw_far(camera, tint)
 		if layer[0] == "near": life.draw_near(camera, tint)
 

@@ -61,18 +61,23 @@ const ROW_AHEAD := 900.0
 const ROW_STEP := 420.0
 
 # --- The second phase: one body made of everything it has seen ---
-const SECOND := 5
+## Six hits, like its first form. The sixth belongs to Switch: the vote, and the dive that ends it.
+const SECOND := 6
+## The fifth hit takes two surprises in a row, and leaves one.
+const LAST_GUESS := 2
 const SECOND_ROUNDS := [
 	{"shape": "tether", "plain": 2, "own": 1, "chance": "guess"},
 	{"shape": "cinder", "plain": 1, "own": 2, "chance": "hand"},
 	{"shape": "hush", "plain": 2, "own": 2, "chance": "guess"},
 	{"shape": "parity", "plain": 2, "own": 2, "chance": "hand"},
-	{"shape": "vesper", "plain": 1, "own": 2, "chance": "guess"}
+	{"shape": "vesper", "plain": 1, "own": 2, "chance": "guess"},
+	{"shape": "switch", "plain": 2, "own": 2, "chance": "vote"}
 ]
 const SECOND_PAUSE := 0.4
 ## Before each round it builds the places it took them from, one after another. Offsets from the
 ## start: [set piece, its own values..., then obstacles standing in it].
-const RECALLS := [["lowline", "span"], ["foundry"], ["signal_ward"], ["skybridge"], ["archive"]]
+## Of Switch it has nothing to remember.
+const RECALLS := [["lowline", "span"], ["foundry"], ["signal_ward"], ["skybridge"], ["archive"], []]
 const PLACES := {
 	"lowline": {"name": "THE LOWLINE", "runner": "vesper", "pieces": [[0, "flood", 1900, [[450, "stall"], [830, "wreck"], [1560, "stall"]]]], "obstacles": [[1220, "scanner"]], "sprites": ["stall", "wreck", "scanner", "watertank", "swell", "wash", "foam", "bore", "spray", "loose"],
 		"hint": "The Lowline, as it remembers it. Jump whatever floats."},
@@ -117,13 +122,20 @@ const STANDS := 5.0
 
 # --- The vote and the door ---
 const VOTES := ["THE LOWLINE", "THE SPAN", "SIGNAL WARD", "THE FOUNDRY", "THE ARCHIVE", "SKYBRIDGE", "BLACKOUT"]
+const OVERRULE := "Vote, then. We will overrule you.\nThe vote must be unanimous."
 const VOTE_FROM := 0.8
 const VOTE_EVERY := 1.15
 const VOTE_END := 9.0
 const LAST_WORD := 4.7
-const DOWN_TIME := 3.0
+const DOWN_TIME := 7.4
+## They were one since the street went dark. Now they come out of Switch again, one after the other: who, when,
+## how far from Switch on the screen, and the end of it, when they run ahead to their marks.
+const SPLIT := [["vesper", 0.8, 104.0], ["tether", 1.3, 186.0], ["cinder", 1.75, -86.0], ["hush", 2.3, -168.0], ["parity", 2.75, 268.0]]
+const COMES_OUT := 0.6
+const RUN_AHEAD := 5.3
+const SPLIT_LINES := [[1.5, "vesper", "HANDS! I've got hands again! Look!", "surprised"], [4.3, "switch", "f-five out. and I'm still\nhere. I'm still... somebody", "calm"]]
 const DOOR_AHEAD := 1400.0
-const STILL := 2.5
+const STILL := 1.6
 const EASE := 0.8
 const SWARM := 240.0
 const SWARM_CLOSER := 45.0
@@ -134,7 +146,7 @@ const ROOM := 320.0
 const CLOSEST := 200.0
 ## The six at the last mark: where each one waits, how fast they run and how late they start.
 ## Parity comes in at full speed with the packet. Vesper is last to the door.
-const CREW := [["dispatch", 334.0, 656.0, 0.0], ["tether", 280.0, 650.0, 0.04], ["cinder", 176.0, 590.0, 0.05], ["hush", 114.0, 558.0, 0.02], ["parity", 0.0, 700.0, 0.0], ["vesper", 72.0, 522.0, 0.0]]
+const CREW := [["dispatch", 334.0, 590.0, 0.0], ["tether", 280.0, 556.0, 0.04], ["cinder", 176.0, 520.0, 0.05], ["hush", 114.0, 474.0, 0.02], ["parity", 0.0, 640.0, 0.0], ["vesper", 72.0, 440.0, 0.0]]
 const GETS_GOING := 0.35
 # Switch stays. Seconds from the moment Switch stands still.
 const RAISE := 0.5
@@ -143,16 +155,13 @@ const LAMPS := 2.9
 ## How long it takes all the lamps, and how long one lamp's light runs.
 const LAMPS_LAST := 1.2
 const RUNS := 0.55
-const CRACKS := 3.1
 const PUSH := 4.2
 const THROUGH := 5.0
 const CLOSES := 5.1
 const CLOSE := 0.9
-const KNOCKS := [6.7, 7.1, 7.5, 8.5]
-const FADES := 8.9
-const SPARK := 9.2
-const SPARK_LAST := 1.1
-const OVER := 10.6
+## Three from the other side while Switch still holds it, and one more when nobody is there to hear it.
+const KNOCKS := [6.4, 6.75, 7.1, 14.4]
+const OVER := 16.2
 const ENDING := ["door", "again", "out"]
 
 const CHAPTER := {
@@ -182,7 +191,7 @@ const CHAPTER := {
 		{"x": 23150, "who": "dispatch", "mood": "sad", "line": "I'm here too. I don't know the way.\nI never thought I'd say that."},
 		{"x": 30900, "who": "vesper", "mood": "surprised", "line": "You hear that? All of us at once\nThat's ONE voice"},
 		{"x": 33060, "who": "hexa", "line": "We are not cruel. We are the average\nof everything you have ever done."},
-		{"done": 11, "who": "hexa", "line": "Vote, then. We will overrule you.\nThe vote must be unanimous."},
+		{"done": 11, "who": "switch", "line": "my t-turn. six years I've had\nto think about this"},
 		{"last": 0, "clock": 3.4, "who": "dispatch", "mood": "panicked", "line": "The pieces are still moving! Get the\npacket to the door, all of you, GO!"},
 		{"last": 2, "who": "hush", "line": "something is under this place...\nolder than the city. it is warm"},
 		{"last": 4, "who": "switch", "mood": "sad", "line": "Last leg's mine. It was always\ngoing to be mine."}
@@ -190,8 +199,8 @@ const CHAPTER := {
 	"after": [
 		["vesper", "Switch?", "sad"],
 		["tether", "I'm here. Cinder's here. Hush is... yeah. All of her."],
-		["parity", "Six awake. I count six."],
-		["dispatch", "It's shut in. Every tile of it. The door only locks... it only locks from the inside.", "sad"],
+		["parity", "Five here. One on the radio. I count six."],
+		["dispatch", "Nothing is moving in there. Not one tile. And the door only locks... it only locks from the inside.", "sad"],
 		["dispatch", "They were in there for six years. They were free for one night.", "sad"],
 		["cinder", "Look up. All of you... look UP!", "surprised"],
 		["tether", "Oren. Ines. Forty metres tall. All of 'em. Must be thousands.", "sad"],
@@ -283,6 +292,7 @@ var seen_sides: Array[int] = []
 var dissolve := 0.0
 var votes := 0
 var show: RefCounted
+var stand: RefCounted
 var moves: RefCounted
 ## The warning that is running, and the lane it will still change to.
 var warning := 0.9
@@ -301,8 +311,6 @@ var still := 0.0
 var since := 0.0
 ## What has been said at the door. Coming back to it in the same try does not repeat it.
 var door_said := {}
-## The cable between the lamps starts at the first lamp after the last mark.
-var wire_from := 0.0
 var swarm := SWARM
 var swarm_from := SWARM
 var swapped := false
@@ -310,6 +318,7 @@ var swapped := false
 func configure() -> void:
 	show = preload("res://c1/hexa_show.gd").new(self)
 	moves = preload("res://c1/hexa_moves.gd").new(self)
+	stand = preload("res://c1/last_stand.gd").new(self)
 	folder = "res://c1/assets/districts/blackout/"
 	smoke = Color("8a7cc8")
 	sections = [100.0, 11000.0, 22000.0, 33000.0]
@@ -322,7 +331,7 @@ func configure() -> void:
 	pad_sprite = "mattress"
 	tower_sprite = "substation"
 	snare_skin = "shard"
-	extra_sprites = ["far_lit", "mid_lit", "near_lit", "roof_lit", "lamp", "lamp_lit", "light", "strikes", "hands", "votes", "doorway", "leaf", "tank", "sides"]
+	extra_sprites = ["far_lit", "mid_lit", "near_lit", "near_folk_0", "near_folk_1", "roof_lit", "lamp", "lamp_lit", "light", "strikes", "hands", "votes", "doorway", "leaf", "tank", "sides"]
 	low_skins += ["stall", "wreck", "barrier"]
 	high_skins += ["scanner"]
 	for id in PLACES:
@@ -423,7 +432,9 @@ func _answered(move: String) -> void:
 
 # --- HEXA ------------------------------------------------------------------
 
-func shrug_off() -> bool: return last.over if last != null else armor <= 0
+func shrug_off() -> bool: return last.over if last != null else decided()
+## From the vote on nothing it does counts any more. Its last hit only goes when Switch lands.
+func decided() -> bool: return armor <= 0 or mode in ["vote", "finish", "blow", "down"] + ENDING
 func side() -> int: return boss_armor - armor
 func ending() -> bool: return mode in ENDING
 ## A screen position in the world.
@@ -468,10 +479,11 @@ func _end_intro() -> void:
 	# The round was dealt in begin_boss().
 	pause = 0.9
 	set_mode("hang")
-	game.radio.receive("hexa", CHAPTER.calls.filter(func(call: Dictionary) -> bool: return call.who == "hexa")[0].line)
 
 func draw_front() -> void: show.draw_front()
 func unmasked() -> bool: return in_boss()
+## The second form is a checkpoint of its own, just before the greeting of the first.
+func was_said(radio_call: Dictionary) -> bool: return super(radio_call) or (game.story.checkpoint > boss_section() and radio_call.has("x"))
 func hides_hud() -> bool: return in_boss() and show.hides_hud()
 func takes_jump() -> bool:
 	if not in_boss() or not show.playing(): return false
@@ -566,7 +578,7 @@ func _update_recall() -> void:
 
 func _plan() -> Dictionary: return SECOND_ROUNDS[SECOND - armor] if second else ROUNDS[side()]
 ## Each hand is shot off in turn.
-func hands() -> int: return 0 if not second or armor <= 1 else (1 if armor <= 3 else 2)
+func hands() -> int: return 0 if not second or armor <= 2 else (1 if armor <= 4 else 2)
 
 ## Two or three plain attacks and what it has taken over, in an order nobody can learn.
 ## Its very first round is plain, and a side's own move always comes last the first time.
@@ -595,7 +607,7 @@ func rest() -> void:
 	pause = SECOND_PAUSE if second else PAUSES[side()]
 	set_mode("hang")
 
-func warning_time() -> float: return lerpf(SECOND_WARNING[0], SECOND_WARNING[1], (SECOND - armor) / 4.0) if second else lerpf(WARNING[0], WARNING[1], side() / 5.0)
+func warning_time() -> float: return lerpf(SECOND_WARNING[0], SECOND_WARNING[1], (SECOND - armor) / 5.0) if second else lerpf(WARNING[0], WARNING[1], side() / 5.0)
 
 func _next() -> void:
 	if not queue.is_empty():
@@ -632,6 +644,9 @@ func _offer(chance: String) -> void:
 				obstacle["quiet"] = true
 				REDACTION.add(bars, obstacle)
 		"ribs": ribs = RIB_HITS
+		"vote":
+			game.obstacles.clear()
+			game.radio.receive("hexa", OVERRULE)
 		"hand":
 			hand_hits = HAND_HITS
 			if game.motion_enabled: game.shake = 7
@@ -736,6 +751,12 @@ func update_boss(dt: float, body: Rect2) -> void:
 			if mode_time > STRIKE + RECOVER: _guessed()
 		"vote": _count_votes()
 		"down":
+			for one in SPLIT:
+				if passed(one[1], dt):
+					game.burst(Vector2(game.x, game.y - 32), 14, COLORS[one[0]])
+					game.play_sound("phase")
+			for said in SPLIT_LINES:
+				if passed(said[0], dt): game.radio.receive(said[1], said[2], said[3])
 			if mode_time >= DOWN_TIME: begin_last()
 		"door", "again", "out": _update_door(dt)
 	if ending(): at.x -= game.SPEED * pace() * dt  # The heap lies on the roof now.
@@ -785,7 +806,7 @@ func _hand_place() -> Vector2:
 			var charge := clampf(mode_time / warning, 0, 1)
 			return Vector2(at.x - 150 + charge * 40, game.FLOOR - 100) if attack == "high" else Vector2(at.x - 190, 250 - 70 * charge)
 		"strike":
-			if strike_for > STRIKE: return Vector2(at.x - 150, game.FLOOR - 100)  # The beam comes out of the open palm.
+			if strike_for > STRIKE: return Vector2(at.x - 150, lane_rect(attack).get_center().y)  # The beam comes out of the open palm.
 			if attack == "high": return Vector2(lerpf(at.x - 110, -130, clampf(mode_time / STRIKE, 0, 1)), game.FLOOR - 100)
 			return Vector2(at.x - 190, game.FLOOR - 52)
 		"hand": return Vector2(at.x - 215, game.FLOOR - 52)
@@ -818,7 +839,7 @@ func _break_hand() -> void:
 	set_mode("hurt")
 
 func shot_at(sweep: Rect2) -> bool:
-	if not in_boss() or armor <= 0 or mode == "change": return false
+	if not in_boss() or decided() or mode == "change": return false
 	if mode == "hand" and mode_time > 0.12 and sweep.intersects(hand_rect()):
 		hand_hits -= 1
 		flash = 0.1
@@ -853,7 +874,7 @@ func _guess() -> void:
 	game.play_sound("phase")
 
 ## One of the last two surprises is in, and the other one is still to come.
-func cracked() -> bool: return surprised and armor == 1 and mode in ["guess", "answer"]
+func cracked() -> bool: return surprised and armor == LAST_GUESS and mode in ["guess", "answer"]
 
 func _guessed() -> void:
 	if guess_failed:
@@ -864,18 +885,14 @@ func _guessed() -> void:
 		pause = 0.8
 		set_mode("hang")
 		return
-	if armor == 1 and not surprised:
+	if armor == LAST_GUESS and not surprised:
 		surprised = true
 		flash = 0.12
 		game.play_sound("drone_down")
 		_guess()
 		return
 	break_armor(Vector2(world_x(at.x), at.y))
-	if armor > 0:
-		set_mode("hurt")
-		return
-	game.obstacles.clear()
-	set_mode("vote")
+	set_mode("hurt")
 
 # --- The vote --------------------------------------------------------------
 
@@ -886,8 +903,6 @@ func _count_votes() -> void:
 		votes += 1
 	if not spoke and mode_time >= LAST_WORD:
 		spoke = true
-		# It is Switch who answers, and Switch who is standing there.
-		become("switch")
 		game.radio.receive("switch", "Then you've lost. I still say no.", "angry")
 	if mode_time >= VOTE_END:
 		game.radio.clear()
@@ -968,7 +983,8 @@ func _update_door(dt: float) -> void:
 			still = 0.0 if moving() else still + dt
 			swarm = lerpf(swarm, 74.0 if standing() else swarm_from - 30.0, minf(1, dt * (1.6 if standing() else 0.5)))
 			if standing(): game.step_timer = 1
-			if still >= STILL + EASE: set_mode("out")
+			# Vesper has to be there to catch the packet, and those words end just as Switch's begin.
+			if still >= STILL + EASE and in_doorway() and game.radio.remaining <= SPEAKS: set_mode("out")
 			elif door_x - game.x < CLOSEST:
 				swapped = false
 				set_mode("again")
@@ -993,7 +1009,22 @@ func _update_door(dt: float) -> void:
 				if not passed(knock, dt): continue
 				game.play_sound("thud")
 				if game.motion_enabled: game.shake = maxf(game.shake, 3)
+			swarm = lerpf(swarm, 64.0, minf(1, dt * 1.6))
+			for lean in stand.LEANS:
+				if passed(lean, dt): _hit("slam", 8)
+			if passed(stand.BURIES, dt): game.play_sound("riser")
+			if passed(stand.BURIES + stand.FALLS * 0.8, dt): _hit("slam", 14)
+			for beat in stand.BEATS:
+				if passed(beat, dt): _hit("thud", 2)
+			if passed(stand.BURSTS, dt): _hit("boom", 22)
+			if passed(stand.VANISHES, dt): game.play_sound("drone_down")
+			if passed(stand.VANISHES + stand.LINE, dt): game.play_sound("click")
 			if mode_time >= OVER: win()
+
+func _hit(sound: String, amount: float) -> void:
+	game.play_sound(sound)
+	game.controls.rumble(amount / 60)
+	if game.motion_enabled: game.shake = maxf(game.shake, amount)
 
 ## The game fades its own music back in as soon as this stops.
 func _hush_music(level: float) -> void:
@@ -1047,15 +1078,14 @@ func lit_to() -> float:
 	if not in_boss() or mode not in ["vote", "finish", "blow", "down"] + ENDING: return LIT
 	return lerpf(LIT, 1500, clampf(votes / 7.0, 0, 1) if mode == "vote" else 1.0)
 
-## The lamps give their light to the door, the farthest first. 0 before that, 1 when all are out.
+## The lamps give their light to Switch, the farthest first. 0 before that, 1 when all are out.
 func given() -> float: return clampf((mode_time - LAMPS) / LAMPS_LAST, 0, 1) if mode == "out" and game.state != "story_scene" else 0.0
-func door_at() -> float: return door_x - game.x + game.view_x
-## How far from the door it is still light.
+## How far from Switch it is still light.
 func light_reach() -> float: return 5000.0 if given() <= 0 else ceilf(760 * (1 - given()) / 40) * 40
 ## 1 while the lights are on. Switch turns them out at the very end.
 func power() -> float: return 1.0 if given() < 1 else 0.0
 ## When the lamp at this place on the screen gives up its light.
-func lamp_out(x: float) -> float: return LAMPS + LAMPS_LAST * clampf(1 - absf(x + 45 - door_at()) / 760, 0, 1)
+func lamp_out(x: float) -> float: return LAMPS + LAMPS_LAST * clampf(1 - absf(x + 45 - game.view_x) / 760, 0, 1)
 
 ## Draws a tiling light layer up to the edge of the light, fading in four hard steps.
 func _draw_lit(texture: Texture2D, offset: float, y: float, size: Vector2, from: float, to: float) -> void:
@@ -1063,8 +1093,8 @@ func _draw_lit(texture: Texture2D, offset: float, y: float, size: Vector2, from:
 	var strength := power()
 	if strength <= 0: return
 	if given() > 0:
-		from = maxf(from, door_at() - light_reach())
-		to = minf(to, door_at() + light_reach())
+		from = maxf(from, game.view_x - light_reach())
+		to = minf(to, game.view_x + light_reach())
 	var scale := texture.get_width() / size.x
 	for strip in [[-20.0, edge - 160, 1.0], [edge - 160, edge - 120, 0.8], [edge - 120, edge - 80, 0.6], [edge - 80, edge - 40, 0.4], [edge - 40, edge, 0.2]]:
 		var left := maxf(from, strip[0])
@@ -1083,6 +1113,8 @@ func draw_back(camera: float) -> void:
 		if layer[0] == "near": life.draw_middle(camera)
 		for copy in 2: game.draw_texture_rect(sprites[layer[0]], Rect2(roundf(copy * 1280.0 - offset), 0, 1280, 540), false)
 		_draw_lit(sprites[layer[0] + "_lit"], roundf(offset), 0, Vector2(1280, 540), 0, 1280)
+		# Whoever was taken stands at the windows as the light comes back, and some wave.
+		if layer[0] == "near": _draw_lit(sprites["near_folk_%d" % (posmod(int(game.clock * 2.5), 2) if game.motion_enabled else 0)], roundf(offset), 0, Vector2(1280, 540), 0, 1280)
 		if layer[0] == "far" and power() > 0: life.draw_far(camera)
 		if layer[0] == "near" and power() > 0: life.draw_near(camera)
 	if in_boss() and mode in ["vote", "finish", "blow"] and game.state != "story_scene": _draw_votes()
@@ -1227,7 +1259,6 @@ func _lamp_place(n: int) -> float:
 	return -1.0
 
 func draw_extra(camera: float) -> void:
-	if (last != null and wire_from > 0) or (in_boss() and ending()): _draw_wire(camera)
 	var edge := lit_to()
 	var n := floori((camera - 160) / LAMP_EVERY)
 	while n * LAMP_EVERY - camera < 1340:
@@ -1239,7 +1270,7 @@ func draw_extra(camera: float) -> void:
 		var age := (edge - 20 - x) / 345.0
 		var on := age > 0
 		if on and game.motion_enabled and age < 0.28: on = int(age * 28) % 3 != 1  # It stutters awake.
-		# In the end they go out one by one, and their light runs to the door.
+		# In the end they go out one by one, and their light runs to Switch.
 		if mode == "out" and game.state != "story_scene" and mode_time >= lamp_out(x): on = false
 		game.draw_texture(sprites.lamp_lit if on else sprites.lamp, Vector2(x, game.FLOOR - 232))
 		if not on: continue
@@ -1270,6 +1301,35 @@ func _strip(kind: int, lane: String, from: float, to: float, fade: float, above:
 		x -= wide
 	if game.controls.contrast: game.draw_rect(Rect2(from, y, to - from, tall), Color.WHITE, false, 3)
 
+## Everything but the long beam.
+func _draw_strike() -> void:
+	var out := clampf(mode_time / 0.07, 0.3, 1)
+	var fade := clampf((strike_for + RECOVER - mode_time) / RECOVER, 0, 1)
+	if second:
+		if hands() == 0 or attack == "low": _tiles(attack, minf(300, lerpf(at.x - 180, 0, out)), at.x - 10 if hands() == 0 else hand.x + 20, fade)
+	elif side() == 0:
+		_strip(0, attack, 0, maxf(390, 520 * out), fade)
+		_arm_end(maxf(390, 520 * out), fade)
+	else: _strip(side(), attack, minf(300, lerpf(at.x - 130, 0, out)), at.x - 80, fade)
+
+## The claw's arm ends in a bolt with a light on it.
+func _arm_end(x: float, fade: float) -> void:
+	var y: float = game.FLOOR - (HEAD_ROOM + 29 if attack == "high" else 16.0)
+	for plate in [[15.0, Color("150b1f")], [13.0, Color("4e5d7b")], [8.0, Color("1b2135")], [5.0, DANGER]]: moves._hexagon(Vector2(x, y), plate[0], Color(plate[1], fade))
+
+## Where the long beam comes from: WARDEN's open ribs, later the palm of the hand, and the core once both hands are gone.
+func beam_from() -> Vector2:
+	if not second: return at + Vector2(-93, 147)
+	return hand + Vector2(-14, 0) if hands() > 0 else at + (Vector2(8, 8) if mode == "warn" else Vector2(-56, 24))
+
+## Its own tiles in a row. Both ends are whole ones that get smaller.
+func _tiles(lane: String, from: float, to: float, fade: float, above: float = 0.0) -> void:
+	from = to - ceilf((to - from) / 32) * 32
+	_strip(6, lane, from, to, fade, above)
+	var y: float = game.FLOOR - (HEAD_ROOM + 29 if lane == "high" else 16.0) - above
+	for k in 3:
+		for end in [Vector2(to + 10 + k * 20, y), Vector2(from - 10 - k * 20, y)]: FRAGMENTS.hold(game, end + Vector2(0, (12 if k % 2 else -12) if lane == "high" else 0), k + 1, 0.0, Color(1.3, 1.1, 1.2, fade), 0.9 - k * 0.22)
+
 func _sprite(move: String, frame: float, tint: Color = Color.WHITE) -> void:
 	draw_cell(SECOND_SHEET if second else HEXA_SHEET, CELL, MOVES[move][0], maxi(0, int(frame)) % MOVES[move][1], at, tint)
 
@@ -1291,17 +1351,20 @@ func _lunge(charge: float) -> float:
 func _draw_sides() -> void:
 	var pulse: float = 1.25 + 0.25 * sin(game.clock * 9) if game.motion_enabled else 1.4
 	for k in 6:
-		if k > side(): continue
+		# WARDEN's ribs open for the long beam, whoever's turn it is.
+		if k > side() and not (k == 5 and strike_for > STRIKE and mode in ["warn", "strike"]): continue
 		var gone := k < side()
 		if k == 5 and mode == "ribs": draw_cell(sprites.sides, CELL, 0, 6, at, Color(1.8, 1.8, 1.8) if flash > 0 else Color.WHITE)
+		elif k == 5 and strike_for > STRIKE and mode in ["warn", "strike"]: draw_cell(sprites.sides, CELL, 0, 6, at)
 		else: draw_cell(sprites.sides, CELL, 1 if gone else 0, k, at, Color.WHITE if gone else Color(pulse, pulse, pulse))
 
 func draw_boss(camera: float) -> void:
-	if shift > 0: _draw_shift()
+	if shift > 0 and last == null: _draw_shift()
 	if not in_boss() or mode == "away": return
 	if ending():
 		_draw_ending(camera)
 		return
+	if mode == "down": _draw_split()
 	if mode in ["blow", "down"]: return  # hexa_show.gd draws what is left of it.
 	if mode == "change" and not second:
 		_draw_change()
@@ -1314,6 +1377,9 @@ func draw_boss(camera: float) -> void:
 	if mode == "hook": _draw_jib(camera)
 	if mode == "deep": _draw_deep()
 	if hands() > 1: _draw_hand(at + Vector2(118, -14), at + Vector2(196, 64) + _far_hand(wind), _idle_pose(1.3), Color("8d86bd"))
+	# What crosses the lane comes out from behind it, so that no end of it hangs in the air.
+	if mode == "strike" and strike_for <= STRIKE: _draw_strike()
+	if mode in ["guess", "answer"]: _draw_guess()
 	match mode:
 		# Quick into the wind-up, then it hangs there.
 		"warn": _sprite("attack", ease(wind, 0.5) * 5.99)
@@ -1338,17 +1404,14 @@ func draw_boss(camera: float) -> void:
 			if side() == 0 and not second:
 				draw_lane(attack, camera, -340, 330, charge)
 				_strip(0, attack, 0, 30 + 90 * charge, 1)
+				_arm_end(30 + 90 * charge, 1)
 			else: draw_lane(attack, camera, -200, at.x - 140 - 340, charge)
+			if strike_for > STRIKE: moves.draw_charge(beam_from(), charge)
 		"strike":
-			var out := clampf(mode_time / 0.07, 0.3, 1)
-			var fade := clampf((strike_for + RECOVER - mode_time) / RECOVER, 0, 1)
-			# It hurts from the first moment, so it is at the runner in the first picture.
-			if strike_for > STRIKE: _strip(5, attack, minf(300, lerpf(at.x - 190, 0, out)), at.x - 190, fade)
-			elif second:
-				if hands() == 0 or attack == "low": _strip(6, attack, minf(300, lerpf(at.x - 180, 0, out)), at.x - 180, fade)
-			elif side() == 0: _strip(0, attack, 0, maxf(390, 520 * out), fade)
-			else: _strip(side(), attack, minf(300, lerpf(at.x - 130, 0, out)), at.x - 130, fade)
-		"guess", "answer": _draw_guess()
+			if strike_for > STRIKE:
+				var lane := lane_rect(attack)
+				# It hurts from the first moment, so it is at the runner in the first picture.
+				moves.draw_beam(beam_from(), lane.get_center().y, lane.size.y / 2, minf(300, lerpf(beam_from().x, -40, clampf(mode_time / 0.07, 0.3, 1))), clampf((strike_for + RECOVER - mode_time) / RECOVER, 0, 1))
 		"tank": _draw_tank(camera)
 		"hand":
 			game.markers.target(hand - Vector2(0, 86))
@@ -1505,7 +1568,7 @@ func guess_rect(lane: String) -> Rect2:
 
 func _draw_guess() -> void:
 	var from := 110.0
-	var to := at.x - 140
+	var to := at.x - (140 if attack == "high" else 60)
 	var t := clampf(mode_time / GUESS, 0, 1)
 	var safe := "high" if attack == "low" else "low"
 	var mint: Color = Color.WHITE if game.controls.contrast else game.MINT
@@ -1523,7 +1586,7 @@ func _draw_guess() -> void:
 		if not real: game.markers.chevron(Vector2(424, area.get_center().y + (-4 if lane == "high" else 4)), Vector2.UP if lane == "high" else Vector2.DOWN, mint)
 	if mode == "guess": _draw_memory(Vector2(560, game.FLOOR), t)
 	if mode == "answer":
-		for level in (3 if attack == "high" else 1): _strip(6, attack, lerpf(to, 0, clampf(mode_time / 0.07, 0.3, 1)), to, clampf((STRIKE + RECOVER - mode_time) / RECOVER, 0, 1), level * 58.0)
+		for level in (3 if attack == "high" else 1): _tiles(attack, minf(300, lerpf(to, 0, clampf(mode_time / 0.07, 0.3, 1))), at.x - (10 if attack == "high" else 60), clampf((STRIKE + RECOVER - mode_time) / RECOVER, 0, 1), level * 58.0)
 
 ## The runner's own last move, played back in the lane it is about to hit.
 func _draw_memory(foot: Vector2, t: float) -> void:
@@ -1569,29 +1632,22 @@ func knock() -> float:
 		if mode == "out" and mode_time >= at_time: hit = exp(-(mode_time - at_time) * 8)
 	return hit
 
-## What Switch does while standing: [move, frame].
-func switch_pose() -> Array:
-	var hold := 2 + (int(game.clock * 5) % 4 if game.motion_enabled else 0)
-	if mode == "out" and mode_time >= CLOSES and mode_time < CLOSES + CLOSE + 0.5: return ["reach", hold]
-	if mode == "out" and mode_time >= RAISE and mode_time < CLOSES: return ["raise", mini(hold, int((mode_time - RAISE) * 9))]
-	return ["idle", int(game.clock * 5) % 6 if game.motion_enabled else 0]
-
 func _draw_ending(camera: float) -> void:
 	if at.x > -200: _sprite("collapse", 11, Color("8d86bd"))
 	# The street goes dark first. The door only shines brighter for it.
 	if given() > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, ceilf(4 * given()) / 10))
 	_draw_doorway(door_x - camera)
-	_draw_crack()
-	_draw_swarm()
-	if mode == "out": _draw_gift(camera)
-	var dark := 0.0
-	if mode == "again": dark = 1.0 - absf(mode_time / AGAIN * 2 - 1)
-	if mode == "out": dark = ceilf(8 * closed() * closed()) / 10
-	if game.controls.contrast and mode == "out": dark = minf(dark, 0.6)
-	if dark > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, dark))
 	if mode == "out":
+		# Once the door is shut there is only the light Switch makes.
+		var dark := ceilf(5 * closed() * closed()) / 10
+		if game.controls.contrast: dark *= 0.5
+		if dark > 0: game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, dark))
 		_draw_seam(door_x - camera)
-		_draw_spark(camera)
+	stand.draw_swarm()
+	if mode == "out":
+		_draw_gift(camera)
+		_draw_throw(door_x - camera)
+	if mode == "again": game.draw_rect(Rect2(-20, -20, 1320, 760), Color(0.008, 0.01, 0.03, 1.0 - absf(mode_time / AGAIN * 2 - 1)))
 	var shown := clampf((game.x - scene_x) / 345.0 / 0.6, 0, 1) if mode == "door" else clampf(1 - mode_time / 0.4, 0, 1)
 	if shown > 0:
 		var words := "You don't have to run."
@@ -1640,6 +1696,27 @@ func _draw_crew(id: String, px: float, move: String, frame: int, face: int, near
 	var tint := Color(0.05, 0.05, 0.12) if shape_only else Color.WHITE.lerp(Color(0.78, 0.7, 0.66), near)
 	_draw_one(art.SHEETS[id], Vector2(px, game.FLOOR), art.region(move, frame), tint, face, 1.0, maxf(near, 0.35 if shape_only else 0.0))
 
+## Out of Switch, as bands of their own colour, until each of them is there and runs on their own feet.
+func _draw_split() -> void:
+	var art: Object = game.runner_art
+	for k in SPLIT.size():
+		var one: Array = SPLIT[k]
+		var age: float = mode_time - one[1]
+		if age < 0: continue
+		var id: String = one[0]
+		var part := 1 - pow(1 - clampf(age / COMES_OUT, 0, 1), 3)
+		var ahead := maxf(0, mode_time - RUN_AHEAD - (268.0 - one[2]) * 0.0016)
+		var foot := Vector2(game.view_x + one[2] * part + 420 * ahead * ahead, lerpf(game.y, game.FLOOR, part))
+		if foot.x > 1340: continue
+		var area: Rect2 = art.region("run", art.run_frame(game.clock * (0.94 + k % 3 * 0.05) + k * 0.17) if game.motion_enabled else k)
+		if age < COMES_OUT:
+			if game.motion_enabled:
+				for echo in range(3, 0, -1): art.glitch(game, art.SHEETS[id], foot.lerp(Vector2(game.view_x, game.y), echo * 0.28).round(), area, Color(COLORS[id], 0.5 - echo * 0.12), game.clock + echo)
+			art.glitch(game, art.SHEETS[id], foot.round(), area, Color(COLORS[id].lerp(Color.WHITE, part), 0.4 + 0.6 * part), game.clock if game.motion_enabled else 0.0)
+		else:
+			var fresh := clampf(1 - (age - COMES_OUT) / 0.25, 0, 1)
+			_draw_one(art.SHEETS[id], foot, area, Color.WHITE.lerp(Color(2.4, 2.4, 2.4), fresh), 1, 1.0, 0.0)
+
 ## They run for the door. Vesper is last, turns round in the doorway and holds out a hand.
 func _draw_six(px: float) -> void:
 	for k in CREW.size():
@@ -1665,11 +1742,50 @@ func _draw_one(sheet: Texture2D, foot: Vector2, area: Rect2, tint: Color, face: 
 	for edge in edges: game.draw_texture_rect_region(sheet, Rect2(place.position + edge, place.size), area, Color(9, 9, 9, alpha) if game.controls.contrast else Color(9, 6.5, 2.6, 0.9 * alpha * glow))
 	game.draw_texture_rect_region(sheet, place, area, Color(tint, alpha))
 
-## The lamps' light runs along the roof into the door, and Switch's hand closes it.
+## Who has the packet: whoever runs the leg, and at the door still Switch, who throws it to Vesper.
+const THROWS := 0.35
+const CATCHES := 0.95
+const CASE := preload("res://global/assets/effects/packet.png")
+func holds_packet() -> bool: return last != null or mode in ["door", "again"] or (mode == "out" and mode_time < THROWS)
+
+## The place of the front hand in a pose, from the feet.
+func hand_in(chosen: Array) -> Vector2:
+	var art: Object = game.runner_art
+	match chosen[0]:
+		"run": return art.CARRY_RUN[posmod(chosen[1], art.CARRY_RUN.size())]
+		"run_shoot": return Vector2(-8, -30)  # The other hand has the gun.
+		"jump_shoot": return Vector2(-12, -36)
+		"slide": return Vector2(-16, -24)
+		"swing": return Vector2(2, -26)
+		"defeat": return Vector2(20, -20)
+	if mode == "out" and mode_time < THROWS: return art.CARRY.idle.lerp(art.CARRY.reach, mode_time / THROWS)
+	return art.CARRY.get(chosen[0], Vector2(12, -34))
+
+func draw_packet(hand_at: Vector2, alpha: float = 1.0) -> void:
+	# A new hand has just taken it.
+	if shift > 0 and game.motion_enabled: hand_at.y -= sin((1 - shift / SHIFT) * PI) * 34
+	var loop := hand_at.round()
+	for ring in 3: game.draw_circle(loop + Vector2(0, 8), 5 + ring * 4, Color(GOLD, 0.1 * alpha))
+	if game.controls.contrast: game.draw_rect(Rect2(loop - Vector2(14, 5), Vector2(28, 25)), Color(1, 1, 1, alpha))
+	game.draw_texture_rect_region(CASE, Rect2(loop - Vector2(16, 3), Vector2(32, 22)), Rect2(0, 0, 32, 22), Color(1, 1, 1, alpha))
+
+func _draw_throw(px: float) -> void:
+	if mode_time < THROWS or mode_time >= THROUGH: return
+	var gone := clampf((mode_time - PUSH) / (THROUGH - PUSH), 0, 1)
+	var to := Vector2(px + 4 + 16 * gone - 26, game.FLOOR - 48)
+	var part := clampf((mode_time - THROWS) / (CATCHES - THROWS), 0, 1)
+	var from := Vector2(game.view_x, game.y) + hand_in(["reach", 5])
+	draw_packet(from.lerp(to, part) - Vector2(0, sin(part * PI) * 70), 1 - gone * gone)
+
+## The lamps' light runs along the roof to Switch, one hand passes it on to the door, and closes it.
 func _draw_gift(camera: float) -> void:
 	var px := door_x - camera
-	var hand_at := Vector2(game.view_x, game.y) + (Vector2(20, -65) if mode_time < CLOSES else Vector2(28, -48))
-	if mode_time > RAISE + 0.3 and mode_time < CLOSES + CLOSE + 0.3:
+	var hand_at := Vector2(game.view_x + 28, game.FLOOR - 48)
+	if mode_time > PUSH - 0.15 and mode_time < CLOSES + CLOSE + 0.2:
+		var there := clampf((mode_time - PUSH + 0.15) / 0.3, 0, 1)
+		var left := clampf((mode_time - PUSH - 0.35) / 0.4, 0, 1)
+		var from := lerpf(hand_at.x, px, left)
+		for glow in [[12.0, 0.2], [6.0, 0.5], [2.0, 1.0]]: game.draw_rect(Rect2(from, hand_at.y - glow[0], maxf(0, lerpf(hand_at.x, px, there) - from), glow[0] * 2), Color(PALE, glow[1]))
 		for ring in 3: game.draw_circle(hand_at, 5 + ring * 6, Color(GOLD, 0.16))
 	var n := floori((camera - 160) / LAMP_EVERY)
 	while n * LAMP_EVERY - camera < 1340:
@@ -1679,12 +1795,12 @@ func _draw_gift(camera: float) -> void:
 		if age < 0 or age > 1.2: continue
 		var part := clampf(age, 0, 1)
 		var fade := clampf((1.2 - age) / 0.2, 0, 1)
-		var tip := lerpf(x, px, part * part * (3 - 2 * part))
+		var tip := lerpf(x, game.view_x, part * part * (3 - 2 * part))
 		# All of it goes in. Nothing stays lying across the frame.
 		var end := clampf((age - 0.3) / 0.8, 0, 1)
-		var tail := lerpf(x, px, end * end * (3 - 2 * end))
+		var tail := lerpf(x, game.view_x, end * end * (3 - 2 * end))
 		if not game.motion_enabled:
-			tip = px
+			tip = game.view_x
 			tail = x
 			fade *= 0.6
 		for glow in [[16.0, 0.18], [8.0, 0.45], [3.0, 1.0]]:
@@ -1697,43 +1813,11 @@ func _draw_gift(camera: float) -> void:
 			game.draw_line(hand_at, leaf, Color(GOLD, 0.35), 5)
 			game.draw_line(hand_at, leaf, Color(PALE, 0.9), 2)
 
-## The other side. It opens under the pieces and takes them.
-func _draw_crack() -> void:
-	if mode != "out" or mode_time < CRACKS: return
-	var wide := clampf((mode_time - CRACKS) / 0.7, 0, 1) * clampf((7.6 - mode_time) / 0.6, 0, 1)
-	if wide <= 0: return
-	var top := PackedVector2Array()
-	var low := PackedVector2Array()
-	for i in 18:
-		var x := -20 + i * 19.0
-		var part := sin(PI * clampf((x + 120) / 430, 0, 1)) * wide
-		top.append(Vector2(x, game.FLOOR + 1 - (i * 7) % 3 * wide))
-		low.append(Vector2(x, game.FLOOR + 2 + (9 + (i * 5) % 7) * part))
-	var edge := low.duplicate()
-	low.reverse()
-	var shape_points := top + low
-	game.draw_colored_polygon(shape_points, Color("010105"))
-	game.draw_polyline(edge, Color.WHITE if game.controls.contrast else Color("6d5fb0", 0.8), 1)
-
-const WIRE_UP := 224.0
-func _wire_y(world: float) -> float:
-	var part := fposmod(world - 135, LAMP_EVERY) / LAMP_EVERY
-	return game.FLOOR - WIRE_UP + 26 * 4 * part * (1 - part)
-
-## A cable from lamp to lamp.
-func _draw_wire(camera: float) -> void:
-	var points := PackedVector2Array()
-	var first := (floorf((wire_from - 135) / LAMP_EVERY) + 1) * LAMP_EVERY + 135 - camera
-	for i in 66:
-		var x := maxf(i * 20 - 10, first)
-		if x <= 1310 and (points.is_empty() or x > points[-1].x): points.append(Vector2(x, _wire_y(x + camera)))
-	if points.size() > 1: game.draw_polyline(points, Color("39406b"), 2)
-
 ## A line of light between the leaves, and what beats against it.
 func _draw_seam(px: float) -> void:
 	if closed() < 1: return
 	var hit := knock()
-	var alpha := (0.4 + 0.6 * hit) * clampf((FADES + 0.2 - mode_time) / 0.5, 0, 1)
+	var alpha := 0.4 + 0.6 * hit if mode_time < stand.BURIES else hit
 	if alpha <= 0: return
 	var wide := 2 + roundf(4 * hit)
 	game.draw_rect(Rect2(px - wide / 2, game.FLOOR - 180, wide, 180), Color(GOLD, alpha))
@@ -1743,32 +1827,6 @@ func _draw_seam(px: float) -> void:
 		for ring in 2:
 			var out := 16.0 + ring * 13 + (10 * (1 - hit) if game.motion_enabled else 0.0)
 			game.draw_arc(Vector2(px, game.FLOOR - 74), out, (0.0 if side > 0 else PI) - 0.6, (0.0 if side > 0 else PI) + 0.6, 9, Color(PALE, hit * (0.8 - ring * 0.3)), 3)
-
-## Something small gets out along the wire. Nobody says anything about it.
-func _draw_spark(camera: float) -> void:
-	var part := (mode_time - SPARK) / SPARK_LAST
-	if part < 0 or part > 1: return
-	if not game.motion_enabled: part = floorf(part * 4) / 4 + 0.12
-	var from := Vector2(game.view_x + 4, game.y - 40)
-	var up := Vector2(game.view_x + 40, _wire_y(camera + game.view_x + 40))
-	var trail := PackedVector2Array()
-	for i in 9:
-		var p := part - i * 0.012
-		if p < 0: break
-		if p < 0.18: trail.append(from.lerp(up, p / 0.18) + Vector2((i % 3 - 1) * 4, 0))
-		else:
-			var x := lerpf(up.x, 1330, (p - 0.18) / 0.82)
-			trail.append(Vector2(x, _wire_y(camera + x) + (i % 3 - 1) * 2))
-	if trail.size() > 1: game.draw_polyline(trail, Color("ff8fc8", 0.8), 2)
-	for ring in 2: game.draw_circle(trail[0], 4 + ring * 5, Color(PALE, 0.22))
-	game.draw_rect(Rect2(trail[0] - Vector2(2, 2), Vector2(4, 4)), Color("fff6e0"))
-
-## HEXA's tiles roll along the roof after Switch in one wave, until the ground opens under them.
-func _draw_swarm() -> void:
-	# It comes in as high as it was during the relay, and settles.
-	var settled := clampf(since / 1.5, 0, 1) if door_said.is_empty() else 1.0
-	var falls := mode_time - CRACKS - 0.4 if mode == "out" else -1.0
-	FRAGMENTS.pour(game, 340 - swarm, game.FLOOR, game.clock if game.motion_enabled else 0.0, lerpf(0.58, 0.34, settled), lerpf(200, 118, settled), falls)
 
 ## Draws the borrowed runners. In the dark each one gets a thin edge of light, and
 ## Switch can stand still, which no runner in this game has ever done.
@@ -1786,16 +1844,14 @@ class Borrowed extends "res://global/runner_art.gd":
 			var chosen := pose(g, action, progress)
 			if id != "switch": _rim(g, id, pos, region(chosen[0], chosen[1]), 0.5 if g.entangled_time <= 0 else 0.2)
 			super(g, id, pos, action, progress)
+			if level.holds_packet(): level.draw_packet(pos + level.hand_in(chosen), 0.55 if g.entangled_time > 0 else 1.0)
 			return
-		var chosen: Array = level.switch_pose()
+		if level.stand.draws_switch(): return
+		var chosen: Array = level.stand.pose()
 		var area := region(chosen[0], chosen[1])
-		var tint := Color.WHITE.lerp(Color("8d95c8"), level.closed())
-		if level.mode == "out": tint.a = clampf(1 - (level.mode_time - level.FADES) / 0.4, 0, 1)
-		if tint.a <= 0: return
-		if id == "switch": glitch(g, SHEETS[id], pos.round(), area, tint, g.clock if g.motion_enabled else 0.0)
-		else:
-			_rim(g, id, pos, area, 0.5)
-			g.draw_texture_rect_region(SHEETS[id], Rect2(pos.round() - FEET, CELL), area, tint)
+		pos.x += level.stand.shoved()
+		glitch(g, SHEETS.switch, pos.round(), area, Color.WHITE.lerp(Color("8d95c8"), level.closed() * 0.6), g.clock if g.motion_enabled else 0.0, chosen[2])
+		if level.holds_packet(): level.draw_packet(pos + level.hand_in(chosen) * Vector2(chosen[2], 1))
 
 	func _rim(g: Node2D, id: String, pos: Vector2, area: Rect2, strength: float) -> void:
 		for step in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1)]:

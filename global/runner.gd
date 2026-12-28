@@ -27,6 +27,8 @@ var level = preload("res://global/level_run.gd").new(self)
 var radio = preload("res://global/mission_radio.gd").new(self)
 var parkour = preload("res://global/parkour.gd").new(self)
 var grapple = preload("res://global/grapple.gd").new(self)
+## Whether the key for it is down, for whatever else a cable can pull.
+var grapple_held := false
 var crossings = preload("res://global/sky_crossings.gd").new(self)
 var hud = preload("res://global/run_hud.gd").new(self)
 var view = preload("res://global/run_view.gd").new(self)
@@ -748,6 +750,7 @@ func smash(obstacle: Dictionary) -> void:
 
 func simulate(dt: float, holding_slide: bool, holding_jump: bool = false, variable_jump: bool = false, holding_grapple: bool = false) -> void:
 	if state not in STATE.ACTIVE: return
+	grapple_held = holding_grapple
 	# Input grace, Flow, Entanglement and messages last the same real time at any tempo.
 	var real_dt := dt / tempo
 	radio.advance(real_dt)

@@ -37,6 +37,7 @@ const FEINT := 0.55
 const AFTER_FEINT := 0.8
 const STRIKE := 0.25
 const AHEAD := 610.0
+const LEANS_IN := 520.0
 ## How long the tank hangs there, or the door stands open. Three hits need longer than one.
 const CHANCES := [2.5, 2.2, 2.0, 2.5, 2.4]
 const CORE_HITS := 3
@@ -48,8 +49,6 @@ const GOES_OUT := 2.4
 ## How long the last of the steam takes to tear apart.
 const VAPOR := 0.6
 const SCRAP := Vector2(70, 164)
-## Shots only count against things the player can see coming.
-const IN_SIGHT := 900.0
 const EMBER := Color("ff9a2a")
 const COLD := Color("85777a")
 
@@ -69,9 +68,9 @@ const CHAPTER := {
 	],
 	"calls": [
 		{"x": 130, "who": "cinder", "line": "Morning, crushers! Don't mind them,\nthey're only grumpy when they're awake!"},
-		{"x": 4500, "who": "cinder", "line": "Scrap walls! One round each!\nGo on, don't be shy!"},
+		{"x": 4500, "who": "cinder", "line": "Scrap walls! Give 'em one round each!\nThese arms hate distance, so get CLOSE!"},
 		{"x": 9300, "who": "cinder", "line": "That belt's tonight's batch! Grab\nwhat you can reach, go go GO!"},
-		{"x": 17900, "who": "unknown", "mood": "panicked", "line": "...slowed the next cr-crusher down\ndon't thank me. don't st— stop"},
+		{"x": 17640, "who": "unknown", "mood": "panicked", "line": "...slowed the next cr-crusher down\ndon't thank me. don't st— stop"},
 		{"x": 20900, "who": "cinder", "mood": "surprised", "line": "WHOA! Somebody just saved my skin!\nDispatch, was that you?!"},
 		{"x": 23500, "who": "dispatch", "line": "No. The same voice as in the ward.\nIt keeps helping us. Why?"},
 		{"x": 33060, "who": "cinder", "line": "Three tanks keep it cool, yeah?\nLet's see the big lad SWEAT!"},
@@ -201,7 +200,7 @@ func configure() -> void:
 	pad_sprite = "bellows"
 	tower_sprite = "chimney"
 	snare_skin = "slag"
-	extra_sprites = ["scrap", "rubble", "tank", "melt", "flame", "puff", "slab_hot", "sheet_hot", "overhead", "column", "scrapwave", "lift", "lift_arrow", "lift_wheel", "lift_chain", "lift_weight"]
+	extra_sprites = ["scrap", "rubble", "tank", "melt", "flame", "puff", "slab_hot", "sheet_hot", "overhead", "column", "scrapwave", "belt", "feed", "lift", "lift_arrow", "lift_wheel", "lift_chain", "lift_weight"]
 	alive = {
 		"ingots": [["glow", Rect2(17, 9, 14, 4), Color(1, 0.75, 0.3, 0.6), 1.9], ["puff", Vector2(24, 3), Color(0.75, 0.6, 0.55, 0.35), 18.0, 1.8]],
 		"valve": [["puff", Vector2(3, 34), Color(1, 0.9, 0.8, 0.5), 20.0, 1.2], ["blink", Rect2(33, 33, 3, 3), Color("ff5a2a"), 1.1]],
@@ -249,7 +248,10 @@ func break_wall(wall: Dictionary) -> void:
 	game.play_sound("drone_down")
 	for part in 3: game.burst(Vector2(wall.x + 35, game.FLOOR - 30 - part * 45), 9, [AMBER, Color("a64d24"), Color("82634f")][part])
 
-func update_extra(_dt: float, body: Rect2) -> void:
+func update_extra(dt: float, body: Rect2) -> void:
+	if game.motion_enabled and game.x > CAUGHT - 700 and game.x < CAUGHT:
+		var beat: float = fposmod((game.x - CAUGHT) / 345.0 / POUND, 1.0)
+		if beat >= 0.2 and beat - dt / POUND < 0.2: game.play_sound("thud")
 	for wall in barricades:
 		if wall.broken or game.entangled_time > 0 or not body.intersects(scrap_rect(wall)): continue
 		break_wall(wall)
@@ -258,7 +260,7 @@ func update_extra(_dt: float, body: Rect2) -> void:
 
 func shot_at(sweep: Rect2) -> bool:
 	for wall in barricades:
-		if not wall.broken and wall.x - game.x < IN_SIGHT and sweep.intersects(scrap_rect(wall)):
+		if not wall.broken and sweep.intersects(scrap_rect(wall)):
 			break_wall(wall)
 			return true
 	if not in_boss() or mode in ["away", "down"]: return false
@@ -422,7 +424,8 @@ func update_boss(dt: float, body: Rect2) -> void:
 	if not flung.is_empty():
 		flung.t += dt
 		if flung.t >= FLIES: _splashed()
-	var want := AHEAD
+	# Once its fire is the target it leans in, near enough for a shotgun.
+	var want := LEANS_IN if mode in ["intake", "open"] or (mode == "hot" and cracked()) else AHEAD
 	match mode:
 		"walk":
 			if mode_time >= wait and flung.is_empty(): _next()
@@ -635,7 +638,8 @@ func draw_extra(camera: float) -> void:
 			continue
 		if game.controls.contrast: game.draw_rect(Rect2(px - 4, game.FLOOR - SCRAP.y - 4, SCRAP.x + 8, SCRAP.y + 4), Color.WHITE)
 		LIVELY.draw(game, sprites.scrap, Vector2(px, game.FLOOR - SCRAP.y), 0.0, alive.scrap, wall.x)
-		if wall.x > game.x: game.markers.target(Vector2(px + 35, game.FLOOR - SCRAP.y - 24))
+		# Marked as soon as the shotgun gets that far.
+		if wall.x > game.x and game.gunplay.reaches(wall.x): game.markers.target(Vector2(px + 35, game.FLOOR - SCRAP.y - 24))
 
 ## For the cutscenes: the sheet and the row of a pose.
 func scene_move(move: String) -> Array:
@@ -769,7 +773,78 @@ func _draw_vapor(camera: float) -> void:
 	if game.controls.contrast and after <= 0: _white_box("high", from.x)
 
 ## A casting on its way: how hot it is, and what it can still be done about.
+# --- The press Switch holds up -----------------------------------------------
+
+## Which one it is, and how far Cinder has come when the voice catches it. Until then it pounds.
+const STALLED := 18200.0
+const CAUGHT := 17640.0
+const POUND := 0.7
+## Where the foot of it is, measured from where every other press waits. Down is positive.
+func stall_drop() -> float:
+	if not game.motion_enabled: return 0.0
+	var since: float = (game.x - CAUGHT) / 345.0
+	if since < 0:
+		var part := fposmod(since / POUND, 1.0)
+		if part < 0.2: return lerpf(-60, 46, part * part * 25)
+		return 46.0 if part < 0.4 else lerpf(46, -60, (part - 0.4) / 0.6)
+	# It wants to come down like before, and gets there in jerks. There it stays, shivering.
+	if since < 0.9: return lerpf(-60, 0, floorf(since / 0.9 * 7) / 7)
+	return -float(posmod(int(game.clock * 24), 3)) if fposmod(game.clock, 0.7) < 0.35 else 0.0
+
+func _draw_stalled(obstacle: Dictionary, ox: float) -> void:
+	var foot: float = game.FLOOR - HEAD_ROOM + stall_drop()
+	var caught: bool = game.x >= CAUGHT
+	game.draw_texture(sprites.gantry, Vector2(ox - 28, game.FLOOR - 216))
+	if game.controls.contrast: game.draw_rect(Rect2(ox, foot - 126, 94, 126).grow(4), Color.WHITE)
+	for rod in [17, 69]:
+		game.draw_rect(Rect2(ox + rod, game.FLOOR - 200, 8, maxf(0, foot - 120 - game.FLOOR + 200)), Color("0d0708"))
+		game.draw_rect(Rect2(ox + rod + 1, game.FLOOR - 200, 6, maxf(0, foot - 120 - game.FLOOR + 200)), Color("b08f78"))
+	var top := maxf(foot - 126, game.FLOOR - 200)
+	game.draw_texture_rect_region(sprites.crusher, Rect2(ox, top, 94, foot - top), Rect2(0, 166 - (foot - top), 94, foot - top))
+	if caught:
+		# The Governor's light is out, and somebody else's static runs over the iron.
+		var eye := Vector2(ox + 47, foot - 56)
+		var sides := PackedVector2Array()
+		for k in 6: sides.append(eye + Vector2.from_angle(k * PI / 3 + PI / 6) * 17)
+		game.draw_colored_polygon(sides, Color("1a0d14"))
+		var tick := int(game.clock * 14) if game.motion_enabled else 3
+		for k in 7:
+			var roll := posmod(hash(tick * 389 + k * 71), 997)
+			game.draw_rect(Rect2(ox + roll % 78, foot - 118 + (roll * 7) % 112, 8 + roll % 22, 3), Color([Color("ff8fc8"), Color("3ef4f2"), Color("ffd3ef")][k % 3], 0.9))
+	game.markers.chevron(Vector2(ox + 47, game.FLOOR - 14), Vector2.DOWN, AMBER)
+
+# --- The belts -------------------------------------------------------------
+
+## Tonight's batch, on its way into the furnaces. It drops out of the duct from the floor
+## above and rides to the fire. A belt stops once its door is shut.
+const BELT := 288.0
+const RECORD_EVERY := 58.0
+## The hood over the start of the belt, and the piece above it that repeats up to the top of the picture.
+const FEED := Vector2(76, 62)
+const DUCT := 32.0
+func draw_props(camera: float) -> void:
+	for door in doors:
+		var end: float = roundf(door.x - camera)
+		if end < -60 or end > 1340 + BELT: continue
+		var y: float = door.base - 102
+		var moved: float = 0.0 if door.done or not game.motion_enabled else game.clock * 46
+		for chain in [BELT * 0.45, 40.0]: game.draw_rect(Rect2(end - chain, 0, 3, y), Color("2b1c1a"))
+		for k in int(BELT / RECORD_EVERY) + 1:
+			var along := fposmod(k * RECORD_EVERY + moved, BELT + 20)
+			# Over the end, and down behind the furnace door.
+			var over := maxf(0, along - BELT)
+			game.draw_texture(sprites.parcel, Vector2(end - BELT + along - 10, y - 14 + over * over * 0.2).round(), Color(0.78, 0.7, 0.68))
+		for tile in int(BELT / 48): game.draw_texture_rect_region(sprites.belt, Rect2(end - BELT + tile * 48, y, 48, 14), Rect2(0, posmod(int(moved / 3), 4) * 14, 48, 14), Color(0.85, 0.8, 0.8))
+		# In front of them, so they come out of it.
+		var mouth := Vector2(end - BELT - 26, y - FEED.y + 6)
+		game.draw_texture_rect_region(sprites.feed, Rect2(mouth, FEED), Rect2(Vector2(0, DUCT), FEED))
+		for piece in ceili(mouth.y / DUCT): game.draw_texture_rect_region(sprites.feed, Rect2(mouth - Vector2(0, (piece + 1) * DUCT), Vector2(FEED.x, DUCT)), Rect2(0, 0, FEED.x, DUCT))
+	super(camera)
+
 func draw_obstacle(obstacle: Dictionary, ox: float) -> void:
+	if obstacle.x == STALLED and obstacle.skin == "crusher" and not in_boss():
+		_draw_stalled(obstacle, ox)
+		return
 	if not obstacle.has("heat"):
 		super.draw_obstacle(obstacle, ox)
 		return

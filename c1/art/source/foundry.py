@@ -457,6 +457,39 @@ def parcel():
     a.rect(14, 5, 3, 1, CREAM[1]); a.rect(14, 7, 3, 1, CREAM[1]); a.rect(14, 11, 3, 2, MOLT[3]); a.outline(); a.save("parcel"); return a
 
 
+def belt():
+    """The conveyor over the furnace doors: 48 wide and tiling. Four steps of the same rollers."""
+    sheet = Art(48, 14 * 4)
+    for k in range(4):
+        a = Art(48, 14, True)
+        a.rect(0, 0, 48, 3, SOOT[2]); a.rect(0, 0, 48, 1, SOOT[4]); a.rect(0, 3, 48, 1, INK); a.rect(0, 4, 48, 6, SOOT[1]); a.rect(0, 10, 48, 3, SOOT[2]); a.rect(0, 12, 48, 1, SOOT[1]); a.rect(0, 13, 48, 1, INK)
+        for x in range(0, 48, 12): a.rect(x + k * 3, 0, 2, 3, SOOT[1]); a.rect(x - k * 3, 10, 2, 3, SOOT[1])
+        for x in range(2, 48, 12):
+            a.rect(x + 1, 4, 5, 6, SOOT[3]); a.rect(x, 5, 7, 4, SOOT[3]); a.rect(x + 3 + (0, 2, 0, -2)[k], 7 + (-2, 0, 2, 0)[k], 1, 1, GOLD[3])
+        sheet.im.alpha_composite(a.im, (0, k * 14))
+    sheet.save("belt")
+
+
+def feed():
+    """Where the records come from: a square duct out of the sorting floor above, and the hood it ends in.
+    The upper 32 rows tile upwards, the hood below hangs over the belt."""
+    a = Art(76, 32 + 62)
+    def duct(x0, x1, y0, y1):
+        for x in range(x0, x1):
+            u = (x - x0) / (x1 - x0 - 1); a.rect(x, y0, 1, y1 - y0, SOOT[1 if u < .12 else 2 if u < .55 else 3 if u < .86 else 4 if u < .95 else 1])
+        a.rect(x0, y0, 1, y1 - y0, INK); a.rect(x1 - 1, y0, 1, y1 - y0, INK)
+    duct(18, 58, 0, 52)
+    for y in (12, 44): a.box(15, y, 46, 8, RUST, 2); rivets(a, [(x, y + 3) for x in range(19, 58, 9)], RUST)
+    for k in range(20):  # The hood
+        w = 20 + round(k * .9); a.rect(38 - w, 52 + k, w * 2, 1, SOOT[2]); a.rect(38 - w, 52 + k, 2, 1, INK); a.rect(38 + w - 6, 52 + k, 4, 1, SOOT[4]); a.rect(38 + w - 2, 52 + k, 2, 1, INK)
+    a.box(0, 72, 76, 9, RUST, 3); rivets(a, [(x, 76) for x in range(5, 74, 11)], RUST); a.rect(2, 81, 72, 1, INK)
+    a.rect(5, 82, 66, 5, INK)  # The dark mouth, and strips of rubber across it
+    for x in range(6, 70, 8): a.rect(x, 82, 6, 9 + (x // 8) % 2 * 2, SOOT[1]); a.rect(x + 5, 82, 1, 9 + (x // 8) % 2 * 2, SOOT[3])
+    a.rect(26, 60, 24, 6, INK); a.rect(27, 61, 22, 4, GOLD[1])
+    for x in range(28, 48, 5): a.rect(x, 61, 2, 4, INK)
+    a.save("feed")
+
+
 def scrap():
     """Barricade: pressed scrap, stacked too high to jump."""
     a = Art(70, 164); rng = random.Random(21)
@@ -655,6 +688,6 @@ def contact():
 
 if __name__ == "__main__":
     import sys
-    for draw in (far, mid, near, melt, roof, ingots, castings, valve, crate, slag, crusher, pipe, hoist, bellows, chimney, parcel, scrap, rubble, tank, flame, puff, backdraft, lifts): draw()
+    for draw in (far, mid, near, melt, roof, ingots, castings, valve, crate, slag, crusher, pipe, hoist, bellows, chimney, parcel, belt, feed, scrap, rubble, tank, flame, puff, backdraft, lifts): draw()
     door(False); door(True)
     if "--look" in sys.argv: contact()

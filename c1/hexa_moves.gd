@@ -139,6 +139,65 @@ func _draw_lock(foot: Vector2, closed: float) -> void:
 		game.draw_rect(Rect2(corner.x - 2, minf(corner.y, corner.y - side.y * 18), 4, 18), color)
 	if closed >= 1: game.draw_rect(Rect2(foot.x - 60, foot.y - 1, 120, 3), color)
 
+## The long beam. It bursts out of one point, widens to the lane and leaves the screen on the other side.
+const BEAM := [[1.0, "95194b", 0.9], [0.84, "ff3566", 1.0], [0.60, "ff86a0", 1.0], [0.36, "ffe9ec", 1.0]]
+const BEAM_STEP := 4.0
+const MOUTH := 104.0
+
+## from: where it comes out. tip: how far to the left it has got. strength: 1 in full, 0 gone.
+func draw_beam(from: Vector2, middle: float, half: float, tip: float, strength: float) -> void:
+	if strength <= 0: return
+	var clock: float = game.clock if game.motion_enabled else 0.0
+	var ending := tip > 0
+	# The further it has to bend, the longer it takes.
+	var mouth := MOUTH + absf(middle - from.y)
+	for layer in BEAM:
+		var x := from.x
+		while x > maxf(tip, -8):
+			var away := from.x - x
+			# Narrow in the palm, and rounded where it has only just got to.
+			var wide := lerpf(0.34, 1.0, smoothstep(0.0, 1.0, away / mouth))
+			if ending: wide *= sqrt(clampf((x - tip) / 40.0, 0.1, 1))
+			var wave := 1.0 + 0.07 * sin(away * 0.045 + clock * 34) if game.motion_enabled else 1.0
+			var tall := maxf(2, roundf(half * layer[0] * wide * strength * minf(1, wave) / 2) * 2)
+			var y := roundf(lerpf(from.y, middle, smoothstep(0.0, 1.0, away / mouth)) / 2) * 2
+			game.draw_rect(Rect2(x - BEAM_STEP, y - tall, BEAM_STEP, tall * 2), Color(Color(layer[1]), layer[2]))
+			x -= BEAM_STEP
+	if game.controls.contrast: game.draw_rect(Rect2(maxf(0, tip), middle - half, from.x - mouth - maxf(0, tip), half * 2), Color.WHITE, false, 3)
+	if game.motion_enabled:
+		# What is in it runs outwards.
+		for i in 16:
+			var x := from.x - 40 - fposmod(i * 97.0 + clock * 1500, 1000.0)
+			var y := middle + (((i * 5) % 9) - 4) * half * 0.19 * strength
+			if x > tip + 20 and x < from.x - mouth - 40: game.draw_rect(Rect2(roundf(x), roundf(y), 34 + i % 3 * 16, 2), Color("ff3566") if i % 9 < 3 else Color.WHITE)
+		for i in 12:
+			var x := from.x - 60 - fposmod(i * 131.0 + clock * 900, 900.0)
+			if x > tip + 20 and x < from.x - mouth: game.draw_rect(Rect2(roundf(x), roundf(middle + (half + 4 + (i * 7 + int(clock * 20)) % 9) * (1 if i % 2 else -1) * strength), 6, 2), Color("ff86a0"))
+	draw_mouth(from, strength)
+
+## The light it comes out of: six-sided plates of light, one in the other.
+func draw_mouth(at: Vector2, strength: float) -> void:
+	var beat: float = 1.0 + 0.1 * sin(game.clock * 30) if game.motion_enabled else 1.0
+	for plate in [[36.0, "ff3566", 0.35], [28.0, "ff3566", 0.9], [21.0, "ff86a0", 1.0], [13.0, "ffffff", 1.0]]: _hexagon(at, plate[0] * strength * beat, Color(Color(plate[1]), plate[2]))
+
+## Filled, in rows of two pixels.
+func _hexagon(at: Vector2, radius: float, tint: Color) -> void:
+	var r := int(radius / 2) * 2
+	for y in range(-r, r, 2):
+		var wide := roundf(minf(r * 0.866, (r - absf(y + 1)) * 1.732) / 2) * 2
+		if wide > 0: game.draw_rect(Rect2(roundf(at.x) - wide, roundf(at.y) + y, wide * 2, 2), tint)
+
+## Before it: light is drawn into the same point, more and more of it.
+func draw_charge(at: Vector2, charge: float) -> void:
+	if charge <= 0: return
+	if game.motion_enabled:
+		for i in 14:
+			var part := fposmod(game.clock * 1.7 + i * 0.0714 * 5, 1.0)
+			var spot := at + Vector2.from_angle(i * 2.4) * lerpf(96, 14, part * part)
+			var size := 6.0 if i % 3 == 0 else 4.0
+			game.draw_rect(Rect2((spot / 2).round() * 2 - Vector2(size, size) / 2, Vector2(size, size)), Color(Color("ff86a0") if i % 2 else Color.WHITE, charge * part))
+	draw_mouth(at, 0.72 * charge)
+
 func _draw_load() -> void:
 	var at := load_at()
 	var up := PIVOT - at

@@ -130,7 +130,10 @@ func update(dt: float) -> void:
 					game.controls.rumble(0.08)
 			if passed.call(RISE): game.play_sound("riser")
 			if passed.call(DIVE): game.play_sound("slash")
-			if passed.call(IMPACT): _slam(20)
+			if passed.call(IMPACT):
+				_slam(20)
+				# The five of them could not take the last one. This one can.
+				level.break_armor(Vector2(level.world_x(core().x), core().y))
 			if passed.call(CRACK): game.play_sound("riser")
 			if t > CRACK and t < BOOM: shake(3 + 9 * (t - CRACK) / (BOOM - CRACK))
 			if passed.call(BOOM):
@@ -314,6 +317,13 @@ func _draw_ready() -> void:
 func _name(id: String, grow: float) -> void:
 	_block("DISPATCH" if id == "dispatch" else ART.NAMES[id], Vector2(300, 260), 80, grow, -0.05, _color(id), INK)
 
+## What it has left: one piece that stays, however hard the others hit it.
+func _draw_last_hit(t: float) -> void:
+	var bar: Rect2 = game.hud.BAR
+	bar.position.y = 92
+	if t >= STRIKES_FROM and t < RISE and moving(): bar.position.x += roundf(sin(t * 90) * 7 * exp(-fposmod(t - STRIKES_FROM, STRIKE) * 12))
+	game.hud._bar(bar, Color.WHITE if game.controls.contrast else level.CHAPTER.boss.color, game.hud.health, game.hud.trail, level.SECOND)
+
 func _strike_point(k: int) -> Vector2:
 	if k == 0: return Vector2(340, 486)
 	var point := core() + Vector2.from_angle(deg_to_rad(-24 + (k - 1) * 152)) * Vector2(236, 196)
@@ -369,6 +379,7 @@ func _draw_blow(t: float) -> void:
 	if t < BOOM: draw_body()
 	if t < CRACK: _draw_strikes(t)
 	if t < IMPACT: _draw_count(t)
+	if t < IMPACT or t >= CRACK: _draw_last_hit(t)
 	_draw_ready()
 	if t >= RISE and t < IMPACT: _draw_rise(t)
 	if t >= IMPACT and t < CRACK: _draw_impact_frame(t)

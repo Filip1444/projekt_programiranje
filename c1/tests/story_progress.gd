@@ -117,6 +117,25 @@ func interruptions() -> void:
 		game = reopen(game)
 		story = game.story
 		check(story.completed == 5 and story.black_file == (found == 7), "%d of 7 names: the story goes on, and the file is %s" % [found, "kept" if found == 7 else "not"])
+		story.resume()
+		var usual: int = story.chapter().after.size()
+		check(story.scene == "after" and story.parcels == found and story.lines().size() == usual + (2 if found == 7 else 0), "and the closing scene still knows about the %d" % found)
+		# The same district once more, before that scene was ever watched.
+		if found == 7:
+			story.play_chapter(4)
+			story.finish_scene()
+			game.district_course.delivered = 1
+			story.complete()
+			game = reopen(game)
+			story = game.story
+			story.resume()
+			check(story.parcels == 1 and story.black_file and story.lines().size() == usual, "run again with one, it is about the one, and the badge stays")
+			story.pending_parcels = -1
+			game.save_progress()
+			game = reopen(game)
+			story = game.story
+			story.resume()
+			check(story.parcels == -1 and story.lines().size() == usual + 2, "a save from before that keeps the lines of the complete file")
 	# A worse replay, left half way, and one finished.
 	story.completed = 5
 	story.furthest = 5

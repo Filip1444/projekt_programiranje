@@ -14,13 +14,11 @@ def around(fr, ts, y, f, r): return [ring(fr, t, y, f, r) for t in ts]
 def pistol(S, b, glow):
     if not b.pose["gun"]: return
     d = unit(b.wr["l"] - b.el["l"]); u = unit(b.pole["al"] * -1); o = b.grip("l"); S.add(loft([o + u * .9, o + u * .9 + d * 8.5], 1.15, .95, front=u, power=4), ["steel", (lambda g: (np.abs(g.v - .25) < .10) & (g.u > .25), glow)], (-.2, 1.2), dz=1.); S.add(loft([o - d * .6 - u * 2., o + u * .8], .9, front=d), "dark", (-1, 1))
-def shotgun(S, b, glow, wood):
-    """Sawn off: two barrels one over the other, a wooden pump under them, light in the muzzles."""
-    if not b.pose["gun"]: return
-    d = unit(b.wr["l"] - b.el["l"]); u = unit(b.pole["al"] * -1); o = b.grip("l")
-    for up in (.2, 2.5): S.add(loft([o - d * 1.5 + u * up, o + u * up + d * 13.5], 1.35, 1.2, front=u, power=4), ["steel", (lambda g: g.u > .86, glow)], (-.2, 1.2), dz=1.)
-    S.add(loft([o + d * 5. - u * .9, o + d * 9.6 - u * .9], 1.7, 1.5, front=u, power=3), wood, (-.3, 1.3), dz=1.4)
-    S.add(loft([o - d * 3.4 - u * 1.9, o - d * .4 + u * .8], 1.4, front=d), wood, (-1, 1))
+def arm_gun(S, b, glow):
+    """Her furnace arm is the gun: the fist folds away and two short muzzles stand in its place, hot inside."""
+    d = unit(b.wr["l"] - b.el["l"]); u = unit(b.pole["al"] * -1); o = b.wr["l"]
+    S.add(loft([o - d * .6, o + d * 2.2], 3.6, 3.2, front=u, power=4), ["cS", (lambda g: g.u > .72, "cD")], (-.1, 1.1), dz=.6)
+    for up in (-1.75, 1.75): S.add(loft([o + d * 1.4 + u * up, o + u * up + d * 7.6], 1.75, 1.7, front=u, power=4), ["cS", (lambda g: g.u > .84, glow), (lambda g: (g.u > .34) & (g.u < .5), "cD")], (-.1, 1.15), dz=1.)
 def down(b): return b.pose["move"] == "defeat"
 def dim(S, im, out, to, where=None):
     """Lights going out. to: material -> the colour it has when it is off. In four steps, so that nothing glows softly."""
@@ -177,8 +175,9 @@ def cinder(S, b, c):
     for i in (0, 2, 4, 6, 8): e = g[i]; fire(e[-1] - unit(e[-1] - e[-2]) * 2.5, 6.5, 4.5, i, 2, unit(e[-1] - e[-2]) * 1.2)
     S.add(T, "cO", (-1, 2)); S.add(T, ["cS", (lambda g: np.abs(g.v - .5) * g.T < .6, "cE")], (.62, .95), (-.34, .34), off=1.1, back="cD"); S.add(T, ["cT", (edge(.8, "low"), "goldt")], (.28, .38), off=1.4); S.add(surf(c["apron"]), ["cT", (edge(.9, "low", "left", "right"), "goldt")], step=.3)
     for q in "lr":
-        u, a = b.upper(q, r=(5., 5.2, 4.4, 4.)), b.fore(q, r=(6., 6.8, 6.8, 6.4)); S.add(u, "cO", (-1, 2)); S.add(ball(Frame(b.sh[q] + V(0, .6, 0), C.u, C.f), 3.2, 3.5, 3.4), "cS", (0, .55)); S.add(a, ["cS", (lambda g: (g.u > .28) & (g.u < .74) & ((g.t % (g.T / 5)) < g.T / 10), "cE"), (lambda g: (g.u < .10) | (g.u > .90), "cD")], (0, 1.02)); S.add(b.fist(q, "cS"), ["cS", (lambda g: np.abs(g.u - .62) < .10, "cD")], (-1, 2)); fire(b.grip(q) + V(0, 1.5, 0), 8 if q == "r" else 6, 5, 20 + ord(q), 3)
-    shotgun(S, b, "cE", "cT")
+        u, a = b.upper(q, r=(5., 5.2, 4.4, 4.)), b.fore(q, r=(6., 6.8, 6.8, 6.4)); S.add(u, "cO", (-1, 2)); S.add(ball(Frame(b.sh[q] + V(0, .6, 0), C.u, C.f), 3.2, 3.5, 3.4), "cS", (0, .55)); S.add(a, ["cS", (lambda g: (g.u > .28) & (g.u < .74) & ((g.t % (g.T / 5)) < g.T / 10), "cE"), (lambda g: (g.u < .10) | (g.u > .90), "cD")], (0, 1.02)); 
+        if b.pose["gun"] and q == "l": arm_gun(S, b, "cE"); continue
+        S.add(b.fist(q, "cS"), ["cS", (lambda g: np.abs(g.u - .62) < .10, "cD")], (-1, 2)); fire(b.grip(q) + V(0, 1.5, 0), 8 if q == "r" else 6, 5, 20 + ord(q), 3)
     p = c["braid"][0]; S.add(loft(p, [2.2, 2.4, 2.2, 2., 1.7, 1.3]), ["cI", (lambda g: (g.s % 3.2) < .8, "cD")], (-.3, 1), disp=lambda g: .5 * np.abs(np.sin(g.s * math.pi / 3.2))); fire(p[-1], 8, 5, 40, 3, unit(p[-1] - p[-2]))
     S.add(loft([C(-.2, -2), C(.2, 1.6), D(0, -4)], [4.4, 4., 4.], [5., 4.4, 4.2], front=C.f, up=1), ["cO", (edge(.8, "top"), "goldt")])
     S.add(ball(D, 6.8, 7.2, 6.3), "cI"); S.add(ball(Frame(D(.5, 0), D.f, D.u), 6.9, 6.8, 6.3), ["cV", (seg((2.8, .9), (2.1, -.4), .85), "cW"), (seg((1.2, -1.4), (.5, -2.8), .85), "cW")], (.30, .66), (-.28, .28), keep=True); S.add(ball(Frame(D(.4, .4), D.f, D.u), 7.3, 7.2, 6.7), ["cI", (edge(.9, "cut"), "goldt")], (0, .60), cut=lambda g: g.y - 1.6)

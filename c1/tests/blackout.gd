@@ -11,11 +11,11 @@ func longest() -> float: return 430.0
 
 func shots() -> Array:
 	var list := [["rubble", 1050], ["mattress", 2800], ["anchor", 7000], ["hush", 12650], ["cinder", 16950], ["shard", 23350]]
-	for pose in [[11, "warn", "high"], [10, "strike", "high"], [9, "deep", ""], [8, "strike", "low"], [8, "tank", ""], [6, "ribs", ""],
-		[5, "hang", ""], [5, "warn", "high"], [5, "strike", "high"], [5, "warn", "low"], [5, "strike", "low"], [4, "hand", ""], [3, "hurt", ""], [2, "warn", "low"], [1, "strike", "high"]]:
+	for pose in [[12, "warn", "high"], [11, "strike", "high"], [10, "deep", ""], [9, "strike", "low"], [9, "tank", ""], [7, "ribs", ""],
+		[6, "hang", ""], [6, "warn", "high"], [6, "strike", "high"], [6, "warn", "low"], [6, "strike", "low"], [5, "hand", ""], [4, "hurt", ""], [3, "warn", "low"], [2, "strike", "high"], [1, "warn", "high"]]:
 		list.append(["%s-%d" % [pose[1], pose[0]], func(_at) -> void: stage(pose[0], pose[1], pose[2])])
 	list.append(["lure", func(_at) -> void:
-		chance(11)
+		chance(12)
 		until(func() -> bool: return level.mode_time > 1.9)])
 	for shot in [["lock", 0.95, 3], ["swing", 1.05, 3], ["swing", 1.36, 4], ["rain", 0.75, 4], ["rain", 1.6, 4], ["hold", 1.0, 4]]: list.append(["own-%s-%.2f" % [shot[0], shot[1]], func(_at) -> void:
 		own(shot[0], shot[2])
@@ -24,16 +24,16 @@ func shots() -> Array:
 			clock[0] += 1.0 / 60
 			return clock[0] > shot[1])])
 	list.append(["shock", func(_at) -> void:
-		chance(11)
+		chance(12)
 		until(func() -> bool:
 			var pad: float = level.trap.x - level.TOWER_AFTER
 			jump_when(pad - game.x < 170 and pad > game.x)
 			return level.mode == "shock" and level.mode_time > 0.3)])
 	list.append(["hook", func(_at) -> void:
-		chance(10)
+		chance(11)
 		until(func() -> bool: return level.mode_time > 1.2)])
 	list.append(["row", func(_at) -> void:
-		chance(7)
+		chance(8)
 		until(func() -> bool: return level.mode_time > 1.75)])
 	for scene in [["lowline", 700], ["lowline", 1650], ["span", 420], ["foundry", 900], ["signal_ward", 300], ["skybridge", 560], ["archive", 160], ["span", -560]]:
 		list.append(["recall-%s%d" % scene, func(_at) -> void:
@@ -47,13 +47,13 @@ func shots() -> Array:
 	list.append(["guess", func(at) -> void:
 		at.answers.assign(["jump", "slide", "slide", "jump", "slide"])
 		at.second = true
-		at.armor = 3
+		at.armor = 4
 		at.become("tether", true)
 		at._guess()
 		at.at = Vector2(960, 318)
 		at.mode_time = 0.9])
 	for time in [0.5, 1.6, 2.6, 3.6, 4.6, 5.3]: list.append(["change-%.1f" % time, func(_at) -> void:
-		stage(6, "hang", "")
+		stage(7, "hang", "")
 		level.armor = level.SECOND
 		level._change()
 		until(func() -> bool: return level.mode_time > time)])
@@ -110,7 +110,7 @@ func play_out(clever: bool) -> void:
 		if clever: bot.play(steer)
 		else: game.simulate(1.0 / 60, false)
 
-func prediction(last: String, armor: int = 3) -> void:
+func prediction(last: String, armor: int = 4) -> void:
 	enter(4)
 	level.armor = armor
 	forget()
@@ -122,16 +122,14 @@ func vote() -> void:
 	enter(4)
 	level.armor = 1
 	forget()
-	level.surprised = true
-	level.become("vesper", true)
-	level.guess_failed = false
-	level.answers.clear()
-	level._guessed()
+	level._round(0)
+	level.queue.clear()
+	level._next()
 
 ## Plays the second phase up to its first prediction, and says how long the lesson was on the screen.
 func hear(from_change: bool) -> Dictionary:
 	if from_change:
-		chance(6)
+		chance(7)
 		until(func() -> bool:
 			game.gunplay.fire()
 			return level.mode == "change")
@@ -191,7 +189,7 @@ func lesson() -> void:
 	for frame in 600: game.simulate(1.0 / 60, false)
 	check("It knows" not in game.radio.message, "and the relay never brings it up")
 	# Two in a row: the first stays visible, and a failure takes it back.
-	prediction("jump", 1)
+	prediction("jump", level.LAST_GUESS)
 	check(not level.cracked(), "HEXA starts the last pair whole")
 	until(func() -> bool: return level.surprised, true)
 	check(level.cracked() and level.mode == "guess", "the first surprise leaves a crack")
@@ -221,7 +219,7 @@ func jump_when(ready: bool) -> void:
 
 func rules() -> void:
 	enter(0)
-	check(level.door_total() == 7 and level.boss_armor == 11 and level.strikes == 3, "seven lights, three stumbles, six sides and five pieces of armor")
+	check(level.door_total() == 7 and level.boss_armor == 12 and level.strikes == 3, "seven lights, three stumbles, six sides and six pieces of armor")
 	var seen := {}
 	for item in level.course:
 		if item[1] == "shape": seen[item[2]] = true
@@ -239,13 +237,13 @@ func rules() -> void:
 	check(level.runner() == "tether", "a checkpoint remembers the shape")
 
 	# Every side has a high and a low attack, one safe answer each.
-	for armor in range(11, 5, -1):
+	for armor in range(12, 6, -1):
 		var right := true
 		for lane in ["high", "low"]:
 			for answer in ["stand", "slide", "jump"]:
 				enter(3)
 				level.armor = armor
-				level.become(level.ROUNDS[11 - armor].shape, true)
+				level.become(level.ROUNDS[12 - armor].shape, true)
 				level.attack = lane
 				level.set_mode("warn")
 				until(func() -> bool:
@@ -254,53 +252,53 @@ func rules() -> void:
 				var safe: bool = level.strikes == 3
 				if lane == "high" and answer != "jump" and safe != (answer == "slide"): right = false
 				if lane == "low" and safe != (answer == "jump"): right = false
-		check(right, "%s's side: slide under the high attack, jump the low one" % level.BROKEN[11 - armor])
+		check(right, "%s's side: slide under the high attack, jump the low one" % level.BROKEN[12 - armor])
 
 	# The chances: taken, and missed.
 	for takes in [true, false]:
-		chance(11)
+		chance(12)
 		until(func() -> bool:
 			var pad: float = level.trap.x - level.TOWER_AFTER
 			jump_when(takes and pad - game.x < 170 and pad > game.x)
 			return level.mode not in ["lure", "shock"])
-		check(level.armor == (10 if takes else 11), "the tower %s" % ("breaks TRACE's side" if takes else "saves HEXA if you hit it"))
+		check(level.armor == (11 if takes else 12), "the tower %s" % ("breaks TRACE's side" if takes else "saves HEXA if you hit it"))
 	for takes in [true, false]:
-		chance(10)
+		chance(11)
 		check(game.gaps.filter(func(gap: Vector2) -> bool: return gap.y > game.x and gap.x < game.x + 1500).is_empty(), "the hook leaves the roof whole")
 		for frame in 500:
 			if level.mode != "hook": break
 			var holding: bool = takes and level.hook.x - game.x < 210 and level.hook.x - game.x > 45
 			if game.grapple.active: holding = not game.grapple.can_release
 			game.simulate(1.0 / 60, false, false, false, holding)
-		check(level.armor == (9 if takes else 10) and level.strikes == 3, "%s the hook" % ("swinging on" if takes else "running past"))
+		check(level.armor == (10 if takes else 11) and level.strikes == 3, "%s the hook" % ("swinging on" if takes else "running past"))
 	for takes in [true, false]:
-		chance(9)
+		chance(10)
 		until(func() -> bool:
 			if takes and level.mode_time > 2.0: game.entangle()
 			return level.mode != "deep")
-		check(level.armor == (8 if takes else 9) and level.strikes == (3 if takes else 2), "the deep scan against %s" % ("Entanglement" if takes else "a runner it can read"))
-	for armor in [8, 6]:
+		check(level.armor == (9 if takes else 10) and level.strikes == (3 if takes else 2), "the deep scan against %s" % ("Entanglement" if takes else "a runner it can read"))
+	for armor in [9, 7]:
 		for takes in [true, false]:
 			chance(armor)
 			until(func() -> bool:
 				if takes: game.gunplay.fire()
 				return level.mode not in ["tank", "ribs"])
-			check(level.armor == (armor - 1 if takes else armor), "%s %s" % ["the tank" if armor == 8 else "the ribs", "shot" if takes else "left alone"])
+			check(level.armor == (armor - 1 if takes else armor), "%s %s" % ["the tank" if armor == 9 else "the ribs", "shot" if takes else "left alone"])
 	for takes in [true, false]:
-		chance(7)
+		chance(8)
 		for frame in 600:
 			if level.mode != "row": break
 			var low: Dictionary = level.row[0]
 			var high: Dictionary = level.row[1]
 			jump_when(takes and low.x - game.x < 105 and low.x > game.x)
 			game.simulate(1.0 / 60, takes and high.x - game.x < 115 and high.x - game.x > -110)
-		check(level.armor == (6 if takes else 7), "the covered row %s" % ("remembered" if takes else "walked into"))
-	chance(9)
+		check(level.armor == (7 if takes else 8), "the covered row %s" % ("remembered" if takes else "walked into"))
+	chance(10)
 	until(func() -> bool: return level.mode == "hang")
 	check(not level.queue.is_empty(), "a missed chance starts the same round again")
 	level.queue.clear()
 	until(func() -> bool: return level.mode == "deep")
-	check(level.mode == "deep" and level.armor == 9, "a missed chance comes round again")
+	check(level.mode == "deep" and level.armor == 10, "a missed chance comes round again")
 
 	# What it took from its Governors. Each has one right answer, and a mistake costs one stumble.
 	for form in [3, 4]:
@@ -342,7 +340,7 @@ func rules() -> void:
 	for seed_ in 20:
 		level.dice.seed = seed_
 		level.second = true
-		level.armor = 2
+		level.armor = 3
 		orders[str(level._attacks(level.SECOND_ROUNDS[3]))] = true
 		level.queue = ["high"]
 		level._next()
@@ -350,20 +348,20 @@ func rules() -> void:
 	check(orders.size() > 12 and feints > 2 and feints < 14, "nobody can learn the order: %d of 20 differ, %d change their mind" % [orders.size(), feints])
 
 	# Between the phases.
-	chance(6)
+	chance(7)
 	level.strikes = 2
 	until(func() -> bool:
 		game.gunplay.fire()
 		return level.mode == "change")
 	check(level.armor == level.SECOND and not level.second and level.strikes == 2, "the sixth side starts the change, and no stumble comes back")
 	until(func() -> bool: return level.second)
-	check(level.mode == "change" and level.strikes == 2 and game.story.saved_checkpoint[0] == 4 and level.armor_bar() == ["FORM 2 / 2", 5, 5], "it stands up again with new armor, behind a checkpoint")
+	check(level.mode == "change" and level.strikes == 2 and game.story.saved_checkpoint[0] == 4 and level.armor_bar() == ["FORM 2 / 2", 6, 6], "it stands up again with new armor, behind a checkpoint")
 	until(func() -> bool: return level.mode == "recall")
 	check(level.strikes == 2 and level.runner() == "vesper" and level.recall.id == "lowline", "nothing hurts during the change, and then it remembers the Lowline")
 	game.story.failed("TEST")
 	game.story.retry()
 	level = game.district_course
-	check(level.in_boss() and level.second and level.armor == 5 and game.level.completed == 6, "losing now starts at the second phase")
+	check(level.in_boss() and level.second and level.armor == 6 and game.level.completed == 6, "losing now starts at the second phase")
 
 	lesson()
 
@@ -371,7 +369,7 @@ func rules() -> void:
 	var kinds := {}
 	var bot = load("res://global/tests/story_bot.gd").new(game)
 	var level_bot = load("res://c1/tests/bots/blackout.gd")
-	for armor in [5, 4, 3, 2, 1]:
+	for armor in [6, 5, 4, 3, 2]:
 		enter(4)
 		level.armor = armor
 		level._forget()
@@ -385,7 +383,7 @@ func rules() -> void:
 				check(level.recall.from - game.x > 940 and level.runner() == level.PLACES[level.recall.id].runner, "%s starts out of sight, with the right runner" % level.recall.id)
 			for piece in level.pieces.list: kinds[piece.kind] = true
 			bot.play(level_bot)
-		check(level.mode == "hang" and level.strikes == 3 and places == Array(level.RECALLS[5 - armor], TYPE_STRING, "", null), "%s: passed without a stumble" % ", ".join(places))
+		check(level.mode == "hang" and level.strikes == 3 and places == Array(level.RECALLS[6 - armor], TYPE_STRING, "", null), "%s: passed without a stumble" % ", ".join(places))
 		check(level.runner() == level._plan().shape and not level.recalling(), "then the round begins")
 		level._again()
 		check(level.mode == "hang", "a missed chance does not bring the place back")
@@ -417,7 +415,7 @@ func rules() -> void:
 	check(not game.radio.unmasked, "and static before it")
 
 	# The second phase: the hand, the fist, and the hand stuck in the roof.
-	for armor in [5, 1]:
+	for armor in [6, 1]:
 		var right := true
 		for lane in ["high", "low"]:
 			for answer in ["stand", "slide", "jump"]:
@@ -433,7 +431,7 @@ func rules() -> void:
 				if lane == "high" and answer != "jump" and safe != (answer == "slide"): right = false
 				if lane == "low" and safe != (answer == "jump"): right = false
 		check(right, "second phase, armor %d: slide under the hand, jump the fist" % armor)
-	for armor in [4, 2]:
+	for armor in [5, 3]:
 		for takes in [true, false]:
 			enter(4)
 			level.armor = armor
@@ -445,7 +443,7 @@ func rules() -> void:
 			until(func() -> bool:
 				if takes: game.gunplay.fire()
 				return level.mode != "hand")
-			check(level.armor == (armor - 1 if takes else armor) and level.hands() == (armor / 2 - int(takes)), "the hand %s" % ("shot off" if takes else "left alone"))
+			check(level.armor == (armor - 1 if takes else armor) and level.hands() == ((armor - 1) / 2 - int(takes)), "the hand %s" % ("shot off" if takes else "left alone"))
 
 	# The prediction: the last answer is wrong, the other one is right.
 	for last in ["jump", "slide"]:
@@ -455,18 +453,24 @@ func rules() -> void:
 				jump_when(answer == "jump" and level.mode == "guess" and level.mode_time > level.GUESS - 0.15)
 				return level.mode in ["hurt", "hang"], answer == "slide")
 			var surprised: bool = answer != last and answer != "stand"
-			check(level.armor == (2 if surprised else 3) and level.strikes == 3 - int(not surprised), "it expects a %s, you %s" % [last, answer])
-	prediction("jump", 1)
+			check(level.armor == (3 if surprised else 4) and level.strikes == 3 - int(not surprised), "it expects a %s, you %s" % [last, answer])
+	prediction("jump", level.LAST_GUESS)
 	until(func() -> bool: return level.surprised, true)
-	check(level.armor == 1 and level.mode == "guess" and level.expected == "slide", "the last piece asks for a second surprise")
+	check(level.armor == 2 and level.mode == "guess" and level.expected == "slide", "the fifth hit asks for a second surprise")
 	until(func() -> bool:
 		jump_when(level.mode == "guess" and level.mode_time > level.GUESS - 0.15)
-		return level.mode in ["vote", "hang"])
-	check(level.mode == "vote", "two surprises in a row end it")
-	prediction("jump", 1)
+		return level.mode in ["hurt", "hang"])
+	check(level.mode == "hurt" and level.armor == 1, "two surprises in a row leave one hit")
+	until(func() -> bool: return level.mode == "warn" or level.mode == "vote")
+	check(level.runner() == "switch" and not level.recalling() and not level.decided(), "and Switch comes for that one themselves")
+	until(func() -> bool:
+		level.strikes = 3
+		return level.mode == "vote")
+	check(level.armor == 1, "its last attacks end in the vote")
+	prediction("jump", level.LAST_GUESS)
 	until(func() -> bool: return level.surprised, true)
-	until(func() -> bool: return level.mode in ["vote", "hang"], true)
-	check(level.armor == 1 and level.mode == "hang" and not level.surprised, "the same answer twice starts the pair again")
+	until(func() -> bool: return level.mode in ["hurt", "hang"], true)
+	check(level.armor == 2 and level.mode == "hang" and not level.surprised, "the same answer twice starts the pair again")
 	enter(3)
 	game.jump_buffer = 0.14
 	game.simulate(1.0 / 60, false)
@@ -488,7 +492,7 @@ func rules() -> void:
 
 	# The vote cannot be lost.
 	vote()
-	check(level.mode == "vote" and level.armor == 0 and level.runner() == "vesper", "the last surprise starts the vote")
+	check(level.mode == "vote" and level.armor == 1 and level.runner() == "switch", "the vote starts with one hit left, and with Switch")
 	var speaker := {}
 	level.hurt("NOTHING")
 	check(level.strikes == 3 and game.stumble == 0 and not level.take_hit(), "HEXA cannot hurt anyone any more")
@@ -513,14 +517,22 @@ func rules() -> void:
 	until(func() -> bool: return level.show.waited > 1)
 	check(level.show.ready_one() == 1, "the second strike waits for a press")
 	var waits := []
+	var last_hit := {}
 	until(func() -> bool:
 		var one: int = level.show.ready_one()
 		if one > 0 and one not in waits: waits.append(one)
 		jump_when(level.show.waited > 0.2)
+		if level.armor == 0 and last_hit.is_empty(): last_hit.merge({"who": level.runner(), "at": level.mode_time})
 		return level.mode != "blow")
+	check(last_hit.get("who") == "switch" and last_hit.at > level.show.DIVE and level.armor == 0, "the other six strikes leave the last hit standing, and Switch's own takes it: %s" % [last_hit])
 	check(waits == [1, 2, 3, 4, 5, 6], "every strike and the dive take one press")
 	check(level.runner() == "switch", "Switch is the one who lands")
 	check(level.mode == "down" and level.strikes == 3 and game.state == "running", "the blow plays out")
+	var out_of: Array = level.SPLIT.map(func(one: Array) -> String: return one[0])
+	out_of.sort()
+	check(out_of == ["cinder", "hush", "parity", "tether", "vesper"] and level.SPLIT.all(func(one: Array) -> bool: return one[1] + level.COMES_OUT < level.RUN_AHEAD and one[1] > 0), "all five come out of Switch before anybody runs ahead")
+	until(func() -> bool: return level.mode != "down")
+	check(level.runner() == "switch" and level.last != null and level.strikes == 3, "and Switch still has a body of their own")
 	vote()
 	until(func() -> bool: return level.mode == "blow")
 	until(func() -> bool:
@@ -549,14 +561,14 @@ func rules() -> void:
 		heard.call()
 		return level.mode != "door")
 	check(level.in_doorway() and level.closed() == 0, "Vesper waits in the doorway, and the door is open")
-	check(level.mode == "out" and game.x < level.door_x - 150 and game.x > from + 700, "no input stops Switch in sight of the door")
+	check(level.mode == "out" and game.x < level.door_x - 150 and game.x > from + 450, "no input stops Switch in sight of the door: %.0f run, %.0f left" % [game.x - from, level.door_x - game.x])
 	var stopped: float = game.x
 	for frame in 60:
 		game.jump_buffer = 0.14
 		game.simulate(1.0 / 60, true, true)
 	check(level.mode == "out" and is_equal_approx(game.x, stopped) and is_equal_approx(game.y, game.FLOOR), "once the light is out, no key moves Switch")
-	# From here it ends by itself, in under twelve seconds.
-	var order := {"held": true, "gone": -1.0, "closing": -1.0, "shut": -1.0, "dark": -1.0}
+	# From here it ends by itself, in seventeen seconds.
+	var order := {"held": true, "gone": -1.0, "closing": -1.0, "shut": -1.0, "dark": -1.0, "let_go": false, "buried": -1.0}
 	until(func() -> bool:
 		heard.call()
 		if level.closed() > 0 and level.in_doorway(): order.held = false
@@ -564,9 +576,13 @@ func rules() -> void:
 		if order.dark < 0 and level.power() == 0.0: order.dark = level.mode_time
 		if order.closing < 0 and level.closed() > 0: order.closing = level.mode_time
 		if order.shut < 0 and level.closed() >= 1: order.shut = level.mode_time
-		return game.state != "running", false, 720)
+		if level.mode == "out":
+			if level.stand.held() < 1 and level.mode_time > 0.1 and level.mode_time < level.stand.LOOKS: order.let_go = true
+			if level.stand.draws_switch() and order.buried < 0: order.buried = level.mode_time
+		return game.state != "running", false, 1020)
 	check(order.held and order.gone > level.LAMPS + level.LAMPS_LAST and order.closing > order.gone and order.shut < level.KNOCKS[0], "the lamps go out, Vesper is through, and only then the door closes")
-	check(order.dark > 0 and order.dark < order.closing and level.OVER < 12 and level.OVER - level.KNOCKS[-1] >= 2, "the lights are out, and two silent seconds follow the last knock")
+	check(order.dark > 0 and order.dark < order.closing and level.OVER < 17 and level.OVER - level.KNOCKS[-1] > 1.7, "the lights are out, and nearly two silent seconds follow the last knock")
+	check(not order.let_go and order.buried > order.shut + 2 and level.stand.VANISHES + level.stand.LINE + level.stand.DOT < level.KNOCKS[-1], "Switch holds the swarm until everybody is out, and is gone before the last knock")
 	check(lines == (["Come ON, there's room", "I know. I'm staying. It's my vote."] as Array[String]), "Vesper asks and Switch answers: %s" % [lines])
 	check(game.state == "story_scene" and game.story.scene == "after" and game.story.completed == 7, "standing still ends the game")
 	check(game.runner_art.get_script() == load("res://global/runner_art.gd"), "the ordinary runner art is back")

@@ -2,7 +2,7 @@ extends RefCounted
 
 const RELOAD_TIME := 1.5
 const FLASH := 0.09
-## Cinder's gun is a sawn-off shotgun that shoots fire: fewer shells, further apart, and worth up to three rounds up close.
+## Cinder's furnace arm is the gun, a shotgun that shoots fire: fewer shells, further apart, and worth up to three rounds up close.
 const BLAST := preload("res://global/assets/effects/blast.png")
 const BLAST_CELL := Vector2(160, 72)
 const BLAST_TIME := 0.24
@@ -15,6 +15,11 @@ const SPREAD := 17.0
 const SPREAD_AT := 420.0
 ## Closer than the first it hits for three, closer than the second for two.
 const POWER := [330.0, 560.0]
+## And that is as far as it goes: the pellets burn out one after another, the aimed one last.
+const RANGE := 640.0
+const BURNS := [RANGE, 610.0, 460.0, 340.0, 590.0, 400.0, 520.0]
+## A pistol round flies until it is off the screen.
+const OFF_SCREEN := 1400.0
 ## How long a full magazine is shown once it is back.
 const LOADED := 0.35
 ## How far each drone's gun reaches ahead of its middle.
@@ -168,9 +173,12 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 	var course = game.district()
 	for shot in shots:
 		var previous: float = shot.x
-		shot.x += 1250 * dt
-		var sweep := Rect2(previous, shot.y - 4, shot.x - previous + 18, 8)
 		var hot: bool = shot.get("hot", false)
+		shot.x += 1250 * dt
+		# Out of force: this is the last bit of its way.
+		var burnt: bool = hot and shot.x >= shot.get("from", shot.x) + RANGE
+		if burnt: shot.x = shot.from + RANGE
+		var sweep := Rect2(previous, shot.y - 4, shot.x - previous + 18, 8)
 		# The pellets around the middle one count against drones. Everything else needs aim.
 		var wide := sweep.grow_individual(0, spread(shot) * 0.8, 0, spread(shot) * 0.6) if hot else sweep
 		if not shot.has("hits"): shot.hits = []
@@ -203,6 +211,7 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 				shot.spent = true
 				break
 		if not shot.get("spent", false) and course != null: course.hit_shot(shot, sweep)
+		if burnt: shot.spent = true
 	for shot in hostile_shots:
 		if shot.get("spent", false): continue
 		var previous: float = shot.x
@@ -214,9 +223,12 @@ func update(dt: float, body: Rect2, phasing: bool) -> void:
 			game.take_hit(shot.get("label", "DRONE SHOT  //  JUMP OR SLIDE"), 0, 0.18)
 	for explosion in explosions: explosion.time += dt
 	targets = targets.filter(func(t: Dictionary) -> bool: return not t.get("dead", false) and t.x > game.x - 120)
-	shots = shots.filter(func(s: Dictionary) -> bool: return not s.get("spent", false) and s.x < game.x + 1400)
+	shots = shots.filter(func(s: Dictionary) -> bool: return not s.get("spent", false) and s.x < game.x + OFF_SCREEN)
 	hostile_shots = hostile_shots.filter(func(s: Dictionary) -> bool: return not s.get("spent", false) and s.x > game.x - 100)
 	explosions = explosions.filter(func(e: Dictionary) -> bool: return e.time < 0.48)
+
+## Whether a shot fired now gets as far as something that stands there.
+func reaches(at_x: float) -> bool: return at_x - game.x - 29 <= (RANGE if shotgun() else OFF_SCREEN)
 
 func spread(shot: Dictionary) -> float: return SPREAD * clampf((shot.x - shot.get("from", shot.x)) / SPREAD_AT, 0, 1)
 
@@ -228,12 +240,14 @@ func power(shot: Dictionary) -> int:
 
 ## Cinder's shot: burning pellets that drift apart as they fly.
 func _pellets(shot: Dictionary, camera: float) -> void:
+	var gone: float = shot.x - shot.get("from", shot.x)
 	for k in PELLETS.size():
+		if gone > BURNS[k]: continue
 		var at := Vector2(shot.x - camera - PELLETS[k][1], shot.y + PELLETS[k][0] * spread(shot)).round()
 		# None of them may show behind the muzzle.
 		if at.x < game.view_x + 34: continue
 		var frame := posmod(int(game.clock * 20) + k, 4) if game.motion_enabled else k % 4
-		game.draw_texture_rect_region(PELLET, Rect2(at - Vector2(31, 6), PELLET_CELL), Rect2(Vector2(frame * PELLET_CELL.x, 0), PELLET_CELL))
+		game.draw_texture_rect_region(PELLET, Rect2(at - Vector2(31, 6), PELLET_CELL), Rect2(Vector2(frame * PELLET_CELL.x, 0), PELLET_CELL), Color(1, 1, 1, 0.55 if BURNS[k] - gone < 70 else 1.0))
 
 func draw(camera: float) -> void:
 	for target in targets:

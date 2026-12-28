@@ -34,6 +34,62 @@ func clear_road() -> void:
 	level.towers.clear()
 	level.snares.clear()
 
+## One section of the Span's deck, 600 px ahead, and somebody who holds the cable while `holds` says so.
+func section(holds: Callable, done: Callable, ahead: float = 600.0) -> Dictionary:
+	enter("span")
+	clear_road()
+	last.sections.clear()
+	last.place([game.x + ahead, "deck", 420])
+	var one: Dictionary = last.sections[0]
+	for frame in 600:
+		if done.call(one) or game.state != "running": break
+		game.simulate(STEP, false, false, false, holds.call(one))
+	return one
+
+func winch() -> void:
+	var past := func(one: Dictionary) -> bool: return one.gap.y + 40 < game.x
+	var one := section(func(_one: Dictionary) -> bool: return false, past)
+	check(one.state == "lost" and last.count == 0 and level.strikes == 2 and game.state == "running", "nobody pulls: no road, and one stumble")
+	one = section(func(_one: Dictionary) -> bool:
+		last.count = 3  # A faster winch, so there is some road left afterwards.
+		return true, func(o: Dictionary) -> bool: return o.state == "slips", 745)
+	check(one.state == "slips" and last.hooked.is_empty(), "held for too long, the cable slips")
+	for frame in 8: game.simulate(STEP, false, false, false, true)
+	check(one.state == "slips" and one.y > last.TOP + 3, "and does not take hold again while the key stays down")
+	game.simulate(STEP, false, false, false, false)
+	game.simulate(STEP, false, false, false, true)
+	check(is_same(last.hooked, one), "after letting go it does")
+	one = section(func(o: Dictionary) -> bool: return o.y > 60, func(o: Dictionary) -> bool: return last.hooked.is_empty() and o.y < 70)
+	check(one.state == "hangs" and last.count == 0, "let go too early, it sinks again")
+	one = section(func(o: Dictionary) -> bool: return not last.level_now(o), past)
+	check(one.state == "locked" and last.count == 1 and level.strikes == 3 and one.gap not in game.gaps, "let go while it is level, it locks and carries him")
+	# The sixth one done while another hangs right behind it.
+	enter("span")
+	clear_road()
+	last.sections.clear()
+	last.place([game.x + 500, "deck", 400])
+	last.count = last.goal
+	var seen: int = level.strikes
+	until(func() -> bool: return game.state != "running" or last.over_time > 2.2)
+	check(last.over and game.y == game.FLOOR and level.strikes == seen, "no hole is left once the bridge holds")
+	# Every section can be raised in time from the moment the winch reaches it, also at its fastest.
+	for reel in last.REELS:
+		check((last.DEEP + last.ABOVE) / reel < (last.REACH - last.LAST) / game.SPEED - 0.4, "%d px a second is enough" % reel)
+		check((last.ABOVE + last.BELOW) / reel > 0.2, "and leaves %.2f s to let go" % ((last.ABOVE + last.BELOW) / reel))
+	# What stands on a section is in the way only once it is part of the road.
+	enter("span")
+	clear_road()
+	last.sections.clear()
+	last.place([game.x + 600, "deck", 560, "winch"])
+	check(game.obstacles.is_empty(), "the load rides up with its section")
+	until_held(func() -> bool: return last.count == 1)
+	check(game.obstacles.size() == 1 and game.obstacles[0].x > game.x + 250, "and is an ordinary obstacle afterwards, with time to see it")
+
+func until_held(done: Callable) -> void:
+	for frame in 600:
+		if done.call() or game.state != "running": return
+		game.simulate(STEP, false, false, false, not last.next_section().is_empty() and not last.level_now(last.next_section()))
+
 func until(done: Callable, duck: bool = false, limit: int = 2400) -> bool:
 	for frame in limit:
 		if done.call(): return true
@@ -123,7 +179,8 @@ func rules() -> void:
 	# Span
 	enter("span")
 	bot_until(func() -> bool: return last.count == 2)
-	check(last.count == 2 and not game.grapple.anchors.filter(func(a: Dictionary) -> bool: return a.has("tied")).is_empty(), "a clean swing ties a cable")
+	check(last.count == 2 and level.strikes == 3 and last.sections.filter(func(one: Dictionary) -> bool: return one.state == "locked" and game.has_roof(one.gap.x + 100)).size() >= 1, "a section let go of while it is level becomes the road")
+	winch()
 	# Ward
 	enter("signal_ward")
 	clear_road()
@@ -148,6 +205,9 @@ func rules() -> void:
 		if game.grounded and last.people.any(func(one: Dictionary) -> bool: return one.x - game.x < 105 and one.x > missed_one): game.jump_buffer = 0.14
 		return last.over, false, 100)
 	check(last.over and last.count == 18 and level.strikes == 3 and game.stumble == 0, "the eighteenth is caught in the air, and one missed costs nothing")
+	check(last.people.all(func(one: Dictionary) -> bool: return one.found >= 0), "whoever is still there walks out as well")
+	until(func() -> bool: return last.over_time > 1)
+	check(last.count == 18, "and the count stays at eighteen")
 	# Foundry
 	enter("foundry")
 	clear_road()
@@ -202,11 +262,12 @@ func rules() -> void:
 		return level.strikes < 3)
 	check(level.strikes == 2 and last.hole == before and not last.pair.is_empty(), "a wrong letter costs a stumble and is asked again")
 	black_file()
-	game.story.black_file = false
+	game.story.black_file = true
 	enter("archive", 6)
 	last.finish()
 	game.story.leave_rank()
-	check(not game.story.black_file and game.story.lines().size() == game.story.chapter().after.size(), "six files are not the whole file")
+	check(game.story.black_file and game.story.lines().size() == game.story.chapter().after.size(), "six files are not the whole file, not even for somebody who once had it")
+	game.story.black_file = false
 	enter("archive", 7)
 	check("Vesper keeps" in last.done_words and last.NAMES.all(func(entry: Array) -> bool: return entry[0] in last.WHO), "everybody in the file is somebody")
 	last.finish()
@@ -345,7 +406,7 @@ func wheel_hints() -> void:
 				last.wheels.clear()
 				last.place([game.x + 420, "wheel", aim])
 				told[aim] = level.hint()
-			last.wheels[0].x = game.x + last.SIGHT + 1
+			last.wheels[0].x = game.x + game.gunplay.RANGE + 60
 			told["far"] = level.hint()
 			check(told.slide == "Low wheel. %s %s, then %s." % ["Tap" if toggle else "Hold", slide, fire], "a low wheel, %s, %s: %s" % [device, "toggle" if toggle else "hold", told.slide])
 			check(told.run == "Shoot the wheel with %s." % fire and told.jump == "High wheel. Press %s, then %s." % [controls.caption("jump"), fire] and told.far == "Every wheel you miss makes it hotter.", "the other wheels say what they did")

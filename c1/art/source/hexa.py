@@ -13,10 +13,12 @@ from PIL import Image
 import forge
 from forge import Sprite, rgb
 from artkit import CHAPTER, mix, pose_sheet
+from hive import Hive, spin, unit
 
 W, H = 360, 400
 forge.W, forge.H, forge.OX, forge.OY = W, H, 0, 0
-forge.FLAT = True
+forge.FLAT = False  # Full round shading, like the Governors it is made of.
+forge.BULGE = .4
 CX, CY = 188, 205
 HOT, GLOW, CORE = "ff3566", "ff86a0", "ffe9ec"
 
@@ -101,9 +103,10 @@ def warden(s, opened=0.):
     s.shape(s.iron, [(58, 306), (118, 300), (132, 326), (126, 380), (106, 394), (66, 394), (48, 374), (46, 326)], 9, False)
     s.shape(s.ink, [(64, 316), (112, 314), (118, 334), (112, 376), (70, 378), (58, 366), (56, 332)], 4, False)
     if opened:
-        for y in range(-20, 21):
-            half = int(min(17, (20 - abs(y)) * 1.75))
-            if half > 0: s.light([(87 - half, 347 + y), (87 + half, 347 + y)], ("95194b", HOT, GLOW, CORE)[min(3, max(0, (20 - abs(y)) // 5))])
+        for r, c in ((22, "95194b"), (17, HOT), (12, GLOW), (6, CORE)):
+            for y in range(-r, r + 1):
+                half = int(min(r * .866, (r - abs(y)) * 1.732))
+                if half > 0: s.light([(87 - half, 347 + y), (87 + half, 347 + y)], c)
     else: s.shape(s.red, hexagon(87, 347, 13), 4, False)
     out = 20 * opened
     for k in range(4):
@@ -130,69 +133,86 @@ def dead(image):
 
 
 # --- The heap ---------------------------------------------------------------
+# A hive of solid blocks (hive.py) round a hot heart. Columns stand up behind the mask, roots hang below it,
+# and a limb of plates grows out to each of the six pieces.
 
-def lattice(r, wide, tall, seed):
-    rng = random.Random(seed); out = []
+EGG = (116, 124, 74)
+HOLE = 62
+FLOOR = H - 8
+
+
+def dome():
+    """Blocks over the front of the egg, like a honeycomb pulled over it. Some stand out, a few are missing."""
+    rng = random.Random(7); out = []; step = 31.
     for row in range(-7, 8):
-        for col in range(-6, 7):
-            x = (col + (row % 2) / 2) * r * 1.76; y = row * r * 1.53
-            if (abs(x) / wide) ** 2.4 + (abs(y) / tall) ** 2.4 <= 1: out.append((x + rng.uniform(-3, 3), y + rng.uniform(-3, 3), r * rng.uniform(.88, 1.12), rng.uniform(0, 6.28), rng.random()))
-    return sorted(out, key=lambda t: -hypot(t[0], t[1]) + t[4] * 40)
+        for col in range(-7, 8):
+            x = (col + (row % 2) / 2) * step; y = row * step * .87; d = hypot(x, y)
+            if d < HOLE + 8 or d > 215: continue
+            t = d / 112; a, b, c = EGG; ux, uy = x / d, y / d; p = (a * sin(min(t, 1.9)) * ux, b * sin(min(t, 1.9)) * uy, c * cos(min(t, 1.9))); k = rng.random()
+            if k > .94: continue
+            n = (p[0] / a ** 2, p[1] / b ** 2, p[2] / c ** 2); out.append(dict(p=p, n=n, r=17.4 * rng.uniform(.93, 1.05), long=30, k=rng.random(), out=rng.choice((0, 0, 2, 4, 9, 13)), ph=rng.uniform(0, 6.28), roll=pi / 6 + rng.uniform(-.06, .06), d=d))
+    return out
 
 
-BACK, FRONT = lattice(23, 150, 176, 4), lattice(20, 118, 148, 9)
+def fan(turns, spots, seed):
+    """Long columns that all point away from the middle: (angle from straight up, how far out, thickness)."""
+    rng = random.Random(seed); return [dict(a=radians(a), far=far, r=r, k=rng.random(), ph=rng.uniform(0, 6.28), z=z) for (a, far, r, z) in spots]
 
 
-def heap(tiles, i, mats, beat=0., flare=0., spread=0., fall=0., live=1., swirl=0., gather=0., whip=0.):
-    """swirl turns the plates round the mask, gather pulls them in, whip throws them to the left, the outer ones last."""
-    s = Part()
-    for n, (x, y, r, ph, k) in enumerate(tiles):
-        # A pulse leaves the mask and runs out through the plates: each one lifts as it goes by.
-        d = max(1, hypot(x, y)); pulse = max(0., sin(beat - d / 26)) ** 3 * live * (1 - min(1, spread)); ox, oy = 2.5 * sin(beat + ph), 2.5 * cos(beat + ph)
-        a = swirl * (1.15 - d / 260); x, y = (x * cos(a) - y * sin(a)) * (1 - gather * .16), (x * sin(a) + y * cos(a)) * (1 - gather * .16)
-        ox += x / d * pulse * 7 - whip * (.4 + .6 * k) * (1 + d / 200); oy += y / d * pulse * 7
-        push = spread * (12 + 26 * k); ox += x / d * push - flare * 7 * (1 - k); oy += y / d * push
-        tilt = spread * (k - .5) * 1.6 + .05 * sin(beat + ph) + swirl * .6
-        px, py = CX + x + ox, CY + y + oy
+CROWN = fan(0, [(-27, 160, 13, -34), (-13, 176, 15, -26), (2, 184, 17, -20), (15, 171, 15, -28), (28, 154, 12, -36), (-20, 150, 14, -8), (-6, 163, 15, -4), (9, 160, 15, -6), (22, 144, 13, -10),
+                (-74, 152, 15, -40), (-60, 164, 12, -44), (-88, 140, 11, -30), (52, 150, 13, -44), (66, 158, 13, -40), (112, 158, 14, -40), (-108, 150, 14, -40), (124, 146, 11, -34)], 3)
+ROOTS = fan(180, [(180, 172, 13, -10), (171, 158, 12, -4), (189, 162, 12, -6), (163, 150, 12, -14), (197, 156, 12, -16), (176, 150, 14, 6), (186, 142, 14, 8), (156, 134, 12, -24), (205, 136, 12, -26)], 5)
+# Where each piece hangs on, and where its limb leaves the body, from the middle.
+LIMBS = [((-92, 4, 10), (-74, 10, 30)), ((-72, -96, 6), (-56, -70, 24)), ((94, -127, 4), (62, -84, 22)), ((104, 2, 8), (84, 2, 28)), ((88, 121, 6), (58, 84, 24)), ((-101, 118, 4), (-66, 84, 24))]
+
+
+def falls(p, k, fall):
+    """Everything comes down, the lower blocks first, and stays lying in a heap."""
+    x, y, z = p; t = max(0., fall - (1 - (y + 170) / 340) * .35 * (k + .3)); low = FLOOR - CY - 10 - 74 * k * max(0., 1 - (abs(x) / 185) ** 1.6)
+    return (x + x * .30 * t + (k - .5) * 60 * min(1, t * 1.6), min(max(y, y + 620 * t * t), max(low, min(y, low))), z + 40 * (k - .5) * min(1, t)), t
+
+
+def heap(i, beat=0., flare=0., spread=0., fall=0., live=1., swirl=0., gather=0., whip=0., opened=0., dx=0., drop=0.):
+    """swirl turns the blocks round the mask, gather pulls them in, whip throws them to the left, the outer ones last."""
+    s = Hive(W, H); lively = live * (1 - min(1, abs(spread)))
+    def put(p, n, r, long, mat, k, ph, roll=0., lift=0., mark=0, glow=0., loose=1.):
+        x, y, z = p; d = max(1, hypot(x, y)); a = swirl * (1.15 - d / 260) * loose; x, y = (x * cos(a) - y * sin(a)) * (1 - gather * .13 * loose), (x * sin(a) + y * cos(a)) * (1 - gather * .13 * loose)
+        n = unit(n); push = spread * (10 + 30 * k) * loose; x += n[0] * push - whip * (.35 + .5 * k) * (.6 + d / 260) * loose + 2 * sin(beat + ph) * loose; y += n[1] * push + 2 * cos(beat + ph) * loose; z += n[2] * push
+        if spread or swirl: n = spin(n, (cos(ph), sin(ph), .3), spread * (k - .5) * 1.7 * loose)
         if fall:
-            t = max(0., fall - (y + 170) / 340 * -.0 - (1 - (y + 170) / 340) * .35 * (k + .3)); py = min(py + 620 * t * t, H - 8 - 26 * k * (1 - min(1, abs(x) / 170))); px += x * .35 * t; tilt += (k - .5) * 5 * t
-        mat = s.back if mats == "back" else (s.red if k < .07 + .16 * flare and live else (s.plum if k < .42 else s.tile))
-        s.shape(mat, hexagon(px, py, r, tilt), 4.5, False, .02 if mats == "back" else 0)
-        if mats == "back": continue
-        s.seam(ring(hexagon(px, py, r * .66, tilt)), -1)
-        if not live: continue
-        if pulse > .5 and not fall: s.light(ring(hexagon(px, py, r * .86, tilt)), "ff5c80" if pulse > .8 else "b02a54")
-        if k > .72:  # Rows of dashes that keep streaming, like figures nobody can read.
-            for row in range(-2, 3):
-                a = (n * 5 + row * 3 + i * 3) % 9 - 6; w = 3 + (n + row * 2 + i) % 5; lo, hi = max(-8, a), min(8, a + w)
-                if hi > lo: s.light([(px + lo, py + row * 4), (px + hi, py + row * 4)], ("b02a54", "e0406a", "7a2350")[(n + row + i) % 3])
-        elif k > .6: s.light(ring(hexagon(px, py, r * .8, tilt)), "a8264f")
-        elif k < .07: s.light(ring(hexagon(px, py, r * .34, tilt)), GLOW)
-    return s
-
-
-def streams(img, i, live):
-    """Columns of dashes glimpsed between the back tiles."""
-    if not live: return
-    rng = random.Random(2); p = img.load()
-    for _ in range(26):
-        x = CX + rng.randrange(-140, 140); y0 = CY + rng.randrange(-160, 120); c = rgb(rng.choice(("6a1d42", "95194b", "4a1a4a")))
-        for k in range(12):
-            y = y0 + (k * 9 + i * 3) % 108; w = 3 + (k * 7 + x) % 6
-            for u in range(w):
-                for v in (0, 1):
-                    if 0 <= x + u < W and 0 <= y + v < H and p[x + u, y + v][3]: p[x + u, y + v] = c + (255,)
+            (x, y, z), t = falls((x, y, z), k, fall); n = spin(n, (cos(ph), sin(ph), .5), (k + .4) * 4.2 * min(1.1, t * 1.5)); long = long + (min(long, 26) - long) * min(1, t * 2)
+        else: x, y = min(W - CX - r * .8 - 3, max(r * .8 + 3 - CX, x)), min(H - CY - r * .4 - 3, max(r * .4 + 3 - CY, y))  # Nothing is cut off by the edge of its picture.
+        s.block((CX + x, CY + y, z), n, r, long, mat if live else "dead", roll, lift, mark if live else min(mark, 1), glow * live)
+    if not fall or fall < .4: s.heart((CX, CY, -22), [q * (1 - gather * .1) * (1 - .5 * min(1, max(0, spread))) for q in (96, 104, 62)], min(.62, .25 + .3 * flare + .25 * opened + .12 * sin(beat)) * live)
+    for q in CROWN + ROOTS:  # They slide in and out one after the other, like pipes being played.
+        pull = 6 * sin(beat + q["ph"]) * lively - min(26 * gather, 26) * (.5 + q["k"]) * (1 if gather > 0 else .35) + 9 * min(1, flare) * q["k"]; far = q["far"] + pull; ax = (sin(q["a"]), -cos(q["a"]), .30)
+        put((sin(q["a"]) * far, -cos(q["a"]) * far, q["z"] + 26), ax, q["r"], 92, "red" if q["k"] < .16 * flare else ("plum" if q["k"] < .45 else "tile"), q["k"], q["ph"], mark=2 if q["k"] > .55 else 1, loose=.8 if not spread or fall else .35)
+    for n, (end, start) in enumerate(LIMBS):  # The far end stays where its piece is.
+        for step in range(5):
+            t = (step + .35) / 5; bow = sin(t * pi) * 10; p = [a + (b - a) * t for a, b in zip(start, end)]; p[1] -= bow; ax = [b - a for a, b in zip(start, end)]; ax[2] += 16
+            put(p, ax, 17 - 4.5 * t, 13, "iron" if step % 2 else "plum", (n * 3 + step * 7) % 10 / 10, n + step, mark=1, loose=1 - t if not fall else 1, glow=.9)
+    for q in dome():
+        # A pulse leaves the mask and runs out through the blocks: each one lifts as it goes by.
+        pulse = max(0., sin(beat - q["d"] / 26)) ** 3 * lively; hot = q["k"] < .05 + .20 * flare; mat = "red" if hot else ("plum" if q["k"] < .42 else "tile"); mark = 3 if hot else (2 if pulse > .55 or q["k"] > .86 else 1 if q["k"] > .3 else 0)
+        put(q["p"], q["n"], q["r"], q["long"], mat, q["k"], q["ph"], q["roll"], q["out"] * (1 + .5 * flare) + pulse * 8 - 3, mark, .75 + .35 * flare + pulse * .5)
+    for k in range(12):  # The collar round the mask: twelve plates that lean in, and fold back when it opens.
+        a = k * pi / 6 + pi / 12; wide = (HOLE + 7 + 5 * opened + 5 * (k % 2)); ax = (-sin(a) * (.42 - .75 * opened), cos(a) * (.42 - .75 * opened), 1)
+        put((sin(a) * wide - 4 + dx * .7, -cos(a) * wide * 1.02 - 14 + drop * .7 * (not fall), 66 - 4 * (k % 2)), ax, 18.5, 34, "iron", (k * 5) % 12 / 12, k, a - pi / 2 + (pi / 6 if k % 2 else 0), mark=2 if k % 2 else 1, glow=1, loose=.3 if not fall else 1)
+    return s.image("b02a64" if live else "2a2450", live)
 
 
 def mask(opened=0., tilt=0., crack=0, drop=0., live=1., dx=0.):
     s = Part(); mx, my = CX - 4 + dx, CY - 14 + drop
     spin = lambda x, y, a, d: (mx + d + x * cos(a) - y * sin(a), my + x * sin(a) + y * cos(a))
-    for r, m in ((82, s.ink), (70, s.back)): s.shape(m, hexagon(mx, my, r), 8, False)
-    if live: s.light(ring(hexagon(mx, my, 75)), HOT if opened else "95194b")
+    s.shape(s.ink, [(mx + 57 * sin(k * pi / 12), my - 66 * cos(k * pi / 12)) for k in range(24)], 5, False)
     if opened > .1:
-        for y in range(-46, 47):
-            half = int(min(38 * opened, (48 - abs(y)) * 1.7 * opened))
-            if half > 0: s.light([(mx - half, my + y), (mx + half, my + y)], ("5c0f36", "95194b", HOT)[min(2, (46 - abs(y)) // 9)] if live else "17141f")
+        # A shaft of six-sided rings that goes down to the core, brighter the deeper it is.
+        for r, c in ((54, "2d0820"), (47, "5c0f36"), (40, "7c1540"), (34, "b3204f")):
+            six = hexagon(mx, my, r); wide = 44 * min(1.1, opened)
+            for y in range(-r, r + 1):
+                half = int(min(wide, r * .866, (r - abs(y)) * 1.732))
+                if half > 0: s.light([(mx - half, my + y), (mx + half, my + y)], c if live else ("0d0b12", "131019", "17141f", "1c1826")[(54 - r) // 7])
+            if live and wide > r * .866: s.light(ring(hexagon(mx, my, r - 1)), {54: "5c0f36", 47: "95194b", 40: "b3204f", 34: HOT}[r])
         if live:
             s.shape(s.red, hexagon(mx, my, 27 * min(1, opened + .2)), 7, False, .15)
             for r, c in ((19, GLOW), (14, CORE), (13, CORE), (9, HOT), (4, CORE), (3, CORE), (2, CORE)): s.light(ring(hexagon(mx, my, r * min(1, opened + .2))), c)
@@ -215,15 +235,13 @@ LIVE = [side(k) for k in range(6)]
 DEAD = [dead(image) for image in LIVE]
 
 
-def frame(i, beat=0., flare=0., spread=0., fall=0., opened=0., tilt=0., crack=0, live=1., drop=0., sides=None, dx=0., swirl=0., gather=0., whip=0.):
-    img = heap(BACK, i, "back", beat, 0, spread * .7, fall, live, -swirl * .6, gather * .6, whip * .5).image(rim="2a1238"); streams(img, i, live and not fall)
-    # A thin red edge light separates the heap from the night.
-    img.alpha_composite(heap(FRONT, i, "front", beat, flare, spread, fall, live, swirl, gather, whip).image(rim="b02a64" if live else "2a2450"))
+def frame(sides=None, crack=0, tilt=0., **pose):
+    img = heap(**pose); fall, live = pose.get("fall", 0), pose.get("live", 1.)
     for k, image in enumerate(sides or LIVE):
         if fall:
             moved = Image.new("RGBA", (W, H)); d = max(0, fall - .06 * k); box = image.getbbox(); y = min(box[1] + int(560 * d * d), H - (box[3] - box[1]) // 2); moved.paste(image.crop(box), (box[0], y)); image = moved
         img.alpha_composite(image)
-    img.alpha_composite(mask(opened, tilt, crack, drop, live, dx)); return img
+    img.alpha_composite(mask(pose.get("opened", 0), tilt, crack, pose.get("drop", 0), live, pose.get("dx", 0))); return img
 
 
 # --- The moves: twelve frames each. The numbers in blackout.gd count on where a part of one begins. ---

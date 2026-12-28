@@ -394,11 +394,15 @@ def post(lit):
     a.outline(); a.save("door_lit" if lit else "door"); return a
 
 
-def bolt():
-    a = Art(20, 16)
-    a.box(1, 2, 6, 12, SAFE, 3); a.rect(2, 6, 4, 1, SAFE[1]); a.rect(2, 10, 4, 1, SAFE[1]); a.rect(7, 4, 2, 8, SAFE[2]); a.rect(8, 3, 1, 10, SAFE[5])
-    for x in range(9, 19):
-        for y in range(5, 11): a.dot(x, y, CEMENT[(5, 4, 4, 3, 2, 1)[y - 5]] if x % 3 else CEMENT[1])
+def plate():
+    """A nameplate, still warm from the torch. Whoever is on it, the marks are only weld."""
+    a = Art(26, 18)
+    a.box(1, 1, 24, 16, SAFE, 3); a.rect(3, 3, 20, 12, SAFE[4]); a.rect(3, 3, 20, 1, SAFE[5]); a.rect(3, 14, 20, 1, SAFE[2])
+    for y, runs in ((6, ((5, 5), (12, 8))), (10, ((5, 9), (16, 4)))):
+        for x, w in runs:
+            for i in range(w): a.dot(x + i, y + (i % 3 == 1), WOOD[0]); a.dot(x + i, y + 1 + (i % 3 == 1), WOOD[2])
+    for x in (2, 23):
+        for y in (2, 15): a.dot(x, y, SAFE[0])
     a.outline(); a.save("parcel"); return a
 
 
@@ -502,7 +506,7 @@ def scene(path):
 
 
 def main():
-    for draw in (far, mid, near, roof, girders, barrel, winch, rivet, hookblock, netting, beam, tarp, bolt, crane_parts, hoist): draw()
+    for draw in (far, mid, near, roof, girders, barrel, winch, rivet, hookblock, netting, beam, tarp, plate, crane_parts, hoist): draw()
     post(False); post(True); scene(SHOWN / "districts/span.png")
 
 

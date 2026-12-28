@@ -20,16 +20,18 @@ func play(seconds: float) -> void:
 func black_file(story) -> void:
 	var usual: Array = story.CHAPTERS.LIST[4].after
 	var kept: Dictionary = story.CHAPTERS.LIST[4].kept
-	story.black_file = true
 	story.play_chapter(4)
+	story.parcels = 7
 	story.play_scene("after")
 	var lines: Array = story.lines()
 	var cues: Array = story.with_kept(story.stage.script_now().cues, "cues")
 	check(lines.slice(3, 5) == kept.lines and cues.slice(3, 5) == kept.cues, "the Black File lines keep their place and their cues")
 	check(lines[2] == usual[2] and lines[5] == usual[3] and lines[5][1].contains("outv-outvote") and lines[6][1] == "Wait, outvote it how", "between the roll and the vote")
-	story.black_file = false
-	check(story.lines() == usual and usual[4][1] == "Wait, outvote it how" and usual[9][1] == "Where are you, Switch? Really?", "and nothing moves without the file")
+	# A file saved once, on another night, changes nothing.
 	story.black_file = true
+	story.parcels = 6
+	check(story.lines() == usual and usual[4][1] == "Wait, outvote it how" and usual[9][1] == "Where are you, Switch? Really?", "and nothing moves without the file")
+	story.parcels = 7
 
 ## Lets an introduction play out by itself.
 func past_card() -> String:
@@ -59,6 +61,7 @@ func introductions(story, met: Dictionary) -> void:
 	check(card.pieces.size() > 500 and card.pieces.size() == card.arrivals.size() and card.arrivals.min() == 0.0 and card.arrivals.max() <= 1.0, "Hush is put together from %d squares, the light in the hood first" % card.pieces.size())
 	card.clear()
 	story.play_chapter(4)
+	story.parcels = 7
 	story.play_scene("after")
 	check(story.lines()[met.parity[2]][1].begins_with("I know. That was a joke"), "Parity only after the joke")
 	# While it lasts, nothing else is on the screen and the line has not begun.
@@ -146,7 +149,7 @@ func lamp(story) -> void:
 	var stage = story.stage
 	for moving in [true, false]:
 		game.motion_enabled = moving
-		for row in [["after", 1], ["roof", 2]]:
+		for row in [["after", 1, "lamp", "skybridge/door_lit"], ["roof", 2, "lamp_lit@640", "lamp_lit"]]:
 			for hurried in [false, true]:
 				story.play_chapter(6)
 				story.play_scene(row[0])
@@ -164,7 +167,7 @@ func lamp(story) -> void:
 					if game.state != "story_scene" or story.scene != row[0]: break
 					stage.update(1.0 / 60)
 					frames += 1
-					var now: bool = stage.actors["lamp_lit@640"].art == stage._art("lamp_lit")
+					var now: bool = stage.actors[row[2]].art == stage._art(row[3])
 					if lit and not now: blinks += 1
 					lit = now
 				check(blinks == row[1] and frames < (90 if hurried else 500), "%s, %s, %s: the lamp blinks %d times in %.1f s" % [row[0], "moving" if moving else "reduced motion", "in a hurry" if hurried else "reading", blinks, frames / 60.0])
@@ -253,8 +256,8 @@ func run() -> void:
 	var met := {}
 	for index in 7:
 		for scene in ["before", "after"] + (["roof"] if index == 6 else []):
-			story.black_file = true
 			story.play_chapter(index)
+			story.parcels = game.district_course.door_total()
 			story.play_scene(scene)
 			var title: String = "%s, %s" % [story.chapter().title, scene]
 			check(story.with_kept(stage.script_now().cues, "cues").size() == story.lines().size(), title + ": every line has its cues")

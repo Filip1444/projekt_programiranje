@@ -2,7 +2,7 @@ extends RefCounted
 
 static func steer(game, level, input: Dictionary) -> void:
 	for wall in level.barricades:
-		if not wall.broken and wall.x > game.x and wall.x - game.x < 700: input.shoot = true
+		if not wall.broken and wall.x > game.x and game.gunplay.reaches(wall.x): input.shoot = true
 	if not level.in_boss(): return
 	if level.mode in ["warn", "strike"]:
 		if level.attack == "high": input.duck = true

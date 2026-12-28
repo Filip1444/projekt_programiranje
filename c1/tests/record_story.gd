@@ -27,7 +27,7 @@ func scenes(first: int, last: int, which: Array) -> void:
 	for index in range(first, last + 1):
 		for scene in which:
 			story.play_chapter(index)
-			story.parcels = 7
+			story.parcels = game.district_course.door_total()
 			story.play_scene(scene)
 			while not story.last_line(): await process_frame
 			while story.stage.line_time < maxf(story.stage.reading(), 5.6): await process_frame

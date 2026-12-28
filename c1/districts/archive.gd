@@ -37,6 +37,7 @@ const CHAPTER := {
 	"objective": "Win back the packet, go down into the Archive and get past REDACTOR.",
 	"edge": "DISPATCH REMEMBERS  /  Safe routes light up a moment before you need them.", "kit": [], "perks": ["quick"],
 	"before": [
+		["dispatch", "I know Tether sent you home, Vesper. But nobody else is fast enough to catch a train. Thank you for coming back."],
 		["switch", "the freight doesn't st-stop until the Archive. I can give you one green light, Vesper. jump when I say"],
 		["vesper", "I can't even see you though, you're just, like... static"],
 		["switch", "good. then neither c-can it"],
@@ -55,7 +56,8 @@ const CHAPTER := {
 		{"x": 22130, "who": "dispatch", "line": "REDACTOR. It blacks out what it can't\nanswer. I'll remember it for you."},
 		{"x": 32300, "who": "dispatch", "mood": "sad", "line": "What it keeps on its own desk, I...\nnever saw. You'll have to look."},
 		{"done": 2, "who": "dispatch", "mood": "surprised", "line": "It shows everything once. It never\nthought anyone was looking!"},
-		{"done": 1, "who": "vesper", "mood": "angry", "line": "Hey! Those are MY files! I just saved\nthose, stop colouring them in!"},
+		{"done": 1, "least": 1, "who": "vesper", "mood": "angry", "line": "Hey! Those are MY files! I just saved\nthose, stop colouring them in!"},
+		{"done": 1, "most": 0, "who": "vesper", "mood": "angry", "line": "Hey! There was somebody's name under\nthat! Stop colouring people in!"},
 		{"last": 0, "clock": 3.4, "who": "dispatch", "line": "They're not gone. Black ink sits on top.\nRead fast, Vesper. I'll hold the page."},
 		{"last": 2, "who": "vesper", "mood": "surprised", "line": "It's working! They're coming back\nOkay who's next, who's next"}
 	],
@@ -70,7 +72,7 @@ const CHAPTER := {
 	},
 	"after": [
 		["redactor", "THIS LINE HAS BEEN... THIS LINE HAS BEEN..."],
-		["vesper", "It's open. Dispatch, the packet's OPEN, what am I looking at", "surprised"],
+		["vesper", "There's names under the faces. And every name's got, like, a little box next to it? To tick? Dispatch, what IS this", "surprised"],
 		["dispatch", "A voters' roll. Everyone it erased still has a vote. That's why it—oh. That is WHY it erased them.", "surprised"],
 		["switch", "give them their names back and the city can outv-outvote it. it all counts in one place now, too... so it can be shut in there"],
 		["vesper", "Wait, outvote it how", "surprised"],

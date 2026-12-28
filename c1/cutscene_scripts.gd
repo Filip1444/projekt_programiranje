@@ -4,11 +4,14 @@ extends RefCounted
 ## of the same scene in c1/districts/<id>.gd. A number in front is a delay in seconds.
 ##
 ## at/ghost, prop, drone, boss   put something on stage
+## elsewhere x                   the rest of the scene is in the district named by "then_in"
 ## go x speed, leap x height     move a runner along the roof or through the air
 ## drop, glide x y, pose, face   come down from above, float, stand, turn
 ## cam x zoom speed, jumpcut     move the camera, or cut to another place
 ## hold, put, pass from to       who has the packet
 ## halt, freeze, thaw            stop dead; stop and start the life of the city behind them
+## collapse/wake who, slip x     fall and lie there, get up again; the packet falls out of the hand
+## taken, cutoff                 The H.E.X.A takes the minds of whoever lies there; a radio voice is cut off
 ## intro who                     the big picture of them, before anybody says this line
 ## quiet seconds                 nobody says anything for a moment after this line
 ## still                         with reduced motion the line is one picture, and this is it
@@ -31,14 +34,14 @@ const SCENES := {
 			]
 		},
 		"after": {
-			"set": [["prop", "awning", 250], ["prop", "door_lit", 400], ["at", "vesper", 500], ["hold", "vesper"], ["boss", 830, "down"], ["cam", 820, 2.0]],
+			"set": [["prop", "awning", 250], ["prop", "door", 400], ["at", "vesper", 500], ["hold", "vesper"], ["boss", 830, "fall"], ["tint", "boss", Color("a497b4")], ["cam", 820, 2.0]],
 			"cues": [
 				[["sparks", "boss", 30], ["cam", 800, 1.7, 0.8]],
 				[["cam", 520, 2.8]],
 				[["cam", 640, 1.6]],
 				[["cam", 530, 2.6]],
 				[["cam", 680, 1.4], [2.6, "go", "vesper", 1400, 345]],
-				[["jumpcut", 660, 1.5], ["gone", "boss"], ["at", "vesper", 200], ["go", "vesper", 570, 345], ["prop", "transformer", 980], ["prop", "aircon", 860], ["gone", "awning@250"], ["gone", "door_lit@400"], ["at", "tether", 740, -1], ["drop", "tether"], [0.4, "shake", 2.0], [1.3, "intro", "tether"]],
+				[["jumpcut", 660, 1.5], ["gone", "boss"], ["at", "vesper", 200], ["go", "vesper", 570, 345], ["prop", "transformer", 980], ["prop", "aircon", 860], ["gone", "awning@250"], ["gone", "door@400"], ["at", "tether", 740, -1], ["drop", "tether"], [0.4, "shake", 2.0], [1.3, "intro", "tether"]],
 				[["cam", 640, 2.4]],
 				[["cam", 670, 2.6], [3.4, "pass", "vesper", "tether"], [3.4, "sound", "pickup"]],
 				[["cam", 610, 2.6]],
@@ -79,6 +82,7 @@ const SCENES := {
 				[["cam", 560, 1.7, 1.0]],
 				[["go", "hush", 635], ["cam", 660, 2.6]],
 				[["cam", 800, 1.7], [0.9, "swap", "door_lit@760", "door"], [1.7, "swap", "door_lit@840", "door"], [2.4, "swap", "door_lit@920", "door"], [3.1, "swap", "door_lit@1000", "door"]],
+				[["cam", 690, 2.3, 0.8], [1.2, "alpha", "hush", 0.55], [3.2, "alpha", "hush", 1.0]],
 				[["cam", 660, 2.0]],
 				[["cam", 630, 2.8], [0.8, "alpha", "hush", 0.35], [3.0, "alpha", "hush", 1.0]],
 				[["cam", 660, 1.9]],
@@ -138,6 +142,7 @@ const SCENES := {
 		"before": {
 			"set": [["platform", 780, "foundry", 620.0], ["prop", "signal", 480], ["at", "vesper", 610], ["cam", 700, 1.2]],
 			"cues": [
+				[["cam", 640, 1.8, 0.8]],
 				[["cam", 660, 1.6, 0.8]],
 				[["cam", 625, 2.8]],
 				[["cam", 640, 2.0]],
@@ -148,7 +153,7 @@ const SCENES := {
 			]
 		},
 		"after": {
-			"from": 12600.0,
+			"from": 12600.0, "then_in": "skybridge",
 			"set": [["prop", "cabinet", 260], ["prop", "boxes", 340], ["prop", "lamp", 960], ["at", "vesper", 520], ["boss", 830, "jam"], ["hold", "vesper"], ["cam", 800, 1.6]],
 			"cues": [
 				[["sparks", "boss", 20], [1.3, "pose", "boss", "down"], [1.3, "shake", 8.0], [1.3, "sound", "drone_down"], [1.3, "sparks", "boss", 40]],
@@ -162,7 +167,7 @@ const SCENES := {
 				[["cam", 530, 2.0, 0.6]],
 				[["cam", 530, 2.0]],
 				[["cam", 530, 1.6, 0.6]],
-				[["jumpcut", 640, 1.5], ["close"], ["gone", "boss"], ["at", "vesper", 540], ["prop", "skybridge/turret", 960], ["prop", "skybridge/crate", 880], ["at", "parity", 1200, -1], ["go", "parity", 720, 345], [0.5, "pose", "vesper", "crouch"]],
+				[["jumpcut", 640, 1.5], ["elsewhere", 3000.0], ["gone", "cabinet@260"], ["gone", "boxes@340"], ["gone", "lamp@960"], ["close"], ["gone", "boss"], ["at", "vesper", 540], ["prop", "skybridge/turret", 960], ["prop", "skybridge/crate", 880], ["at", "parity", 1200, -1], ["go", "parity", 720, 345], [0.5, "pose", "vesper", "crouch"]],
 				[["pose", "vesper", "idle"], ["cam", 610, 2.4]],
 				[["intro", "parity"], ["cam", 660, 2.8], [2.6, "face", "parity", 1]]
 			]
@@ -205,7 +210,8 @@ const SCENES := {
 		},
 		"after": {
 			# The other three are at the edge all along, but only the last picture is wide enough.
-			"set": [["prop", "turret", 260], ["prop", "crate", 350], ["at", "parity", 560], ["at", "vesper", 480], ["at", "hush", 46], ["at", "tether", 84], ["at", "cinder", 128], ["hold", "vesper"], ["boss", 850, "kneel"], ["cam", 830, 1.8]],
+			# The door behind WARDEN is the one they wake up next to.
+			"set": [["prop", "turret", 190], ["prop", "door_lit", 235], ["prop", "door_lit", 705], ["prop", "blackout/doorway_shut", 940, 0, "shut"], ["at", "parity", 560], ["at", "vesper", 480], ["at", "hush", 46], ["at", "tether", 84], ["at", "cinder", 128], ["hold", "vesper"], ["boss", 850, "kneel"], ["cam", 830, 1.8]],
 			"cues": [
 				[["sparks", "boss", 30], ["cam", 800, 1.5, 0.7]],
 				[["cam", 570, 2.6]],
@@ -215,7 +221,12 @@ const SCENES := {
 				[["cam", 520, 2.0], ["sixths", 0]],
 				[["cam", 520, 1.8]],
 				[["cam", 490, 2.8]],
-				[["cam", 620, 1.05, 1.6], ["dark", 0.3], ["loom"], ["shake", 12.0], ["sound", "drone_down"], [1.4, "shake", 12.0], [1.0, "face", "vesper", 1], ["still"], [2.4, "go", "vesper", -400, 345], [2.6, "go", "parity", -300, 345], [3.0, "go", "cinder", -400, 345], [3.2, "go", "tether", -400, 345], [3.5, "go", "hush", -400, 345]]
+				[["cam", 620, 1.05, 1.6], ["dark", 0.3], ["loom"], ["shake", 12.0], ["sound", "drone_down"], [1.4, "shake", 12.0], [1.0, "face", "vesper", 1], ["still"],
+					# The other three run to them, not away. It takes WARDEN first, then everybody at once.
+					[1.5, "go", "cinder", 425, 345], [1.6, "go", "tether", 345, 345], [1.7, "go", "hush", 270, 345], [1.8, "go", "parity", 610, 230], [2.0, "sparks", "boss", 40], [2.0, "vanish", "boss"],
+					[3.4, "flash"], [3.4, "sound", "phase"], [3.4, "shake", 9.0], [3.4, "taken"], [3.4, "slip", 550], [3.4, "collapse", "vesper"], [3.45, "collapse", "parity"], [3.5, "collapse", "cinder"], [3.55, "collapse", "tether"], [3.6, "collapse", "hush"]],
+				# Their bodies stay here. Dispatch is the sixth, in the middle of a word.
+				[["gone", "boss"], ["at", "hush", 270], ["pose", "hush", "lying"], ["at", "tether", 345], ["pose", "tether", "lying"], ["at", "cinder", 425], ["pose", "cinder", "lying"], ["at", "vesper", 480], ["pose", "vesper", "lying"], ["at", "parity", 610], ["pose", "parity", "lying"], ["put", 550], ["cam", 560, 1.3, 0.8], ["still"], [2.2, "cutoff"], [2.2, "sound", "phase"], [2.2, "shake", 6.0]]
 			]
 		}
 	},
@@ -235,20 +246,23 @@ const SCENES := {
 			]
 		},
 		"after": {
-			"set": [["prop", "lamp_lit", 250], ["prop", "lamp_lit", 640], ["prop", "lamp_lit", 1150], ["prop", "doorway_shut", 940, 0, "shut"], ["at", "vesper", 600], ["pose", "vesper", "crouch"], ["at", "tether", 500], ["at", "cinder", 440], ["at", "hush", 720, -1], ["at", "parity", 790, -1], ["cam", 610, 2.6]],
+			# Awake on Skybridge, each of them where they fell.
+			"then_in": "skybridge",
+			"set": [["elsewhere", 0.0], ["prop", "skybridge/turret", 190], ["prop", "skybridge/door_lit", 235], ["prop", "skybridge/door_lit", 705, 0, "lamp"], ["prop", "doorway_shut", 940, 0, "shut"], ["at", "hush", 270], ["pose", "hush", "lying"], ["at", "tether", 345], ["pose", "tether", "lying"], ["at", "cinder", 425], ["pose", "cinder", "lying"], ["at", "vesper", 480], ["pose", "vesper", "lying"], ["at", "parity", 610], ["pose", "parity", "lying"], ["put", 550], ["cam", 480, 2.2]],
 			"cues": [
 				# The only answer is a door that stays shut.
-				[["quiet", 2.4], [0.5, "pose", "vesper", "idle"], [1.0, "cam", 770, 1.7, 0.6]],
-				[["cam", 540, 2.0], ["face", "vesper", -1]],
-				[["cam", 700, 2.2], ["face", "vesper", 1]],
-				[["cam", 820, 1.8, 1.0], ["face", "hush", 1], ["face", "parity", 1], ["quiet", 0.8]],
-				[["cam", 760, 1.8, 0.5], ["go", "vesper", 660, 120]],
-				[["cam", 610, 1.05, 1.0], ["screens"], ["sound", "pickup"], ["face", "vesper", -1], ["face", "parity", -1], ["face", "hush", -1]],
-				[["cam", 560, 1.1]],
+				[["quiet", 2.4], [0.4, "wake", "vesper"], [1.5, "cam", 780, 1.7, 0.6]],
+				[["cam", 400, 2.1], ["wake", "tether"], [0.6, "wake", "cinder"], [1.2, "wake", "hush"], [0.8, "face", "vesper", -1]],
+				[["cam", 560, 2.2], ["wake", "parity"], [0.6, "face", "vesper", 1]],
+				[["cam", 800, 1.7, 1.0], ["quiet", 0.8]],
+				[["cam", 760, 1.8, 0.5], ["pass", "floor", "vesper"], [0.6, "go", "vesper", 660, 120]],
+				[["cam", 610, 1.05, 1.0], ["screens"], ["sound", "pickup"], ["face", "vesper", -1], ["face", "parity", -1]],
+				[["cam", 500, 1.1]],
 				[["cam", 640, 1.0]],
 				[["face", "vesper", 1], ["cam", 660, 1.5]],
 				[["cam", 660, 2.9, 1.2]],
-				[["cam", 760, 1.2, 1.0], [0.4, "hold", "vesper"], [0.4, "sound", "pickup"], [1.6, "go", "vesper", 1700, 345], [4.6, "swap", "lamp_lit@640", "lamp"], [4.8, "swap", "lamp_lit@640", "lamp_lit"]]
+				# Back over the bridge, into the city. One of Parity's lamps goes out for a moment.
+				[["cam", 590, 1.2, 1.0], [1.4, "go", "vesper", -400, 345], [4.6, "swap", "lamp", "skybridge/door"], [4.8, "swap", "lamp", "skybridge/door_lit"]]
 			]
 		},
 		# After the title: the five of them on the edge of a roof, with a place left under the lamp.

@@ -35,7 +35,7 @@ const ALIKE := {
 const UNLIKE := "KXZWVJU"
 ## Who they are. Every file saved on the way brings one more of them back.
 const WHO := {
-	"OREN": "A welder on the Span. Tether still has his anchors.", "MABEL": "She waves from a window on the Lowline.",
+	"OREN": "A welder on the Span. Tether still has his anchors.", "MABEL": "She stays in, where no gate can ask. She waves.",
 	"INES": "She tied the knots on the Span. Never missed one.", "TOMAS": "He mended radios and never charged for it.",
 	"EDITH": "She taught half a street to read.", "TOBY": "Nine years old. He drew a dog on his form.",
 	"NAOMI": "She filed these names, until she filed her own."

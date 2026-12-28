@@ -16,6 +16,8 @@ var completed := 0
 var furthest := 0
 ## The last finished chapter's closing scene has not been watched yet.
 var pending_scene := false
+## What was found in that chapter, for its closing scene. -1 when an older save did not say.
+var pending_parcels := -1
 ## All seven files of the Archive were saved once. Starting over keeps it.
 var black_file := false
 var index := 0
@@ -54,9 +56,11 @@ func started() -> bool: return completed > 0
 func unlocked(at: int) -> bool: return at >= 0 and at < CHAPTERS.LIST.size() and at <= completed
 func has_perk(id: String) -> bool: return active and id in chapter().perks
 func lines() -> Array: return with_kept(chapter()[scene], "lines") if not scene.is_empty() else []
-## Lines, or their cues, with what is only there for a complete file.
+## Lines, or their cues, with what is only there when this run brought back the complete file.
 func with_kept(usual: Array, part: String) -> Array:
-	if scene != "after" or not black_file or not chapter().has("kept"): return usual
+	if scene != "after" or not chapter().has("kept"): return usual
+	# An older save did not say what this run found, only that the file was complete once.
+	if parcels < game.district_course.door_total() and not (parcels < 0 and black_file): return usual
 	var kept: Dictionary = chapter().kept
 	return usual.slice(0, kept.at) + kept[part] + usual.slice(kept.at)
 func line() -> Array: return lines()[beat]
@@ -89,7 +93,7 @@ func resume() -> void:
 	if pending_scene:
 		_enter(completed - 1)
 		if completed == furthest: joined = game.roster.joins_after(index)
-		parcels = -1  # Not kept once the chapter is finished.
+		parcels = pending_parcels
 		play_scene("after")
 	elif not finished(): play_chapter(completed)
 
@@ -181,7 +185,7 @@ func launch() -> void:
 	game.radio.clear()
 	# From a checkpoint, the calls already behind the runner stay quiet.
 	for at in level.calls.size():
-		if level.calls[at].get("x", INF) < game.x: called.append(at)
+		if game.district_course.was_said(level.calls[at]): called.append(at)
 	game.queue_redraw()
 
 func retry() -> void:
@@ -211,6 +215,7 @@ func complete() -> void:
 		saved_checkpoint = [0, 0]
 		rank.forget()
 		pending_scene = true
+	if pending_scene and index == completed - 1: pending_parcels = parcels
 	game.clear_mode()
 	game.play_sound("pickup")
 	# The scene is chosen before saving, so quitting here resumes the scene.
@@ -274,6 +279,8 @@ func update() -> void:
 	if not active or game.state != "running": return
 	if shell_age >= 0: shell_age += 1.0 / 60
 	if opening > 0: opening = maxf(0, opening - 1.0 / 60)
+	# Nobody speaks while there is no radio to see.
+	if game.district_course.hides_hud(): return
 	var calls: Array = chapter().calls
 	for at in calls.size():
 		if at in called: continue
@@ -281,9 +288,12 @@ func update() -> void:
 		var due := false
 		if call.has("last"):
 			var last: RefCounted = game.district_course.last
-			due = last != null and last.count >= call.last and last.clock >= call.get("clock", 0.0)
+			due = last != null and last.count >= call.last and last.clock >= call.get("clock", 0.0) and (not call.has("when") or last.call(call.when))
+		elif call.has("door"): due = game.district_course.doors.any(func(door: Dictionary) -> bool: return door.done and door.x == call.door)
 		else: due = game.x >= call.x if call.has("x") else objectives_done() >= call.done
-		if not due: continue
+		# Some lines depend on what was found.
+		var found: int = game.district_course.delivered
+		if not due or found < call.get("least", 0) or found > call.get("most", found): continue
 		called.append(at)
 		game.radio.receive(call.who, call.line, call.get("mood", "calm"))
 		return
@@ -313,6 +323,8 @@ func restore(config: ConfigFile) -> void:
 		return
 	var pending: Variant = config.get_value("story", "pending_scene", false)
 	pending_scene = pending is bool and pending and completed > 0
+	var brought: Variant = config.get_value("story", "pending_parcels", -1)
+	pending_parcels = clampi(brought, -1, 99) if brought is int else -1
 	var reached: Variant = config.get_value("story", "checkpoint", 0)
 	var carried: Variant = config.get_value("story", "parcels", 0)
 	saved_checkpoint = [clampi(reached, 0, 8), clampi(carried, 0, 99)] if reached is int and carried is int else [0, 0]
@@ -324,6 +336,7 @@ func save(config: ConfigFile) -> void:
 	config.set_value("story", "black_file", black_file)
 	config.set_value("story", "furthest", furthest)
 	config.set_value("story", "pending_scene", pending_scene)
+	config.set_value("story", "pending_parcels", pending_parcels)
 	rank.save(config)
 	config.set_value("story", "checkpoint", saved_checkpoint[0])
 	config.set_value("story", "parcels", saved_checkpoint[1])

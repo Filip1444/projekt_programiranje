@@ -144,7 +144,7 @@ const CHAPTER := {
 		{"x": 5600, "who": "parity", "line": "The drones are calling me a fault.\nThey are correct. I am enjoying it."},
 		{"x": 11700, "who": "switch", "line": "every gate you sh-shoot, I can hold\nopen. for a second. maybe t— two"},
 		{"x": 18200, "who": "dispatch", "mood": "panicked", "line": "Parity, The H.E.X.A's voice changed.\nIt sounds—it sounds nearly awake."},
-		{"x": 28150, "who": "parity", "mood": "sad", "line": "Two hundred and twelve. That was the\nlast lamp. Thank you for waiting."},
+		{"door": 28030, "who": "parity", "mood": "sad", "line": "Two hundred and twelve. That was the\nlast lamp. Thank you for waiting."},
 		{"x": 31000, "who": "parity", "line": "WARDEN is ahead. It taught me to\nstand still. I was a poor student."},
 		{"done": 3, "who": "parity", "mood": "angry", "line": "It is asking me to come home.\nI am home. It is the visitor."},
 		{"last": 0, "clock": 3.4, "who": "parity", "mood": "surprised", "line": "I hear breathing. Some of the cells are\nstill occupied. I was not informed."},
@@ -159,7 +159,8 @@ const CHAPTER := {
 		["dispatch", "You're a GOVERNOR.", "angry"],
 		["switch", "what's l-left of one. they locked me in Blackout and cast my vote for me. I'm sorry. I should've said", "sad"],
 		["vesper", "You voted no though. That's good enough for me"],
-		["switch", "Vesper that was the s— the sixth! it's whole now! get off the bridge, GET OFF THE BR—", "panicked"]
+		["switch", "Vesper that was the s— the sixth! it's whole now! get off the bridge, GET OFF THE BR—", "panicked"],
+		["dispatch", "Vesper? Vesper, get up. Somebody get up. Please. I can't hear any of you, I can't h—", "panicked"]
 	]
 }
 

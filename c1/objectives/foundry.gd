@@ -9,7 +9,6 @@ const VENT := 12.0
 const MISSED := 8.0
 const BUMP := 5.0
 const FULL := 100.0
-const SIGHT := 760.0
 ## Height of the wheel above the roof, and how tall its target is: slide, run, jump.
 const HEIGHTS := {"slide": [16.0, 22.0], "run": [48.0, 34.0], "jump": [146.0, 62.0]}
 const STEAM := Color("ffe2c4")
@@ -67,7 +66,7 @@ func step(dt: float, _body: Rect2) -> void:
 
 func shot_at(sweep: Rect2) -> bool:
 	for wheel in wheels:
-		if wheel.open >= 0 or wheel.x - game.x > SIGHT or wheel.x < game.x: continue
+		if wheel.open >= 0 or wheel.x < game.x: continue
 		if not sweep.intersects(wheel_rect(wheel)): continue
 		wheel.open = 0.0
 		_change(-VENT)
@@ -79,7 +78,7 @@ func shot_at(sweep: Rect2) -> bool:
 
 func hint() -> String:
 	var wheel := next_wheel()
-	if wheel.is_empty() or wheel.x - game.x > SIGHT: return "Every wheel you miss makes it hotter."
+	if wheel.is_empty() or not game.gunplay.reaches(wheel.x): return "Every wheel you miss makes it hotter."
 	match wheel.level:
 		"jump": return "High wheel. Press {jump}, then {fire}."
 		"slide":
@@ -117,7 +116,7 @@ func draw_behind(camera: float) -> void:
 			for puff in 7:
 				var life := fposmod(wheel.open * 1.3 + puff / 7.0, 1.0) if game.motion_enabled else puff / 7.0
 				game.draw_circle(Vector2(px - 10 - life * 90, middle - life * 70 + sin(puff * 3.0) * 12), 6 + life * 18, Color(STEAM, 0.4 * (1 - life) * clampf(3 - wheel.open, 0, 1)))
-		elif not wheel.missed and wheel.x > game.x:
+		elif not wheel.missed and wheel.x > game.x and game.gunplay.reaches(wheel.x):
 			game.markers.target(Vector2(px, middle))
 			if wheel.level != "run": game.markers.chevron(Vector2(px, middle + (48 if wheel.level == "jump" else -34)), Vector2.UP if wheel.level == "jump" else Vector2.DOWN, AMBER)
 

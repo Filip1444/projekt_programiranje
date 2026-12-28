@@ -1,10 +1,10 @@
 # BREAKLINE — Chapter 2 · OUT OF TIME
 
-**Story of record · 27 December 2026 · Full spoilers**
+**Story of record · 27 December 2026, updated 28 December · Full spoilers**
 
 For Chapter 2, this version takes precedence over the [earlier stage treatment](out-of-time-composition.md) and the [earlier trilogy outline](../../global/docs/breakline-story.md). The seven junctures, the order of the reveals and the ending are the agreed direction. Dialogue and scene staging below are working text.
 
-*Vesper asks for a second. By the time the glass hits the floor, Parity has lived through three hundred and eleven years.*
+*Vesper asks for a second. By the time the glass hits the floor, the crew has crossed three hundred and eleven years.*
 
 ## The seven junctures
 
@@ -17,6 +17,19 @@ For Chapter 2, this version takes precedence over the [earlier stage treatment](
 | 5 | The First Day | Parity | The ground was warm before the city existed. |
 | 6 | The Day of the Vote | Malachi Reeve | All six moments touch the same line. |
 | 7 | Meridian | The whole crew | They can reach the same living thing from six different times. |
+
+## What the player learns: the parry
+
+Each chapter teaches one big thing. Chapter 1 is movement, Chapter 2 is the **parry**, Chapter 3 is the mouse.
+
+- **One button, for everyone.** Press it just as something hits, and it is knocked away. It needs a key of its own: Hush already uses E and Shift, and left click shoots.
+- **Vesper teaches it** in juncture 1, on objects that are only just starting to move.
+- **Parity does it best.** Everybody else knocks an attack away. Parity sends it back at full force. Press too late and the plating takes the hit.
+- **Meridian gives you nothing to parry.** After six junctures of learning to hit back, that is the warning.
+- **No mouse mechanics here.** Cutting a cable, clearing ink and tracing the Breakline are button presses. Dragging, aiming and drawing wait for Chapter 3.
+- **Nobody powers up except Malachi**, so his transformation stays the only one.
+
+**The hidden line.** In junctures 1 to 5 a faint broken line runs through the background, always at the same place on the screen. Nobody mentions it. Juncture 6 explains it.
 
 ## 1. The Stopped Second
 
@@ -38,11 +51,23 @@ A clock above the market ticks backwards once. Farther along, a pigeon's shadow 
 
 The Breakline runs the city now. Dispatch keeps the Archive and chairs the council over the radio. The other five look after their districts. Nobody at the table calls themselves a Governor. People in the street do.
 
-The seventh chair has coats piled on it. The rota for keeping Switch's lamp company ran out months ago. Item three on the agenda is the replacement of a faulty lamp in Blackout.
+The seventh chair has coats piled on it. The rota for keeping Switch's lamp company ran out months ago. Item three on the agenda is the replacement of a faulty lamp in Daybreak, the district that used to be called Blackout.
 
 Item four is heating.
 
-The Governors ran the machinery as well as the city. The heating system is failing, winter is coming and there isn't enough fuel. Beneath Blackout, the crew have found an enormous source of clean energy. The extraction equipment is ready. All it needs is authorization.
+The districts have new lives now that nobody is being erased:
+
+| District | What it has become |
+|---|---|
+| The Lowline | Open market and transport. No permits |
+| The Span | The homes, finally finished and lived in |
+| Signal Ward | Where people get their names and papers back |
+| The Foundry | The furnaces are shut down and being rebuilt into a power plant |
+| The Archive | A public library. Anyone can read their own file |
+| Skybridge | An open crossing |
+| Blackout, now **Daybreak** | The government district, still under construction. The council meets elsewhere until it is finished |
+
+The furnaces are off, the power plant isn't ready and winter is coming. Digging the foundations in Daybreak, the crew have found an enormous source of clean energy. The extraction equipment is ready. All it needs is authorization.
 
 Five hands go up. A sixth vote comes through the radio. Someone catches a glass with their sleeve.
 
@@ -54,7 +79,7 @@ Outside, rain hangs in the air. A burst water main has stopped halfway across th
 
 A figure in a cardigan appears in a shop window for a fraction of a second. A clipped instruction comes through the dead radio. It gets Vesper across the next gap.
 
-The one light still working is the faulty lamp in Blackout. It flickers. Vesper follows the light toward the source of the freeze.
+The one light still working is the faulty lamp in Daybreak. It flickers. Vesper follows the light toward the source of the freeze.
 
 *At this point both Vesper and the crew still believe Switch died a year ago.*
 
@@ -142,19 +167,17 @@ Parity has arrived 311 years before the meeting. The settlers chose this spot be
 
 Their drill, **FIRST ENGINE**, is already running. Parity braces under its swinging arm, reverses the drive and drags the counterweight along its rail. The engine pulls its own drill out of the ground. Parity lights the first fire on the spot where the lamp will one day stand.
 
-For the others, the voice can find a way back. For Parity, there's no shortcut.
+The settlers promise to keep it burning. As far as Parity knows, there is no way back. So Parity sits down beside the fire and prepares to wait three hundred and eleven years.
 
-Parity waits.
+The boss card slams in.
 
-A wall goes up around the fire. Paths become roads. The bridge crosses the ravine. The skyline rises until the patch of open sky above the clearing is almost gone. A lamp takes the place of the fire.
+> **BOREDOM**
 
-The years of the couriers come around. Parity counts all 212 again.
+It has a health bar of 113,592 days. It attacks with the same three things, in the same rhythm, over and over. Parity parries every one of them and barely scratches the bar. What breaks the loop is doing something with no point at all: jumping at nothing, or practising a joke. Keep it to about ninety seconds.
 
-> **Parity** — I could not interfere. I counted them a second time.
+Then the radio clicks on. It has been nine days.
 
-By the time Parity can hear the others clearly, moss has grown into the joints of its shell.
-
-> **Parity** — I apologise for the delay. I took the long way.
+> **Parity** — I had prepared for three hundred and eleven years. I am almost disappointed.
 
 The voice that has been trying to reach them is finally about to get a face.
 
@@ -179,6 +202,8 @@ Meridian's displacement has sent him through every point in time at once. His me
 A single broken line of light stays in the same place through every change. It crosses the bare ground before the first fire, the flood, the Archive and the ice. Dispatch stops trying to follow the changing scenery and reaches for the one thing that holds still.
 
 The Breakline is the structure Q.E.D. established to keep time continuous. There is only one. To discover it, someone must experience every point in time simultaneously and recognize what remains constant across them all. Dispatch has just done both.
+
+It is also the mark on every visor. Dispatch chose it when he founded the couriers, and gave them its name, years before anyone could have seen the real one. He remembers everything, and he can't remember where he got it. Nobody ever finds out. (Chapter 3's paradoxes are about things with no beginning.)
 
 From his point of view, the whole universe contracts into a line of light across his visor.
 
@@ -222,7 +247,7 @@ He reaches the terminal and brings back the last line of the order.
 
 He was already too late. His signature stays on the page.
 
-This time, when a familiar voice calls for help, he answers. The player locates each runner in the moments Malachi remembers and sends the instructions heard earlier in the chapter. On the Span, the cursor settles over the third support.
+This time, when a familiar voice calls for help, he answers. The player locates each runner in the moments Malachi remembers and sends the instructions heard earlier in the chapter. On the Span, the marker settles over the third support.
 
 > **Malachi** — Tether. Third support. Cut it.
 
@@ -232,7 +257,7 @@ Malachi finds the physical passages leading out of the junctures. In every one o
 
 ## 7. Meridian
 
-Below Blackout, a translucent blue curve rises under Vesper's feet. High overhead, the same curve passes again. It takes a moment to see that the whole arena is the back of a single coiled creature.
+Below Daybreak, a translucent blue curve rises under Vesper's feet. High overhead, the same curve passes again. It takes a moment to see that the whole arena is the back of a single coiled creature.
 
 Inside it are lit windows. In one, water laps against a step. In another, people warm their hands around the first fire. Where a face should be, there is one warm lamp.
 
@@ -242,9 +267,9 @@ The energy the council voted to extract is Meridian's life. The vote would have 
 
 It tried to explain itself through the moments it had protected. It had warmed the ground, held back the flood and interrupted Hush's erasure. It showed Cinder a future in which it was already dead.
 
-The crew saw their city frozen, their friends torn away and every route home controlled by the same creature. Tether had to leave his crew a second time. Hush went back into the chair. Parity lost three centuries. They believe killing Meridian will release the city.
+The crew saw their city frozen, their friends torn away and every route home controlled by the same creature. Tether had to leave his crew a second time. Hush went back into the chair. Parity was left at the beginning of everything, with no way home. They believe killing Meridian will release the city.
 
-Watch what the creature does once they reach it. It recoils, curls around the lamp and tries to pull away. **It never strikes first.**
+Watch what the creature does once they reach it. It recoils, curls around the lamp and tries to pull away. **It never strikes first**, so there is nothing to parry.
 
 ### Six blows, one instant
 
@@ -261,7 +286,7 @@ The player prepares each attack in turn. As the next runner takes over, the earl
 | Parity | The First Day | Anchor the earliest coil with FIRST ENGINE's lifting gear. |
 | Malachi | The intersection of the six routes | Call the instant and deliver the sixth blow. |
 
-The last input releases all six strikes together.
+The last input releases all six strikes together. It is the same press that cut the cable and saved everybody in the flood.
 
 For one frame, every version of Meridian is visible.
 
@@ -362,7 +387,10 @@ The six who broke time will have to sustain the paradoxes it has left behind.
 - **The order of the cut is fixed.** Six simultaneous blows → meeting room → glass shatters → silence → “Did it work?” → collapse → Switch on the radio → Q.E.D.
 - **The handoff to Chapter 3.** Meridian and Switch are separate beings. Killing Meridian breaks the original timeline. Switch is the closest living equivalent because he can exist throughout a distributed system, hold several minds together and exercise independent judgment. The crew want to give him permanent physical form. Only his eventual, voluntary appointment as successor restarts that same timeline. No successor is appointed here.
 
-### Two staging details still open
+### Still open
 
-1. **The long wait.** Keep Parity's 311 years and the count of 212 without putting two Parities on screen. The exact transition through the years in which Parity was originally built remains to be staged.
-2. **The simultaneous strike.** The attack order and machinery above are a staging proposal. The final choreography must make it clear that Cinder uses the winter to locate a vulnerable point on the living Meridian. The corpse beneath the ice is evidence of what the crew are about to cause.
+1. **The simultaneous strike.** The attack order and machinery above are a staging proposal. The final choreography must make it clear that Cinder uses the winter to locate a vulnerable point on the living Meridian. The corpse beneath the ice is evidence of what the crew are about to cause.
+2. **Chapter 3 was outlined for an older Chapter 2.** There, Meridian *was* Switch. Here they are separate beings, so Chapter 3 needs a new central twist.
+3. **The way home.** Malachi finds the passages out of the junctures, but not yet how each runner gets from there to their place in the strike.
+
+**Settled on 28 December:** Parity no longer waits 311 years. Meridian exists in every time at once, so Parity can strike from the first day as soon as Malachi's signal arrives. That also means there are never two Paritys at once.

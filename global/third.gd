@@ -57,6 +57,11 @@ func step(_dt: float, _body: Rect2) -> void: pass
 ## Return true if this row entry was handled here.
 func place(_item: Array) -> bool: return false
 func hint() -> String: return brief
+## A key of its own to show over the runner, by the name the cues know it by, and whether it is held down.
+func cue() -> String: return ""
+func cue_held() -> bool: return false
+## Whether the edge of a hole gets the mark that says: jump here.
+func jumpable(_gap: Vector2) -> bool: return true
 func pace() -> float: return 1.0
 func shot_at(_sweep: Rect2) -> bool: return false
 func hurt() -> void: pass

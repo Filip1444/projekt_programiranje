@@ -31,6 +31,11 @@ const PREY := 820.0
 ## How long it stays in whatever it ran into.
 const STUCK := 0.42
 const COLD := Color("a497b4")
+## Where Vesper is when old Mabel is in sight.
+const MABEL := 7300.0
+## The dive over the roofs of the permit line: when it begins, and how far Vesper runs meanwhile.
+const DIVE := 16200.0
+const DIVE_LONG := 1000.0
 const PLATE := Vector2(34, 18)
 const CLOSE := 128.0
 
@@ -44,7 +49,7 @@ const CHAPTER := {
 		["dispatch", "Vesper, this is Dispatch. You're on the Lowline tonight, and you have two loads on your sheet."],
 		["vesper", "Okay so parcels, got those. Medicine, letters, somebody's birthday cake, it's upright, don't worry. What's the other one"],
 		["dispatch", "One packet, sealed. It goes to the next runner in the chain. There is one rule: never look inside."],
-		["vesper", "I never do! Wait, why are you whispering", "surprised"],
+		["vesper", "I never do! The label says forty thousand though. Forty thousand what? And why are you whispering", "surprised"],
 		["dispatch", "Because The H.E.X.A wants it. Nobody down here leaves their block without a permit, and The H.E.X.A decides who gets one."],
 		["vesper", "And I don't get one cause I don't have a record. No name, no address, no face on file. Yeah... I know", "sad"],
 		["dispatch", "That is also why it can't predict you. Visor down, stay on the roofs, and be gone before dark. Please."]
@@ -130,6 +135,7 @@ var shot := {}
 var frame_y := 0.0
 ## Where it lies once it is beaten, or INF.
 var remains := INF
+var roof_lit: Texture2D
 ## Armor it has lost in this fight, lying where it fell: {x, y, since}.
 var plates: Array[Dictionary] = []
 
@@ -155,7 +161,8 @@ func configure() -> void:
 		"awning": [["sway", Rect2(1, 27, 148, 13), 2.0, 2.6], ["sway", Rect2(39, 40, 13, 15), 2.0, 2.2], ["sway", Rect2(98, 40, 13, 15), 2.0, 2.5]],
 		"transformer": [["flicker", Rect2(20, 1, 30, 14), 0.4], ["spark", Vector2(35, 6), Color("ffe38a"), 2.3], ["glow", Rect2(49, 179, 5, 3), Color("ff8fa8"), 1.6]]
 	}
-	extra_sprites = ["watertank", "swell", "wash", "foam", "bore", "spray", "loose", "market_back", "market_front", "market_shutter"]
+	roof_lit = load(folder + "roof.png")
+	extra_sprites = ["far_dark", "mid_dark", "near_dark", "roof_dark", "mabel", "watertank", "swell", "wash", "foam", "bore", "spray", "loose", "market_back", "market_front", "market_shutter"]
 	high_skins = ["laundry", "sign", "scanner"]
 	climb_skins = ["stall", "turnstile", "aircon"]
 	boss_stumble = "TRACE CAUGHT YOU"
@@ -167,6 +174,33 @@ func configure() -> void:
 	]
 
 ## Back to the usual place once TRACE has dropped out of the picture.
+## How much of the light has gone. It fails at THE LONG DROP, trying twice to come back,
+## and stays away for the rest of the night.
+func outage() -> float:
+	if game.state == "story_scene": return 1.0 if game.story.scene == "after" else 0.0
+	if section < 2: return 0.0
+	var since: float = (game.x - sections[2]) / 345.0
+	if not game.motion_enabled: return clampf(since / 0.6, 0, 1)
+	for step in [[0.12, 1.0], [0.3, 0.35], [0.42, 1.0], [0.75, 0.55]]:
+		if since < step[0]: return step[1]
+	return 1.0
+
+func draw_layer(layer: String, offset: float, camera: float) -> void:
+	var gone := outage()
+	if gone > 0:
+		for copy in 2: game.draw_texture_rect(sprites[layer + "_dark"], Rect2(roundf(copy * 1280.0 - offset), 0, 1280, 540), false, Color(1, 1, 1, gone))
+	if layer != "near" or section > 0 or game.state == "story_scene": return
+	# Mabel, two metres under the edge of a roof, just as Vesper says so.
+	var home: Vector2 = life.stand(MABEL)
+	var at := Vector2(home.x - camera * life.NEAR - 26, home.y + 12).round()
+	if at.x > -60 and at.x < 1290: game.draw_texture_rect_region(sprites.mabel, Rect2(at, Vector2(52, 64)), Rect2(([0, 1, 2, 3][int(game.clock * 6) % 4] if game.motion_enabled else 2) * 26, 0, 26, 32))
+
+func draw_back(camera: float) -> void:
+	sprites.roof = sprites.roof_dark if outage() > 0.5 else roof_lit
+	smoke = Color("d08aa0").lerp(Color("56649a"), outage())
+	late_tint = Color("8d86bd").lerp(Color("5a6390"), outage())
+	super(camera)
+
 func view() -> float: return PREY if in_boss() and not (mode == "down" and mode_time > DOWN_TIME - 0.6) else game.VIEW
 
 func begin_boss() -> void:
@@ -461,11 +495,17 @@ func draw_extra(camera: float) -> void:
 	if in_boss(): _draw_plates(camera)
 	if last != null and remains - camera > -140: _sprite("fall", 7, Vector2(remains - camera, game.FLOOR - 60), COLD)
 	# TRACE passes overhead once, long before the chase.
-	var at: float = (game.x - 16100.0) / 1500.0
+	var at: float = (game.x - DIVE) / DIVE_LONG
 	if section != 1 or at < 0 or at > 1: return
-	var pos := Vector2(lerpf(-160, 1440, at), 190)
-	game.draw_colored_polygon(PackedVector2Array([pos + Vector2(40, 30), pos + Vector2(190, 330), pos + Vector2(20, 330)]), Color(1, 0.3, 0.45, 0.10))
-	_sprite("hover", 0.0, pos, Color("6a4f77"), 0.7)
+	# Out of the sky, low over the roofs ahead, and away: never behind the radio.
+	var pos := Vector2(lerpf(600, 1480, at), 310 - (430 * pow(1 - at / 0.42, 2) if at < 0.42 else 170 * pow((at - 0.42) / 0.58, 2)))
+	var there := 1.0
+	if not game.motion_enabled:
+		# It only appears there, and is gone again.
+		pos = Vector2(970, 310)
+		there = clampf(minf(at - 0.15, 0.8 - at) / 0.08, 0, 1)
+	game.draw_colored_polygon(PackedVector2Array([pos + Vector2(80, -4), Vector2(pos.x + 90, game.FLOOR), Vector2(pos.x + 270, game.FLOOR)]), Color(1, 0.3, 0.45, 0.14 * there))
+	_sprite("hover", game.clock * 10 if game.motion_enabled else 0.0, pos, Color(Color("c9a8d8"), there), 0.9)
 
 ## Three talons' worth of scratches from its claw along the way it will take. High they cut the air
 ## over the roof, low they run along it.

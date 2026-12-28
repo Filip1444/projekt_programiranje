@@ -77,6 +77,7 @@ const CHAPTER := {
 		["dispatch", "Hush, I need you to tell me what that ward does. Exactly, please. For the record."],
 		["hush", "you sit. it copies your face. it asks your name, very politely"],
 		["hush", "then it takes you off every list. job... door... bank... your friends' phones", "sad"],
+		["hush", "you can live like that... behind a door. until one of its gates asks your name, and you have none. then it takes the rest", "sad"],
 		["dispatch", "...And you?", "sad"],
 		["hush", "the power failed halfway. the city lost my face. i kept the rest... mostly"],
 		["dispatch", "And the part you didn't keep?"],
@@ -87,13 +88,13 @@ const CHAPTER := {
 	"calls": [
 		{"x": 130, "who": "hush", "line": "walk softly... the beams look at\neverything taller than a cat"},
 		{"x": 6700, "who": "hush", "line": "a closed gate. it asks who is there\ni am here... and also not"},
-		{"x": 8700, "who": "hush", "mood": "sad", "line": "oren... ines... tether's crew\nhe will want these"},
+		{"door": 8500, "who": "hush", "mood": "sad", "line": "oren... ines... tether's crew\nhe will want these"},
 		{"x": 11120, "who": "unknown", "line": "...cam-cameras on the next roof are\nlooking the oth— other way. go"},
 		{"x": 13750, "who": "dispatch", "mood": "panicked", "line": "Who was that? That's not my channel.\nThat's—that's nobody's channel."},
 		{"x": 18250, "who": "hush", "mood": "sad", "line": "forty thousand blank rows\ni found mine... it is number nine"},
 		{"x": 26150, "who": "dispatch", "mood": "sad", "line": "Every deletion is signed. By m—\nby The H.E.X.A. Every single one."},
 		{"x": 33060, "who": "hush", "line": "it copies whatever i do\nso i will do... nothing at all"},
-		{"last": 0, "clock": 3.4, "who": "hush", "mood": "surprised", "line": "wait... they are still here. all of them\nalso in a state of probability"},
+		{"last": 0, "when": "met", "who": "hush", "mood": "surprised", "line": "wait... they are still here. all of them\nalso in a state of probability"},
 		{"last": 9, "who": "hush", "line": "this way. follow my voice...\nit is quiet, but it is mine"}
 	],
 	"after": [
@@ -165,7 +166,7 @@ func configure() -> void:
 	pad_sprite = "canopy"
 	tower_sprite = ""
 	snare_skin = ""
-	extra_sprites = ["seal", "bolt", "lock", "void", "ticket"]
+	extra_sprites = ["camera_turn", "camera_off", "seal", "bolt", "lock", "void", "ticket"]
 	collect_name = "NAMES"
 	stumble_words = "THE WARD READ YOU"
 	boss_armor = ROUNDS.size()
@@ -242,8 +243,20 @@ func gate_look(obstacle: Dictionary) -> Array:
 	var since: float = game.clock - obstacle.touched
 	return [-1.0, since] if obstacle.get("broken", false) else [since, -1.0]
 
+## The two cameras Switch turns away. The first swings round as the voice says so, the next one soon after.
+const TURNED := {11600.0: 11200.0, 12050.0: 11560.0}
+const TURNS := 90.0
+func _camera_looks(at_x: float) -> String:
+	var since: float = game.x - TURNED[at_x]
+	return "camera" if since < 0 else ("camera_turn" if since < TURNS else "camera_off")
+
 func draw_obstacle(obstacle: Dictionary, ox: float) -> void:
 	if obstacle.has("part_of"): return
+	if obstacle.skin == "camera" and TURNED.has(obstacle.x) and game.x >= TURNED[obstacle.x]:
+		if game.controls.contrast: game.draw_rect(Rect2(ox - 4, game.FLOOR - 57, 56, 61), Color.WHITE)
+		game.draw_texture(sprites[_camera_looks(obstacle.x)], Vector2(ox, game.FLOOR - 53))
+		game.markers.chevron(Vector2(ox + 24, game.FLOOR - 66), Vector2.UP, AMBER)
+		return
 	if not obstacle.has("gate"):
 		super(obstacle, ox)
 		return
