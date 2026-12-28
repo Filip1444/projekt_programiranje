@@ -2,28 +2,26 @@
 
 An original Godot rooftop parkour game inspired by chase games such as Vector, set in a neon cyberpunk city. It does not use Vector artwork, branding or audio.
 
-Double-click **Play.cmd** to play or **Edit.cmd** to open the project in Godot. The portable engine is in `tools/godot`; the editable project is `rooftop-pursuit/project.godot`.
+Double-click **Play.cmd** to play or **Edit.cmd** to open the project in Godot. The portable engine is in `tools/godot`; the editable project is `project.godot`.
 
-After cloning from GitHub, download Godot **4.7.2 for Windows** from the official Godot releases and extract its standard and console executables into `tools/godot/`. The launchers and test wrapper expect `Godot_v4.7.2-stable_win64.exe` and `Godot_v4.7.2-stable_win64_console.exe`. The engine, generated imports, local saves, and test artifacts are excluded from Git. You can also import `rooftop-pursuit/project.godot` in an installed compatible Godot editor. Running the scripts requires Python; the test runner also requires PowerShell. For Linux, see [docs/LINUX.md](docs/global/LINUX.md).
+After cloning from GitHub, download Godot **4.7.2 for Windows** from the official Godot releases and extract its standard and console executables into `tools/godot/`. The launchers and test wrapper expect `Godot_v4.7.2-stable_win64.exe` and `Godot_v4.7.2-stable_win64_console.exe`. The engine, generated imports, local saves, and test artifacts are excluded from Git. You can also import `project.godot` in an installed compatible Godot editor. Running the scripts requires Python; the test runner also requires PowerShell. For Linux, see [docs/LINUX.md](global/docs/LINUX.md).
 
 To make a build for playtesters, put the official 4.7.2 export templates and `SHA512-SUMS.txt` in `tools/godot/` and run `py scripts/export-playtest.py`. The zip for Windows ends up in `artifacts/playtest/`. The build name shown in the main menu is `config/version` in `project.godot`.
 
 ## Folders
 
-The game (`rooftop-pursuit/`), the drawings (`SPRITES-suggestions/`) and the documents (`docs/`) are each sorted the same way:
-
 | Folder | What is in it |
 |---|---|
 | `global/` | What every chapter uses: movement, menus, saves, the endless Run, the characters, sounds and downloaded packs |
-| `chapter_1/` | The seven districts, their bosses, objectives, scenes and introductions |
-| `chapter_2/` | Story drafts and the first pictures. Nothing in the game yet |
-| `chapter_3/` | Empty so far |
+| `c1/` | Chapter 1: the seven districts, their bosses, objectives, scenes and introductions |
+| `c2/` | Chapter 2: story drafts and the first pictures. Nothing in the game yet |
+| `c3/` | Chapter 3: empty so far |
 
-Each of them keeps its own `assets/` and `tests/` in the game, and its own `source/` with the drawing scripts. Older reports in `docs/global/superpowers/` and the Chapter 1 plans name files as they were called at the time, before this sorting.
+Inside each: `assets/` and `tests/` belong to the game, `art/` has the drawings and the scripts in `art/source/` that make them, and `docs/` has the documents. `scripts/` has the test runner and the exporters. Older reports in `global/docs/superpowers/` and the Chapter 1 plans name files as they were called at the time.
 
 ## Modes
 
-**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). The first time somebody is met, the scene stops for a big picture of them in a place of their own (`introduction.gd`). Everybody comes into it differently, and Dispatch does not get one yet. Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `rooftop-pursuit/chapter_1/districts/`; the story is in [the story concept](docs/chapter_1/storyconcept.md).
+**Story** follows one packet across seven districts, each with its own look, boss and collectables, carried by runners who never show their faces: Vesper, Tether, Hush, Cinder and Parity, and Switch in the last one. Each runner brings a different ability. Each district also has its own set piece, such as a flooding roof, a collapsing bridge or a train changing tracks (`set_pieces.gd`). Bosses explain a move only the first few times, and again after it hits you. Each chapter opens and closes with an animated cutscene staged in the district itself (`cutscene.gd` plays `cutscene_scripts.gd`). The first time somebody is met, the scene stops for a big picture of them in a place of their own (`introduction.gd`). Everybody comes into it differently, and Dispatch does not get one yet. Finished chapters can be replayed, checkpoints and chapters are saved, and the story never changes your records in Run. Each district is one file in `c1/districts/`; the story is in [the story concept](c1/docs/storyconcept.md).
 
 Every finished district gets a **rank** from D to S, or a gold **P** for a perfect run: everything collected, no stumbles and no retries. Those three things are graded one by one and added up. Going on from a checkpoint costs a retry, also after quitting; restarting the district begins a clean attempt. The best rank stays next to the district in the story menu, even when the story is started over. The limits are at the top of `rank.gd`.
 
@@ -65,8 +63,8 @@ Progress is saved locally in `progress.cfg`. The previous complete save is kept 
 
 `scripts/run-godot.py` keeps runtime saves, logs and temporary data inside `artifacts/runtime`. All task file edits must remain within this project; see `AGENTS.md`.
 
-Run **`./scripts/test-game.ps1`** for every test suite. It runs up to four at a time (`-Jobs 1` runs them one by one, `-Suites hud,parkour` picks some), reports every failure at the end, and rejects runtime and script errors even when Godot exits with code zero. A single suite: `py scripts/run-godot.py --headless --path rooftop-pursuit --script global/tests/<name>.gd` (or `chapter_1/tests/<name>.gd`. A bot plays every story chapter from start to finish. `*_screens.gd` and `screens.gd` in those folders capture screenshots in a window. GitHub Actions runs the same suites on pushes to `main` and on pull requests.
+Run **`./scripts/test-game.ps1`** for every test suite. It runs up to four at a time (`-Jobs 1` runs them one by one, `-Suites hud,parkour` picks some), reports every failure at the end, and rejects runtime and script errors even when Godot exits with code zero. A single suite: `py scripts/run-godot.py --headless --path . --script global/tests/<name>.gd` (or `c1/tests/<name>.gd`. A bot plays every story chapter from start to finish. `*_screens.gd` and `screens.gd` in those folders capture screenshots in a window. GitHub Actions runs the same suites on pushes to `main` and on pull requests.
 
 ## Art and sound
 
-The six runners, the endless city, the districts, bosses, drones and story effects are original, drawn by the `source/` folders in `SPRITES-suggestions/`. The shot and explosion frames, two sounds and the soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](rooftop-pursuit/global/assets/README.md) for contents, sources and licenses.
+The six runners, the endless city, the districts, bosses, drones and story effects are original, drawn by the scripts in each `art/source/`. The shot and explosion frames, two sounds and the soundtrack (**sci_fi_platformer02 by Pascal Belisle / thetoadz**) come from Ansimuz's Warped City; other sounds are by Kenney and the typeface is Rajdhani. See [the asset library](global/assets/README.md) for contents, sources and licenses.

@@ -14,7 +14,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / "rooftop-pursuit"
+GAME = ROOT
 VENDOR = GAME / "global/assets/vendor"
 TEMPLATES = ROOT / "tools/godot/Godot_v4.7.2-stable_export_templates.tpz"
 OUT = ROOT / "artifacts/playtest"
@@ -45,7 +45,7 @@ def template():
 
 def preset(base):
     unused = [f"global/assets/vendor/{folder.name}/*" for folder in VENDOR.iterdir() if folder.is_dir() and folder.name not in USED]
-    left_out = ",".join(["global/tests/*", "chapter_*/tests/*", "global/assets/vendor/warped-city/__MACOSX/*", *sorted(unused)])
+    left_out = ",".join(["global/tests/*", "c1/tests/*", "c2/tests/*", "c3/tests/*", "global/assets/vendor/warped-city/__MACOSX/*", *sorted(unused)])
     return "\n".join([
         "[preset.0]", 'name="Playtest"', 'platform="Windows Desktop"', "runnable=true", 'export_filter="all_resources"',
         'include_filter=""', f'exclude_filter="{left_out}"', "", "[preset.0.options]",
@@ -61,7 +61,7 @@ def main():
     name = "BREAKLINE-" + version.replace(" ", "-")
     presets, exe, licenses = GAME / "export_presets.cfg", OUT / "BREAKLINE.exe", OUT / "GODOT-LICENSES.txt"
     if presets.exists():
-        raise SystemExit("rooftop-pursuit/export_presets.cfg already exists; move it away first.")
+        raise SystemExit("export_presets.cfg already exists; move it away first.")
     presets.write_text(preset(template()), encoding="utf-8")
     try:
         engine("--headless", "--path", GAME, "--import")

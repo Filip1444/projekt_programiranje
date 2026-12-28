@@ -18,7 +18,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "artifacts/trailer"
 RAW = OUT / "raw"
-GAME = ROOT / "rooftop-pursuit"
+GAME = ROOT
 VENDOR = GAME / "global/assets/vendor"
 FPS, W, H, RATE = 60, 1920, 1080, 48000
 LEVEL = "alimiter=limit=0.6:level=false:attack=4:release=80"  # Room for the peaks AAC adds.
@@ -75,7 +75,7 @@ def film(name):
     for old in folder.glob("f*.*"):
         old.unlink()
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/run-godot.py"), "--path", "rooftop-pursuit", "--write-movie", str(folder / "f.png"),
+        [sys.executable, str(ROOT / "scripts/run-godot.py"), "--path", ".", "--write-movie", str(folder / "f.png"),
          "--fixed-fps", str(FPS), "--disable-vsync", "--script", "global/tests/record_demo.gd", "--", "shots", *FILM[name].split()],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     log = result.stdout + result.stderr

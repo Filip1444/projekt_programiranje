@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import io
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / "rooftop-pursuit/global/assets/vendor/warden-mech"
+DEST = ROOT / "global/assets/vendor/warden-mech"
 URL = "https://opengameart.org/sites/default/files/Sideview%20Sci-Fi%20-%20Patreon%20Collection.zip"
 
 def extract(data):

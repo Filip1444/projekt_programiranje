@@ -15,7 +15,7 @@ func run() -> void:
 	DisplayServer.window_move_to_foreground()
 	await physics_frame
 	var problems := 0
-	for folder in ["global", "chapter_1", "chapter_2", "chapter_3"]:
+	for folder in ["global", "c1", "c2", "c3"]:
 		if DirAccess.dir_exists_absolute("res://%s/tests" % folder): problems += 1; printerr("The tests are in the build")
 	for screen in ["settings", "controls", "accessibility", "credits", "difficulty_select"]:
 		game.state = screen

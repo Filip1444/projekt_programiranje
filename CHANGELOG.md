@@ -181,7 +181,7 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 
 - Izrađen prijedlog sedam poglavlja koji povezuje First Delivery, novu vježbu njihanja, postojeće četvrti, Freightline Rush i završnu borbu protiv Wardena.
 - Dokumentirani su predloženi tijek priče, način ponovne uporabe misija i radijskih poruka, odvojeno spremanje napretka po poglavljima te redoslijed implementacije i kriteriji provjere.
-- Plan je dostupan u [docs/story-mode-plan.md](docs/chapter_1/story-mode-plan.md), a prijedlog podataka o poglavljima u [docs/story-chapters.json](docs/chapter_1/story-chapters.json). Implementacija načina priče predviđena je za sljedeću razvojnu fazu.
+- Plan je dostupan u [docs/story-mode-plan.md](c1/docs/story-mode-plan.md), a prijedlog podataka o poglavljima u [docs/story-chapters.json](c1/docs/story-chapters.json). Implementacija načina priče predviđena je za sljedeću razvojnu fazu.
 
 ## 25. prosinca 2026. — Pouzdanije spremanje i ispravci
 
@@ -235,8 +235,8 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 ### Entanglement i poplava u Lowlineu
 
 - Phase je preimenovan u Entanglement i ima ga samo Hush: traje 2 sekunde, a zatim se odmara 12 sekundi. Phase ćelije, spremljena energija i nadogradnja Phase Extender uklonjene su. Traka na vrhu pokazuje preostalo vrijeme i odmor.
-- Hush na početku Signal Warda objašnjava sposobnost: dio njih je izbrisan, pa mogu biti u superpoziciji i istodobno postojati i ne postojati. Dok traje, vide se oba stanja.
-- Zatvorena vrata ostala su samo u Hushevim dijelovima, s dovoljno razmaka za odmor. Dubinsko skeniranje čeka da Entanglement bude blizu spremnosti.
+- Hush na početku Signal Warda objašnjava sposobnost: dio nje je izbrisan, pa može biti u superpoziciji i istodobno postojati i ne postojati. Dok traje, vide se oba stanja.
+- Zatvorena vrata ostala su samo u Hushinim dijelovima, s dovoljno razmaka za odmor. Dubinsko skeniranje čeka da Entanglement bude blizu spremnosti.
 - Na zaslonu nadogradnji Sure Footing zamjenjuje Phase Extender: posrtanje traje trećinu kraće.
 - Poplava u Lowlineu ima izvor: rasječen spremnik za vodu. Voda je u bojama sumraka, slijeva se niz zid i preko ruba krova te nosi robu s tržnice. Najavljuju je Vesper i Dispatch.
 
@@ -370,11 +370,11 @@ Retrospektivni pregled razvoja igre. Datumi početnih razvojnih faza okvirno su 
 ### Predstavljanje likova
 
 - Kad se netko prvi put pojavi u priči, scena stane i pokaže veliku sliku tog lika s imenom, u njegovu prostoru: Vesper na krovovima u sumrak, Tether na nedovršenom mostu, Hush u dvorani zaslona, Cinder pred peći, Parity u oluji i Switch među svjetiljkama. Dispatch se još ne predstavlja.
-- Svatko ulazi na svoj način: Vesper dotrči i zakoči, Tether doleti na užetu, Hush se sastavi od kvadratića, Cinder izroni iz iskri, Parity se pojavi uz udar munje, a za Switch se svjetiljke pale jedna po jedna.
+- Svatko ulazi na svoj način: Vesper dotrči i zakoči, Tether se sastavi kao most: od poda naraste čelična rešetka, dijelovi dolete i sjednu na nju, a zatim kroz ruke prođe lanac i na kraj sjedne kuka, Hush se sastavi od kvadratića, Cinder izroni iz iskri, Parity se pojavi uz udar munje, a za Switch se svjetiljke pale jedna po jedna.
 - Slika traje oko pet sekundi i sama nestaje. Pritisak je ubrzava, a replika iza nje počinje tek kad slika ode.
 - Uz smanjeno kretanje slika miruje. Potresanje i bljeskovi poštuju postavke.
 
-Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/global/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](docs/global/LINUX.md).
+Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](global/docs/BREAKLINE%20-%20Tehnicka%20dokumentacija.docx). Upute za Linux: [docs/LINUX.md](global/docs/LINUX.md).
 
 ### Prozor i početni ekran
 
@@ -405,4 +405,79 @@ Tehnička dokumentacija: [BREAKLINE — tehnička dokumentacija](docs/global/BRE
 
 ### Uređenje projekta
 
-- Igra, crteži i dokumenti razvrstani su u iste četiri mape: `global`, `chapter_1`, `chapter_2` i `chapter_3`. Igra se pritom nije promijenila, a spremljeni napredak ostaje isti.
+- Igra, crteži i dokumenti razvrstani su u četiri mape: `global`, `c1`, `c2` i `c3`. Igra se pritom nije promijenila, a spremljeni napredak ostaje isti.
+
+### Novi potezi šefova i popravci priče
+
+- GANTRY u drugom naletu spušta čelični zid i prsten na istom užetu. Kad se Tether primi za prsten, zid se digne. Ako na vrijeme pusti, zid padne na GANTRYJEV krak i kuka s vijkom dolazi ranije. Tko promaši prsten, može proklizati ispod zida.
+- REGISTRAR postavlja prolaz za jednu prijavljenu osobu. Kopija Hush u pravoj pozi poništi kartu, otvori prolaz i zaglavi pisače. U krivoj pozi ostane samo jedna prepreka, i to na označenoj visini.
+- CRUCIBLE prije trećeg spremnika udahne. Hitac kroz otvoreni ventil vrati eksploziju u stroj i odmah izbaci spremnik. Prerani hitac zaglavi ventil, pa staro željezo dođe kao nizak val.
+- WARDEN iz Parityjevih zapisa izvuče kurira i za njim pošalje lisice. Hitac u bravu vrati lisice na WARDENOV top, a kurir upali svoju lampu.
+- Nijedan novi potez sam ne skida oklop. Promašaj košta samo prečac ili najviše jedno spoticanje.
+- Zidovi na razdvojenim tračnicama u Archiveu sada su crveni pokretni ormari s ladicama i kotačem, a ne prugasti pravokutnici.
+- Hush sada kaže da su izbrisani također u stanju vjerojatnosti.
+- Nakon vrata Vesper prvo pita "Switch?", a zatim nitko ništa ne govori. Rečenica o rukama je izbačena.
+- Vesper na krovu priznaje da je držao vrata i mislio da je to dovoljno.
+- Dispatch se u Signal Wardu na trenutak oda kad kaže tko je potpisao brisanja. U Archiveu priznaje da je neka potpisao sam.
+- Svjetiljka u zoru trepne samo jednom, pa dva treptaja ostaju za krov.
+- Izbačena je rečenica da je The H.E.X.A čekala Vespera.
+- Treptaji svjetiljke više se ne mogu preskočiti brzim pritiskom na Dalje, a vide se i uz smanjeno kretanje.
+- Dok je igra pauzirana, iskre se više ne gomilaju.
+- Crta učitavanja više nema praznina, jer su izgledale kao greška.
+- Alat za testove sada pročita rezultat svakog testa. Prije je mogao preskočiti onaj koji završi u krivom trenutku.
+- Određeno je tko je kojeg roda: Vesper, Tether i Dispatch su muški, Cinder i Hush ženski, a Parity i Switch su konstrukti bez roda. Dijalozi i dokumenti su usklađeni.
+
+### Popravci nakon prvog cijelog prolaska
+
+- Tri spoticanja vrijede za cijeli distrikt. Ništa ih više ne vraća, ni novi odsjek ni pogodak u šefa. Novi pokušaj opet počinje s tri.
+- Esc uvijek radi iz prve, a na glavnom izborniku više ga ne učitava ponovno.
+- Glave trkača u klizanju više ne prolaze kroz prepreke. Sve što visi i svi visoki napadi šefova podignuti su, a pravila sudara ostala su ista.
+- Cinder ima vatrenu sačmaricu: četiri patrone, plamen iz cijevi, užarena zrna i vlastiti zvuk.
+- GANTRY na užetu zamahne cijelim stanom. Nizak prolaz se preskače, visoki se prokliže, a na kraju stan udari u GANTRYJEVU kabinu i oslobodi kuku.
+- CRUCIBLE lijeva ploče pred Cinder. Dok se žare, hitac ih vrati u peć i zagrije je, a kad se stvrdnu, treba ih izbjeći. Pregrijan mora izvaditi spremnik.
+- WARDEN spusti ćeliju oko Parityja i vuče je za sobom dok se stražnji zid približava. Brave se gađaju iz klizanja, trka i skoka, a zadnja pošalje vrata u WARDENA.
+- Sva trojica imaju nove animacije za svaki potez i vidljivo se troše.
+- Dizala u Foundryju su otvorene platforme na lancima. Strelice pokazuju smjer, a kreću tek kad netko stane na njih.
+- Dim iz CRUCIBLEA iscrtan je ispočetka i više nema odrezanih rubova.
+- Platforme na Skybridgeu drže se u zraku na pravim plamenicima.
+- Kuriri koje Parity spašava imaju vlastite likove: dostavljač s kacigom, starija osoba sa šeširom za kišu i dijete u jakni.
+- Ulične svjetiljke u Blackoutu, spomen-svjetiljke i male svjetiljke na mostu ponovno su nacrtane.
+- U Blackoutu više nema tamnog sloja preko zaslona.
+- Komadići The H.E.X.A sada su prave ploče koje se u zraku okreću, a na tlu trče na šest nogu.
+- Drugi oblik The H.E.X.A sastavlja se pred igračem: prvo jezgra, zatim ploča po ploča, a na kraju maska.
+- Distrikti kojih se The H.E.X.A sjeća pojavljuju se u šesterokutnim komadima koji se okreću jedan za drugim, počevši od nje same.
+- Ispravljen je krov u Cinderinu dijelu druge faze, koji se znao iscrtati na krivom mjestu.
+- Switchova rečenica prije kraja više se ne kosi s vratima na kraju poglavlja.
+
+### Popravci nakon drugog cijelog prolaska
+
+- Tko tri puta posrne, padne na svoj način, pa se tek onda otvori izbornik. Svaki trkač ima svoju animaciju poraza, a pritisak tipke je preskače.
+- Izbornik distrikata nacrtan je ispočetka: sedam visokih prozora, a odabrani se otvori i pokaže grad, trkača i šefa.
+- Tetherova ekipa ima vlastite likove: Oren, Ines, Hollis, Greta i Pip.
+- Na početku Spana Tether sam dotrči s paketom. Vespera je poslao kući.
+- Prepreke su žive: tkanina se njiše, lampe trepere, ventilatori se vrte. Kamenje miruje.
+- Parityjev oklop više nije pravokutnik, nego bijela porculanska ploča zakrpana zlatom, koja se razbije u krhotine.
+- Uličnih svjetiljki u Blackoutu nema tamo gdje stoje prepreke.
+- Switchov štap više nije odrezan u izborniku pauze.
+- Kad Switch u Blackoutu kaže da su onda izgubili, trči upravo Switch.
+- The H.E.X.A posuđuje nove poteze drugih šefova, a redoslijed više nije uvijek isti. Zna i zavarati.
+- Umjesto hrpe koja je trčala za igračem, The H.E.X.A pošalje psa na uzici od vlastitih ploča. Namami ga u trafostanicu i struja se vrati uz uzicu.
+- Hush više ne govori o polovici u kojoj ne postoji.
+- GANTRY ima dvije trake života: vijke skida uže, a kabinu njegov vlastiti stan. Obje moraju biti prazne.
+- REGISTRAR postavlja visoka vrata s dva ili tri lista. Na svakom je poza koju Hush mora pogoditi, a na kraju vrata traže ime i kroz njih prolazi samo Entanglement.
+- REDACTOR ima drugu sposobnost: ispiše papirnatu traku preko krova. Doskok na pregib vrati mu zgužvani papir u valjke.
+- Imena u crnom spisu sve su teža: nedostaje više slova, brže dolaze i sličnija su jedno drugom. Okolina je ispočetka nacrtana kao grad od papira.
+- WARDEN kažnjava onoga tko mu ne razbije jezgru na vrijeme. Zraka iz topa sada seže do ruba zaslona, a umjesto uhićenja kurira baca štit koji se vraća s leđa.
+- CRUCIBLE više nema mjerač: dva prozora na trbuhu pune se vatrom, a tri velike brave otpadaju jedna po jedna.
+- Tijekom klizanja ispod TRACEA više ne svijetli pravokutnik.
+- Svi šefovi su teži i manje predvidljivi: redoslijed napada bira slučaj, upozorenja su kraća, a neki su zamasi varka.
+- Svaki šef ima vlastitu animaciju poraza.
+- Vlak u Archiveu ima odvojene vagone: svaki ima svoj krov i svoj oblik, a između njih su razmak, spojnica i čelična ploča.
+- Crni spis više nikad ne nudi kao pogrešno slovo koje se nalazi u imenu.
+- H.E.X.A ima dvanaest sličica po pokretu u oba oblika: zamah, udarac, trzaj i pad. Prsti na rukama se miču.
+- Pločice H.E.X.A-e nemaju noge. Za Switch se kotrljaju kao jedan val.
+- Switch se zaustavlja ispred vrata, krila se otvaraju glatko, a svjetlo sa svjetiljki ulazi ravno u njih.
+- Zatvorena vrata u Signal Wardu sada su skener s ljubičastim poljem i tri zasuna.
+- Tether se u uvodu više ne njiše na užetu, nego se sastavi na mjestu poput mosta: rešetka, dijelovi, lanac i kuka.
+- CRUCIBLE se u drugoj fazi preobrazi: vrata peći odlete, trbuh se rastvori oko golog srca, a preko njega se sklopi šest čeljusti. Svaki pogodak zauvijek otkine jednu. Prozora, brava i oznake za metu u toj fazi više nema.
+- Prepreke su nacrtane plošnije. Šest upravitelja (TRACE, GANTRY, REGISTRAR, CRUCIBLE, REDACTOR i WARDEN) ima puno, zaobljeno sjenčanje i nove animacije.

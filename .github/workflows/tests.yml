@@ -24,7 +24,7 @@ jobs:
           Expand-Archive $zip -DestinationPath tools/godot
       - name: Import assets
         shell: pwsh
-        run: py scripts/run-godot.py --headless --path rooftop-pursuit --import
+        run: py scripts/run-godot.py --headless --path . --import
       - name: Run test suites
         shell: powershell
         run: ./scripts/test-game.ps1

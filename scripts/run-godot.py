@@ -13,6 +13,10 @@ for name, leaf in (("APPDATA", "appdata"), ("LOCALAPPDATA", "localappdata"), ("T
     folder.mkdir(parents=True, exist_ok=True)
     environment[name] = str(folder)
 environment["__GL_SHADER_DISK_CACHE"] = "0"
+for folder in ("artifacts", "tools"):
+    # The project is the whole workspace; the engine must not import these.
+    if (workspace / folder).is_dir():
+        (workspace / folder / ".gdignore").touch()
 engine = workspace / "tools" / "godot" / "Godot_v4.7.2-stable_win64_console.exe"
 args = sys.argv[1:]
 if args[:1] == ["--release-exe"]:
